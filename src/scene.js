@@ -1,0 +1,307 @@
+// Arena scenes: painted in code in grayscale, then read back as ASCII on the fine grid.
+// SCENE.view(id) -> {render(g, area, cam, t, L, figs) -> [{id, c, r}] head points in fine cells, zones, w, h}
+//   area: {c, r, w, h} in fine cells. cam: {x, y, z} world centre + zoom (1 = full height).
+//   L: lighting {amb 0..1, sky "day"|"night"|"dusk", lamp 0..1, rise 0..1, alert 0..1}
+//   figs: [{id, x, y, pose, ph, dir, hair, tone 0..1, armed}]  (y = feet)
+window.SCENE = (() => {
+const H = 400, PS = 1.5;
+const RAMP = " .:;+ox*%#@", LCOL = ["f0","f1","f2","f3","f4","f5","f6"], LV = [.045,.12,.22,.34,.5,.68,.86];
+const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => v / 16 - .5);
+const gy = v => { const c = Math.max(0, Math.min(255, Math.round(v * 255))); return `rgb(${c},${c},${c})`; };
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const wave = (x, t) => Math.sin(x * .031 + t * .9) * .5 + Math.sin(x * .077 - t * 1.3 + 1.7) * .3 + Math.sin(x * .013 + t * .4) * .2;
+
+/* ---------- people: proportioned silhouettes, not stick figures ---------- */
+function person(x, f, t){
+  const s = (f.h || 80) / 80, P = f.pose || "stand", ph = f.ph || 0;
+  x.save(); x.translate(f.x, f.y); x.scale((f.dir || 1) * s, s);
+  if (P === "down") { x.rotate(-Math.PI / 2); x.translate(4, 0); }
+  x.lineCap = "round"; x.lineJoin = "round";
+  const br = P === "stand" ? Math.sin(t * 2 + ph) * .7 : 0;
+  let lean = P === "attack" ? .22 : P === "flinch" ? -.18 : P === "walk" ? .06 : 0;
+  const hipY = P === "jump" ? -30 : -40, hip = [0, hipY];
+  const sh = [Math.sin(lean) * 24, hipY - 23 + br], head = [sh[0] + Math.sin(lean) * 8, sh[1] - 12.5];
+  const leg = (a, k) => { // a: swing angle, k: knee bend
+    const kn = [hip[0] + Math.sin(a) * 20, hip[1] + Math.cos(a) * 20];
+    const ft = [kn[0] + Math.sin(a - k) * 20, kn[1] + Math.cos(a - k) * 20];
+    x.beginPath(); x.moveTo(...hip); x.lineTo(...kn); x.lineTo(...ft); x.stroke();
+  };
+  const arm = (a, k, len = 1) => {
+    const el = [sh[0] + Math.sin(a) * 12 * len, sh[1] + Math.cos(a) * 12 * len];
+    const hd = [el[0] + Math.sin(a + k) * 12 * len, el[1] + Math.cos(a + k) * 12 * len];
+    x.beginPath(); x.moveTo(...sh); x.lineTo(...el); x.lineTo(...hd); x.stroke();
+    return hd;
+  };
+  x.strokeStyle = x.fillStyle;
+  x.lineWidth = 7.5;
+  if (P === "walk") { const a = Math.sin(ph) * .5; leg(a, Math.max(0, a) * .6); leg(-a, Math.max(0, -a) * .6); }
+  else if (P === "jump") { leg(.9, 1.9); leg(.5, 1.6); }
+  else if (P === "attack") { leg(.45, .1); leg(-.3, 0); }
+  else if (P === "cheer") { leg(.14, 0); leg(-.14, 0); }
+  else { leg(.2, 0); leg(-.2, 0); }
+  // torso
+  x.lineWidth = 13; x.beginPath(); x.moveTo(hip[0], hip[1] - 3); x.lineTo(sh[0], sh[1] + 2); x.stroke();
+  // shoulders wider than the head: at small sizes a figure standing still otherwise reads as a post
+  x.lineWidth = 8; x.beginPath(); x.moveTo(sh[0] - 5.5, sh[1] + 3); x.lineTo(sh[0] + 5.5, sh[1] + 3); x.stroke();
+  x.lineWidth = 5;
+  let hand;
+  if (P === "walk") { const a = Math.sin(ph) * .5; arm(-a, -.3); hand = arm(a, -.3); }
+  else if (P === "attack") { arm(-.5, -.6); hand = arm(2.3, .5, 1.05); }
+  else if (P === "flinch") { arm(2.6, .9); hand = arm(2.2, 1.1); }
+  else if (P === "cheer") { arm(-2.7, .2); hand = arm(2.7, -.2); }
+  else if (P === "jump") { arm(-2.2, .4); hand = arm(2.0, -.4); }
+  else { arm(-.5, .25); hand = arm(.5, -.25); }
+  if (f.armed) { x.lineWidth = 2.6; x.beginPath(); x.moveTo(hand[0], hand[1]); x.lineTo(hand[0] + 4, hand[1] - 16); x.stroke(); }
+  // head + hair
+  x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
+  if (f.hair === "long") { x.beginPath(); x.ellipse(head[0] - 3.2, head[1] + 4, 4.8, 10, .15, 0, Math.PI * 2); x.fill(); }
+  else { x.beginPath(); x.ellipse(head[0] - .8, head[1] - 3.6, 7, 4, 0, 0, Math.PI * 2); x.fill(); }
+  x.restore();
+}
+
+// A sponsor's parachute: canopy, lines, crate. f.y = bottom of the crate.
+function chute(x, f){
+  x.save(); x.translate(f.x, f.y);
+  x.beginPath(); x.ellipse(0, -66, 30, 20, 0, Math.PI, 0); x.lineTo(30, -64); x.quadraticCurveTo(0, -56, -30, -64); x.fill();
+  x.strokeStyle = x.fillStyle; x.lineWidth = 1.6; x.beginPath();
+  for (const k of [-28, -10, 10, 28]) { x.moveTo(k, -62); x.lineTo(k * .2, -14); } x.stroke();
+  x.fillRect(-8, -14, 16, 14);
+  x.restore();
+}
+
+/* ---------- arenas ---------- */
+const A = {};
+const box = (x, l, x0, y0, x1, y1) => { x.fillStyle = gy(l); x.fillRect(x0, y0, x1 - x0, y1 - y0); };
+const vgrad = (x, x0, y0, x1, y1, a, b) => { const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, gy(a)); g.addColorStop(1, gy(b)); x.fillStyle = g; x.fillRect(x0, y0, x1 - x0, y1 - y0); };
+function windowPane(x, X, Y, w, h, L){
+  const day = L.sky === "day", dusk = L.sky === "dusk";
+  box(x, .05, X - 8, Y - 8, X + w + 8, Y + h + 8);            // frame
+  vgrad(x, X, Y, X + w, Y + h, day ? .66 : dusk ? .5 : .07, day ? .52 : dusk ? .3 : .13);
+  if (!day) { x.fillStyle = gy(dusk ? .9 : .95); x.beginPath(); x.arc(X + w * .68, Y + h * .3, dusk ? 14 : 9, 0, 7); x.fill();
+    if (!dusk) for (let i = 0; i < 9; i++) box(x, .7, X + hash(i + X) * w, Y + hash(i * 3 + Y) * h * .8, X + hash(i + X) * w + 2, Y + hash(i * 3 + Y) * h * .8 + 2); }
+  box(x, .05, X + w / 2 - 3, Y, X + w / 2 + 3, Y + h); box(x, .05, X, Y + h / 2 - 3, X + w, Y + h / 2 + 3); // mullions
+}
+// Shaded furniture block: dark body, light top edge, lava-lit bottom edge.
+function slab(x, x0, y0, x1, y1, a, top = .2){
+  vgrad(x, x0, y0, x1, y1, (.24 + top) * a + .04, .1 * a + .1);
+  box(x, (.42 + top) * a + .08, x0, y0, x1, y0 + 3);
+}
+A.lava = {
+  w:1820, floor:340, name:"LIVING ROOM", hop:true,
+  zones:[
+    {id:"armchair", name:"ARMCHAIR", x0:96, x1:196, y:300},
+    {id:"couch", name:"COUCH", x0:316, x1:604, y:300},
+    {id:"corn", name:"COFFEE TABLE", x0:756, x1:964, y:306},
+    {id:"ottoman", name:"OTTOMAN", x0:1040, x1:1120, y:312},
+    {id:"recliner", name:"RECLINER", x0:1204, x1:1318, y:294},
+    {id:"shelf", name:"BOOKSHELF", x0:1446, x1:1546, y:108},
+    {id:"sill", name:"WINDOWSILL", x0:1640, x1:1770, y:214}
+  ],
+  paint(x, L){
+    const a = L.amb, W = this.w, day = L.sky === "day";
+    vgrad(x, 0, 0, W, 340, .05 + .05 * a, .1 + .08 * a);       // back wall, darker high up
+    for (let wx = 0; wx < W; wx += 44) for (let wy = 46; wy < 316; wy += 54) {   // faint wallpaper diamonds
+      x.fillStyle = gy(.1 + .06 * a); x.beginPath(); x.moveTo(wx + 22, wy); x.lineTo(wx + 32, wy + 14); x.lineTo(wx + 22, wy + 28); x.lineTo(wx + 12, wy + 14); x.fill(); }
+    box(x, .025, 0, 0, W, 26);                                // ceiling
+    box(x, .16 + .1 * a, 0, 26, W, 31);                       // crown moulding
+    box(x, .07, 0, 316, W, 340);                              // skirting
+    // windows: bright panes in dark frames, wide curtain folds
+    windowPane(x, 470, 96, 170, 118, L);
+    windowPane(x, 1640, 92, 128, 104, L);
+    box(x, .3 + .12 * a, 1628, 206, 1782, 216);               // sill ledge (people stand here)
+    for (const [cx, cw] of [[430, 36], [646, 36], [1600, 32], [1774, 30]]) for (let i = 0; i < cw; i += 12) box(x, (.12 + (i / 12 % 2) * .06) * (.6 + .4 * a), cx + i, 80, cx + i + 12, 296);
+    box(x, .05, 420, 72, 694, 80); box(x, .05, 1592, 72, 1810, 80);
+    // picture frames
+    for (const [fx, fy, fw, fh] of [[222, 112, 108, 80], [1010, 104, 120, 84]]) { box(x, .03, fx, fy, fx + fw, fy + fh); vgrad(x, fx + 7, fy + 7, fx + fw - 7, fy + fh - 7, .22 + .14 * a, .1 + .08 * a); box(x, .05, fx + 7, fy + fh * .6, fx + fw - 7, fy + fh - 7); }
+    // armchair: back, arms, seat
+    piece(x, 84, 244, 208, 340, 18, .3); piece(x, 76, 282, 112, 340, 10, .36); piece(x, 180, 282, 216, 340, 10, .36); piece(x, 110, 300, 182, 324, 6, .44);
+    // couch: back, arms, three cushions with seams
+    piece(x, 296, 252, 624, 340, 20, .3);
+    piece(x, 284, 278, 326, 340, 12, .37); piece(x, 594, 278, 636, 340, 12, .37);
+    for (let i = 0; i < 3; i++) piece(x, 328 + i * 89, 300, 326 + (i + 1) * 89, 326, 7, .46);
+    // end table + lamp
+    piece(x, 654, 296, 718, 340, 4, .26);
+    box(x, .14, 682, 256, 690, 296);
+    x.fillStyle = gy(.3 + .62 * L.lamp); x.beginPath(); x.moveTo(658, 258); x.lineTo(714, 258); x.lineTo(700, 220); x.lineTo(672, 220); x.fill();
+    // coffee table (the Cornucopia): slab, legs, the pile of pillows and snacks
+    box(x, .12, 764, 316, 774, 340); box(x, .12, 946, 316, 956, 340);
+    piece(x, 746, 304, 974, 318, 3, .55);
+    const pile = [[812, 34, 26, .62], [846, 30, 34, .5], [876, 36, 24, .7], [906, 26, 30, .44], [834, 22, 18, .78], [868, 20, 22, .58]];
+    for (const [px, pw, ph, l] of pile) { x.fillStyle = gy(l); x.beginPath(); x.ellipse(px, 304 - ph / 2, pw / 2, ph / 2, 0, 0, 7); x.fill(); }
+    // ottoman, recliner (back tipped)
+    piece(x, 1034, 310, 1126, 340, 10, .42);
+    piece(x, 1196, 292, 1326, 340, 12, .38);
+    x.fillStyle = gy(.3); x.beginPath(); x.moveTo(1298, 296); x.lineTo(1330, 296); x.lineTo(1356, 218); x.lineTo(1322, 212); x.fill();
+    // wall TV
+    box(x, .02, 1160, 120, 1300, 204);
+    // bookshelf: frame, shelves, fewer and wider books
+    piece(x, 1434, 104, 1558, 340, 2, .34);
+    for (let k = 0; k < 5; k++) { const sy = 116 + k * 44; box(x, .04, 1446, sy, 1546, sy + 36);
+      let bx = 1448; for (let i = 0; bx < 1540; i++) { const bw = 9 + Math.floor(hash(k * 31 + i) * 9), bh = 22 + hash(k * 17 + i) * 12; if (hash(k * 5 + i * 11) > .2) box(x, .18 + hash(k * 7 + i * 3) * .34, bx, sy + 36 - bh, Math.min(1544, bx + bw - 2), sy + 36); bx += bw; } }
+    box(x, .5, 1476, 86, 1492, 104);                          // vase on top
+    grain(x, W, .03);
+  },
+  live(x, t, L){
+    const W = this.w, lv = 340 - ((L.rise || 0) + (L.ev === 0 ? Math.min(.3, (L.et || 0) * .05) : 0)) * 230;
+    if (L.ev === 1) { // Mom, home early, in the doorway. She is not bothered by the lava.
+      x.fillStyle = gy(.2); person(x, {x:44, y:340, h:132, dir:1, hair:"long", pose:"stand"}, t); }
+    // lava light climbing the wall and the furniture
+    const g = x.createLinearGradient(0, lv - 150, 0, lv); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(255,255,255,${.2 + (L.alert ? .15 : 0)})`);
+    x.fillStyle = g; x.fillRect(0, lv - 150, W, 150);
+    // ceiling fan, blades seen edge-on
+    box(x, .1, 896, 31, 902, 48); box(x, .22, 882, 46, 916, 58);
+    for (let k = 0; k < 4; k++) { const c = Math.cos(t * 6 + k * Math.PI / 2), l = c * 78; x.fillStyle = gy(.14 + Math.abs(c) * .2); x.fillRect(Math.min(899, 899 + l), 54, Math.abs(l), 5); }
+    // TV static
+    const fr = Math.floor(t * 12);
+    for (let i = 0; i < 46; i++) { const tx = 1166 + hash(i + fr * 46) * 122, ty = 126 + hash(i * 7 + fr) * 70; box(x, .25 + hash(i + fr) * .45, tx, ty, tx + 10, ty + 3); }
+    if (L.lamp > .2) { const lg = x.createRadialGradient(686, 246, 6, 686, 246, 110); lg.addColorStop(0, `rgba(255,255,255,${.26 * L.lamp})`); lg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = lg; x.fillRect(570, 130, 230, 210); }
+    // lava: bright and moving, cooler crust drifting across it
+    for (let y = lv; y < H; y += 4) {
+      const d = (y - lv) / (H - lv + 1), sc = .7 + d * 1.6;
+      for (let xx = 0; xx < W; xx += 6) {
+        let v = .73 + .12 * wave(xx / sc + y * 2, t) + .07 * Math.sin(xx * .045 / sc - t * 1.6 + y * .21);
+        const crust = Math.sin(xx * .017 / sc - t * .5 + Math.sin(y * .07 + t * .2) * 2.2) * Math.sin(y * .1 + xx * .005 + t * .35);
+        if (crust > .5) v = .3 + (crust - .5) * .2; else if (crust > .38) v *= .82;
+        x.fillStyle = gy(Math.min(1, v)); x.fillRect(xx, y, 6, 4);
+      }
+    }
+    box(x, 1, 0, lv - 1, W, lv + 2);
+    for (let i = 0; i < 7; i++) { const k = (t * .4 + hash(i)) % 1, bx = hash(i * 13 + Math.floor(t * .4 + hash(i))) * W; x.strokeStyle = gy(.3); x.lineWidth = 2.5; x.beginPath(); x.arc(bx, lv + 6 - k * 8, 3 + k * 8, Math.PI, 0); x.stroke(); }
+    // the cat walks across the lava like it's nothing
+    const cx = ((t * 26) % (W + 200)) - 100, cy = lv - 1, st = Math.sin(t * 9) * 3;
+    x.fillStyle = gy(.05); x.strokeStyle = gy(.05);
+    x.beginPath(); x.ellipse(cx, cy - 13, 16, 7, 0, 0, 7); x.fill();
+    x.beginPath(); x.arc(cx + 16, cy - 20, 6, 0, 7); x.fill();
+    x.beginPath(); x.moveTo(cx + 12, cy - 24); x.lineTo(cx + 14, cy - 31); x.lineTo(cx + 17, cy - 24); x.moveTo(cx + 16, cy - 24); x.lineTo(cx + 20, cy - 31); x.lineTo(cx + 22, cy - 23); x.fill();
+    x.lineWidth = 3.5; x.beginPath(); x.moveTo(cx - 15, cy - 15); x.quadraticCurveTo(cx - 28, cy - 32, cx - 21, cy - 37 + st); x.stroke();
+    for (const [lx, o] of [[-9, 0], [-4, 1], [7, 1], [12, 0]]) { x.beginPath(); x.moveTo(cx + lx, cy - 8); x.lineTo(cx + lx + (o ? st : -st) * .6, cy); x.stroke(); }
+  }
+};
+// Cell-sized grain so flat areas read as varied letters instead of stripes.
+function grain(x, W, amp){
+  for (let gx = 0; gx < W; gx += 6) for (let gy2 = 0; gy2 < H; gy2 += 8) { const v = hash(gx * 7.1 + gy2 * 13.3) - .5;
+    x.fillStyle = v > 0 ? `rgba(255,255,255,${v * amp * 2})` : `rgba(0,0,0,${-v * amp * 2.4})`; x.fillRect(gx, gy2, 6, 8); }
+}
+// Upholstered piece: rounded body, light top edge, dark seam at the bottom.
+function piece(x, x0, y0, x1, y1, r, l){
+  x.fillStyle = gy(l); x.beginPath(); x.roundRect(x0, y0, x1 - x0, y1 - y0, r); x.fill();
+  x.fillStyle = gy(Math.min(1, l + .2)); x.beginPath(); x.roundRect(x0 + 2, y0, x1 - x0 - 4, Math.min(5, y1 - y0), [r, r, 0, 0]); x.fill();
+  x.fillStyle = gy(l * .5); x.fillRect(x0 + 2, y0 - 0 + (y1 - y0) - 3, x1 - x0 - 4, 3);
+}
+// Plain stand-in until an arena gets its own painting.
+const GEN = id => ({
+  w:1600, floor:330, name:"ARENA",
+  zones:[{id:"w", name:"WEST", x0:120, x1:420, y:330}, {id:"corn", name:"CORNUCOPIA", x0:640, x1:960, y:330}, {id:"e", name:"EAST", x0:1180, x1:1480, y:330}],
+  paint(x, L){ vgrad(x, 0, 0, this.w, 330, L.sky === "day" ? .55 : .08, L.sky === "day" ? .3 : .14); box(x, .2 * L.amb + .08, 0, 330, this.w, H);
+    x.fillStyle = gy(.35 * L.amb + .1); x.beginPath(); x.moveTo(700, 330); x.lineTo(800, 250); x.lineTo(900, 330); x.fill(); },
+  live(){}
+});
+
+/* ---------- ASCII readout ---------- */
+function view(id){
+  const AR = A[id] || GEN(id);
+  const stat = document.createElement("canvas"), samp = document.createElement("canvas"), figc = document.createElement("canvas");
+  const sx = samp.getContext("2d", {willReadFrequently:true}), fx = figc.getContext("2d", {willReadFrequently:true});
+  let statKey = "";
+  function paintStatic(L){
+    const key = [L.sky, L.amb.toFixed(2), (L.lamp || 0).toFixed(2)].join();
+    if (key === statKey) return; statKey = key;
+    stat.width = Math.ceil(AR.w * PS); stat.height = H * PS;
+    const x = stat.getContext("2d"); x.setTransform(PS, 0, 0, PS, 0, 0); x.fillStyle = "#000"; x.fillRect(0, 0, AR.w, H);
+    AR.paint(x, L);
+  }
+  function frame(area, cam){
+    const vh = H / Math.max(1, cam.z), vw = vh * (area.w * 2) / (area.h * 4) * 1; // samples are square: cell = 2x4 samples
+    let x0 = cam.x - vw / 2, y0 = cam.y - vh / 2;
+    x0 = vw >= AR.w ? (AR.w - vw) / 2 : Math.max(0, Math.min(AR.w - vw, x0));
+    y0 = Math.max(0, Math.min(H - vh, y0));
+    return {x0, y0, vw, vh};
+  }
+  function render(g, area, cam, t, L, figs = []){
+    paintStatic(L);
+    const sw = area.w * 2, sh = area.h * 4;
+    if (samp.width !== sw || samp.height !== sh) { samp.width = figc.width = sw; samp.height = figc.height = sh; }
+    const v = frame(area, cam), k = sw / v.vw;
+    sx.setTransform(1, 0, 0, 1, 0, 0); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = "high";
+    sx.fillStyle = "#000"; sx.fillRect(0, 0, sw, sh);
+    sx.drawImage(stat, v.x0 * PS, v.y0 * PS, v.vw * PS, v.vh * PS, 0, 0, sw, sh);
+    sx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
+    AR.live(sx, t, L);
+    if (L.feast) { const z = AR.zones.find(z => z.id === "corn"), cx = (z.x0 + z.x1) / 2, g = sx.createRadialGradient(cx, z.y - 60, 8, cx, z.y - 60, 190);
+      g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(1, "rgba(255,255,255,0)"); sx.fillStyle = g; sx.fillRect(cx - 190, z.y - 250, 380, 380); }
+    fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, sw, sh);
+    fx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
+    for (const f of figs) { const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; (f.kind === "chute" ? chute : person)(fx, f, t); }
+    ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw);
+    return {v, at:(wx, wy) => ({c:area.c + (wx - v.x0) / v.vw * area.w, r:area.r + (wy - v.y0) / v.vh * area.h})};
+  }
+  return {render, frame, arena:AR, zones:AR.zones, w:AR.w, h:H};
+}
+
+// Read the painting back as text. style: "ascii" (letter ramp), "half" (half-block image), "mix" (blocks for lit shapes, letters in the shadows)
+let STYLE = "mix";
+const RAMP70 = " .'`^\",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+const lvlOf = v => { if (v < LV[0]) return -1; let k = 0; while (k < 6 && v >= LV[k + 1]) k++; return k; };
+function ascii(g, area, d, fd, sw){
+  const w = area.w, h = area.h, n = w * h;
+  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n);
+  for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) {
+    let s = 0, tp = 0, f = 0, ft = 0, q = 0;
+    for (let yy = 0; yy < 4; yy++) { const o = ((cy * 4 + yy) * sw + cx * 2) * 4;
+      for (let xx = 0; xx < 2; xx++) { const v = d[o + xx * 4]; s += v; if (yy < 2) tp += v; const fa = fd[o + xx * 4 + 3]; f += fa; ft += fd[o + xx * 4] * fa;
+        if (fa > 100) q |= 1 << ((yy >> 1) * 2 + xx); } }
+    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = f ? ft / f / 255 : 0; Q[i] = q;
+  }
+  const ctx = g.ctx, cw = g.cw, ch = g.ch, X0 = area.c * cw, Y0 = area.r * ch;
+  const rows = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" ")));
+  const rects = LCOL.map(() => []);           // [x, y, w, h] in px
+  const at = (A, x, y) => A[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+  const edge = (A, x, y) => {
+    const gx = at(A, x + 1, y - 1) + 2 * at(A, x + 1, y) + at(A, x + 1, y + 1) - at(A, x - 1, y - 1) - 2 * at(A, x - 1, y) - at(A, x - 1, y + 1);
+    const gyy = at(A, x - 1, y + 1) + 2 * at(A, x, y + 1) + at(A, x + 1, y + 1) - at(A, x - 1, y - 1) - 2 * at(A, x, y - 1) - at(A, x + 1, y - 1);
+    return [Math.hypot(gx, gyy), gx, gyy];
+  };
+  const dirCh = (gx, gyy) => { let a = Math.atan2(-gyy, gx) * 180 / Math.PI + 90; a = ((a % 180) + 180) % 180; return a < 22.5 || a >= 157.5 ? "-" : a < 67.5 ? "/" : a < 112.5 ? "|" : "\\"; };
+  const hw = cw / 2, hh = ch / 2, gap = Math.max(1, Math.round(cw * .1));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, px = X0 + x * cw, py = Y0 + y * ch;
+    if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation
+      const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i];
+      if (q === 15) rects[lvl].push([px, py, cw, ch]);
+      else for (let k = 0; k < 4; k++) if (q & (1 << k)) rects[lvl].push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
+      continue;
+    }
+    if (at(F, x - 1, y) > .3 || at(F, x + 1, y) > .3 || at(F, x, y - 1) > .3 || at(F, x, y + 1) > .3) continue; // dark halo keeps people legible
+    const v = Lm[i], lvl = lvlOf(v);
+    if (STYLE === "ascii") {
+      if (lvl < 0) continue;
+      const [m, gx, gyy] = edge(Lm, x, y);
+      let c;
+      if (Math.abs(Tp[i] - Bt[i]) > .28) c = Bt[i] > Tp[i] ? "_" : "^";
+      else if (m > 1.1) c = dirCh(gx, gyy);
+      else c = RAMP70[Math.max(1, Math.min(RAMP70.length - 1, Math.round(v * (RAMP70.length - 1))))];
+      rows[lvl][y][x] = c; continue;
+    }
+    const lt = lvlOf(Tp[i]), lb = lvlOf(Bt[i]);
+    if (STYLE === "half" || lt >= 5 || lb >= 5) {      // light sources (lava, lamps): solid half blocks
+      if (lt >= 0) rects[lt].push([px, py, cw, hh + (lt === lb ? hh : 0)]);
+      if (lb >= 0 && lb !== lt) rects[lb].push([px, py + hh, cw, hh]);
+      continue;
+    }
+    if (lvl < 0) continue;                              // everything else: letters, dense only where it's lit
+    const [m, gx, gyy] = edge(Lm, x, y);
+    const tv = Math.pow(Math.min(1, v / .72), 1.5);
+    if (Math.abs(Tp[i] - Bt[i]) > .22 && Math.max(Tp[i], Bt[i]) > .25) rows[Math.min(6, lvl + 1)][y][x] = Bt[i] > Tp[i] ? "_" : "^";
+    else if (m > .7 && v > .14) rows[Math.min(6, lvl + 1)][y][x] = dirCh(gx, gyy);
+    else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) rows[lvl][y][x] = RAMP[Math.min(RAMP.length - 1, q)]; }
+  }
+  for (let k = 0; k < 7; k++) { if (!rects[k].length) continue; ctx.fillStyle = g.C[LCOL[k]]; for (const [rx, ry, rw, rh] of rects[k]) ctx.fillRect(rx, ry, rw - gap * 0, rh); }
+  ctx.font = g.font; ctx.textBaseline = "alphabetic";
+  const base = Math.round(ch * .8);
+  for (let k = 0; k < 7; k++) { ctx.fillStyle = g.C[LCOL[k]];
+    for (let y = 0; y < h; y++) { const s = rows[k][y].join(""); if (s.trim()) ctx.fillText(s, X0, Y0 + y * ch + base); } }
+}
+
+return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
+  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person}};
+})();
