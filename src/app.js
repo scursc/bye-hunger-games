@@ -78,9 +78,15 @@ function removeTribute(i){
   HS.row = clamp(HS.row, 0, cast.length - 1); ensureVisible(HS.row); saveCast(); saveOpts(); echo(`remove ${c.name}`);
 }
 function shuffleStats(){ for (const c of cast) for (const k of STAT) c[k] = 2 + Math.floor(Math.random() * 8); saveCast(); echo("shuffle stats"); }
-function resetCast(){
-  if (HS.confirm < now()) { HS.confirm = now() + 3; return echo("press R again to bring back the original 24"); }
-  HS.confirm = 0; cast = CAST.reset(); opts.sponsor = "Jazlaan"; HS.row = 0; HS.scroll = 0; saveOpts(); echo("reset roster");
+// same team sizes, new teammates; the table is re-sorted so teams sit together
+function shuffleTeams(){
+  const ds = cast.map(c => c.d);
+  for (let i = ds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ds[i], ds[j]] = [ds[j], ds[i]]; }
+  cast.forEach((c, i) => { c.d = ds[i]; }); cast.sort((a, b) => a.d - b.d); saveCast(); echo("shuffle teams");
+}
+function resetStats(){
+  if (HS.confirm < now()) { HS.confirm = now() + 3; return echo("press R again to set every stat back to 5"); }
+  HS.confirm = 0; for (const c of cast) for (const k of STAT) c[k] = 5; saveCast(); echo("reset stats");
 }
 function cycleSponsor(d){ const list = ["", ...cast.map(c => c.name)]; let i = list.indexOf(opts.sponsor); if (i < 0) i = 0; opts.sponsor = list[(i + d + list.length) % list.length]; saveOpts(); echo(`sponsor ${opts.sponsor || "nobody"}`); }
 function cycleSpeed(){ opts.speed = opts.speed === 1 ? 2 : opts.speed === 2 ? 4 : 1; saveOpts(); echo(`speed ${opts.speed}x`); }
@@ -494,10 +500,10 @@ function drawHome(g, f, t){
   let bx = 71;
   bx += btn(g, bx, 32, "[N] NEW TRIBUTE", addTribute, cast.length < MAXCAST);
   bx += btn(g, bx, 32, "[DEL] REMOVE", () => removeTribute(HS.row), cast.length > 2);
-  bx += btn(g, bx, 32, "[S] SHUFFLE STATS", shuffleStats);
-  btn(g, bx, 32, HS.confirm > now() ? "[R] SURE? PRESS AGAIN" : "[R] RESET", resetCast);
-  g.txt(71, 33, "STR wins fights · WIT dodges accidents · LUCK finds gear", "f3");
-  g.txt(71, 34, "ENTER edits a cell, arrows change it · or click a name or a bar", "f2");
+  btn(g, bx, 32, "[T] SHUFFLE TEAMS", shuffleTeams);
+  bx = 71 + btn(g, 71, 33, "[S] SHUFFLE STATS", shuffleStats);
+  btn(g, bx, 33, HS.confirm > now() ? "[R] SURE? PRESS AGAIN" : "[R] RESET STATS", resetStats);
+  g.txt(71, 34, "STR wins fights · WIT dodges accidents · LUCK finds gear", "f3"); g.txt(128, 34, "· ENTER edits", "f2");
   // options + play
   g.hl(1, rows - 6, cols - 2, "f1");
   const fr = rows - 5, sp = opts.sponsor && cast.some(c => c.name === opts.sponsor) ? opts.sponsor : "nobody", story = opts.story && !!S.story;
@@ -538,7 +544,7 @@ addEventListener("keydown", e => {
     if (k === "Enter") { e.preventDefault(); if (HS.focus !== "cast") startGame(); else if (HS.col === 1) startEdit(HS.row);
       else { HS.adj = true; echo(`edit ${cast[HS.row].name}.${["district", "name", "pronouns", ...STAT][HS.col]} · arrows change it · ENTER when done`); } return; }
     if (k === "Delete" || (k === "Backspace" && HS.focus === "cast")) return removeTribute(HS.row);
-    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "r") resetCast(); else if (lk === "p") startGame();
+    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "p") startGame();
     return;
   }
   const P = PLAY; if (!P) return;

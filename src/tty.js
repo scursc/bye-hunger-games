@@ -26,6 +26,7 @@ window.TTY = (() => {
         s = String(s); if (!s.length) return 0;
         if (bg) { ctx.fillStyle = C[bg] || bg; ctx.fillRect(c * cw, r * ch, s.length * cw, ch); }
         ctx.fillStyle = C[col] || col; ctx.font = font; ctx.textBaseline = "alphabetic";
+        ctx.textRendering = "optimizeSpeed";   // no fi/fl ligatures: every letter keeps its own cell
         ctx.fillText(s, c * cw, r * ch + base);
         return s.length;
       },

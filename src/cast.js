@@ -11,5 +11,5 @@ window.CAST = (() => {
     return DEF.map(c => ({...c}));
   }
   function save(list){ try { localStorage.setItem(KEY, JSON.stringify(list.map(clean))); } catch (e) {} }
-  return {DEF, load, save, clean, reset:() => { try { localStorage.removeItem(KEY); } catch (e) {} return DEF.map(c => ({...c})); }};
+  return {DEF, load, save, clean};
 })();
