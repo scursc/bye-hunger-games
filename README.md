@@ -33,9 +33,11 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 | T | Shuffle the teams (same team sizes) |
 | R, R | Set every stat back to 5 |
 | A | Auto on or off |
+| E | Export your tributes to a file (`bhg-tributes.json`) |
+| I | Import a tributes file, replacing the current list |
 | P | Play (Enter also works from the arena list) |
 
-The bottom row holds the sponsor, mode, speed and auto settings: click one to change it. Tributes and settings are saved in your browser.
+The bottom row holds the sponsor, mode, speed and auto settings: click one to change it. Tributes and settings are saved in your browser. To take your tributes to another browser or device, export them with E and import the file there with I.
 
 **During a game**
 

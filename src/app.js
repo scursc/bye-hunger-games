@@ -88,6 +88,23 @@ function resetStats(){
   if (HS.confirm < now()) { HS.confirm = now() + 3; return echo("press R again to set every stat back to 5"); }
   HS.confirm = 0; for (const c of cast) for (const k of STAT) c[k] = 5; saveCast(); echo("reset stats");
 }
+// The roster as a .json file: carry your tributes to another browser or device.
+function exportCast(){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(cast.map(CAST.clean), null, 1)], {type:"application/json"}));
+  a.download = "bhg-tributes.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); echo(`export ${cast.length} tributes`);
+}
+function importCast(){
+  const f = document.createElement("input"); f.type = "file"; f.accept = ".json,application/json";
+  f.onchange = async () => {
+    try {
+      const seen = new Set(), list = JSON.parse(await f.files[0].text()).map(CAST.clean)
+        .filter(c => c.name && !seen.has(c.name.toLowerCase()) && seen.add(c.name.toLowerCase())).slice(0, MAXCAST);
+      if (list.length < 2) throw 0;
+      cast = list; HS.row = 0; ensureVisible(0); saveCast(); echo(`import ${cast.length} tributes`);
+    } catch (e) { echo("import failed: not a tribute file"); }
+  };
+  f.hidden = true; document.body.append(f); f.click(); setTimeout(() => f.remove(), 60000);   // attached: some browsers ignore a detached file input
+}
 function cycleSponsor(d){ const list = ["", ...cast.map(c => c.name)]; let i = list.indexOf(opts.sponsor); if (i < 0) i = 0; opts.sponsor = list[(i + d + list.length) % list.length]; saveOpts(); echo(`sponsor ${opts.sponsor || "nobody"}`); }
 function cycleSpeed(){ opts.speed = opts.speed === 1 ? 2 : opts.speed === 2 ? 4 : 1; saveOpts(); echo(`speed ${opts.speed}x`); }
 function toggleMode(){ if (!arenaObj().story) return; opts.story = !opts.story; saveOpts(); echo(opts.story ? "mode story" : "mode random"); }
@@ -517,6 +534,7 @@ function drawHome(g, f, t){
   btn(g, bx, 32, "[T] SHUFFLE TEAMS", shuffleTeams);
   bx = 71 + btn(g, 71, 33, "[S] SHUFFLE STATS", shuffleStats);
   btn(g, bx, 33, HS.confirm > now() ? "[R] SURE? PRESS AGAIN" : "[R] RESET STATS", resetStats);
+  bx = 115 + btn(g, 115, 33, "[E] EXPORT", exportCast); btn(g, bx, 33, "[I] IMPORT", importCast);
   g.txt(71, 34, "STR wins fights · WIT dodges accidents · LUCK finds gear", "f3"); g.txt(128, 34, "· ENTER edits", "f2");
   // options + play
   g.hl(1, rows - 6, cols - 2, "f1");
@@ -559,7 +577,7 @@ addEventListener("keydown", e => {
     if (k === "Enter") { e.preventDefault(); if (HS.focus !== "cast") startGame(); else if (HS.col === 1) startEdit(HS.row);
       else { HS.adj = true; echo(`edit ${cast[HS.row].name}.${["district", "name", "pronouns", ...STAT][HS.col]} · arrows change it · ENTER when done`); } return; }
     if (k === "Delete" || (k === "Backspace" && HS.focus === "cast")) return removeTribute(HS.row);
-    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "a") toggleAuto(); else if (lk === "p") startGame();
+    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "a") toggleAuto(); else if (lk === "e") exportCast(); else if (lk === "i") importCast(); else if (lk === "p") startGame();
     return;
   }
   const P = PLAY; if (!P) return;
