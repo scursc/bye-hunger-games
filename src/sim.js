@@ -70,6 +70,8 @@ function create(S, cast, opt = {}){
   const N = cast.length, NAMES = cast.map(c => c.name), T = {};
   for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, weapon:0, kit:0, food:0, kills:0, alive:true, place:0};
   const RX = new RegExp("\\b(" + NAMES.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")\\b", "g");
+  // an event's text, and the template it came from (src: how act.js finds the line's staging, stage.js)
+  const said = (t, map) => ({text:fill(t, map), src:t});
   const fill = (t, map) => smart(recount(t.replace(/\[([A-D])(?::(\w+))?\]/g, (m, k, f) => { const n = map[k]; return f ? (PR[T[n].g][f] || m) : n; }).replace(/\{corn\}/g, S.corn || "the Cornucopia"), N));
   const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[], bond:{}, mourn:[], grudge:[],
     pendingPower:null, powersUsed:new Set(), feastDone:false, nextArena:ri(2,3), story: opt.story && S.story ? S.story.slice() : null, storyIdx:0, place:N, since:[], winner:null, over:false};
@@ -135,7 +137,7 @@ function create(S, cast, opt = {}){
       if (t.food > 0) { t.food--; t.hp = Math.min(100, t.hp + 10); }
       else { t.hp -= Math.round(ri(8,15) * lim(1.3 - .06 * t.wit)); if (t.hp <= 0) starving.push(n); } }
     for (const n of starving) { if (alive().length - ph.forced.length <= 1) { T[n].hp = 1; continue; }
-      ph.forced.push({text:fill(line(HUNGER, [n]), {A:n}), who:[n], vict:[n], by:[], cause:"Hunger and exhaustion"}); }
+      ph.forced.push({...said(line(HUNGER, [n]), {A:n}), who:[n], vict:[n], by:[], cause:"Hunger and exhaustion"}); }
     return ph;
   }
   function nextStoryPhase(){
@@ -165,7 +167,7 @@ function create(S, cast, opt = {}){
     G.mourn = G.mourn.filter(m => T[m.a].alive);
     const m = G.mourn.find(m => ph.free.has(m.a)); if (!m) return null;
     G.mourn.splice(G.mourn.indexOf(m), 1);
-    return out(ph, {text:fill(line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
+    return out(ph, {...said(line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
   }
   // revenge: a tribute catches up with whoever killed their friend
   function revenge(ph, free){
@@ -173,14 +175,14 @@ function create(S, cast, opt = {}){
     const g = G.grudge.find(g => free.includes(g.b) && (ph.reuse || free.includes(g.a)) && !bondOf(g.a, g.b));
     if (!g || R() < .4) return null;
     G.grudge.splice(G.grudge.indexOf(g), 1); ph.deaths--;
-    return out(ph, {text:fill(line(BD.revenge, [g.a, g.b, g.c]), {A:g.a, B:g.b, C:g.c}), who:[g.a, g.b], vict:[g.b], by:[g.a], cause:null, bond:"revenge"});
+    return out(ph, {...said(line(BD.revenge, [g.a, g.b, g.c]), {A:g.a, B:g.b, C:g.c}), who:[g.a, g.b], vict:[g.b], by:[g.a], cause:null, bond:"revenge"});
   }
   // the last two are close: neither will do it, so one steps aside
   function lastTwo(ph, all){
     const x = all.length === 2 && bondOf(all[0], all[1]); if (!close(x)) return null;
     const go = wpick(all, vW), stay = all.find(n => n !== go), t = compile(line(BD.last[x.kind], all));
     ph.deaths--;
-    return out(ph, {text:fill(t.text, {A:stay, B:go}), who:[stay, go], vict:[go], by:[], cause:t.cause, bond:"last"});
+    return out(ph, {...said(t.text, {A:stay, B:go}), who:[stay, go], vict:[go], by:[], cause:t.cause, bond:"last"});
   }
   // a pair gets closer (friends can become more), or a new friendship or crush starts
   function bondEvent(ph, free){
@@ -188,14 +190,14 @@ function create(S, cast, opt = {}){
     const ready = bb ? [] : Object.values(G.bond).filter(x => ph.free.has(x.a) && ph.free.has(x.b) && T[x.a].alive && T[x.b].alive);
     if (ready.length && R() < .75) {
       const x = wpick(ready, x => x.kind === "love" ? 2 : 1), [A, B] = shuf([x.a, x.b]), turn = x.kind === "pal" && x.lv >= 2 && R() < .3 && canLove(A, B), kind = turn ? "love" : x.kind;
-      return out(ph, {text:fill(line(turn ? BD.love.fromPal : BD[kind].up, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, kind]}, bond:turn ? "turn" : "up"});
+      return out(ph, {...said(line(turn ? BD.love.fromPal : BD[kind].up, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, kind]}, bond:turn ? "turn" : "up"});
     }
     // only a handful of friendships at a time, so the ones that exist get to grow
     if (Object.values(G.bond).filter(x => T[x.a].alive && T[x.b].alive).length >= Math.max(2, Math.round(alive().length / 4))) return null;
     const roomy = free.filter(n => ties(n) < 2), A = pk(roomy), Bs = roomy.filter(n => n !== A && !bondOf(A, n));
     if (!Bs.length) return null;
     const B = pk(Bs), love = !bb && R() < .3 && canLove(A, B);
-    return out(ph, {text:fill(line(bb ? BD.pal.bb : love ? BD.love.start : BD.pal.start, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, love ? "love" : "pal"]}, bond:"start"});
+    return out(ph, {...said(line(bb ? BD.pal.bb : love ? BD.love.start : BD.pal.start, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, love ? "love" : "pal"]}, bond:"start"});
   }
   function genEvent(ph){
     if (G.story) { if (!ph.forced.length) return null; ph.free.delete(ph.free.values().next().value); return ph.forced.shift(); }
@@ -224,16 +226,16 @@ function create(S, cast, opt = {}){
         for (const k of t.other) { const v = pk(pool()); map[k] = v; taken.add(v); }
         // a friend of the victim steps in, if they're around
         const k0 = map[t.kill[0]], sv = BD && !rush && k0 && victs.length === 1 && R() < .45 && free.find(n => !taken.has(n) && bondOf(n, victs[0]));
-        if (sv) return out(ph, {text:fill(line(BD.save, [sv, victs[0], k0]), {A:sv, B:victs[0], C:k0}), who:[sv, victs[0], k0], vict:[], by:[], fx:{bond:[sv, victs[0], bondOf(sv, victs[0]).kind], hurt:[sv, 12]}, bond:"save"});
+        if (sv) return out(ph, {...said(line(BD.save, [sv, victs[0], k0]), {A:sv, B:victs[0], C:k0}), who:[sv, victs[0], k0], vict:[], by:[], fx:{bond:[sv, victs[0], bondOf(sv, victs[0]).kind], hurt:[sv, 12]}, bond:"save"});
         const who = t.slots.map(k => map[k]); who.forEach(n => ph.free.delete(n));
         ph.deaths -= t.vict.length; G.used.add(t.s);
-        return {text:fill(t.text, map), who, vict:victs, by:t.kill.map(k => map[k]), cause:killers ? null : (t.cause || "Eliminated")};
+        return {...said(t.text, map), who, vict:victs, by:t.kill.map(k => map[k]), cause:killers ? null : (t.cause || "Eliminated")};
       }
     }
     const b = BD && free.length > ph.deaths + 1 && R() < ph.bond && bondEvent(ph, free); if (b) return b;
     if (R() < .24) {
       const hurt = free.find(n => T[n].hp < 45 && T[n].kit);
-      if (hurt && R() < .6) { ph.free.delete(hurt); return {text:fill(line(KITUSE, [hurt]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
+      if (hurt && R() < .6) { ph.free.delete(hurt); return {...said(line(KITUSE, [hurt]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
       const s = pk(STAT.filter(s => s.need.length <= free.length));
       if (s) {
         const A = wpick(free, s.hurt && s.hurt[0] === "A" ? hurtW : findW);
@@ -242,7 +244,7 @@ function create(S, cast, opt = {}){
         if (!(s.steal && !T[map.B][s.steal[2]])) {
           const who = s.need.split("").map(k => map[k]); who.forEach(n => ph.free.delete(n));
           const hurtAmt = s.hurt && Math.round(s.hurt[1] * lim(1.2 - .04 * T[map[s.hurt[0]]].str));
-          return {text:fill(line(s.t, who), map), who, vict:[], by:[], fx:{give:s.give && [map[s.give[0]], s.give[1]], hurt:s.hurt && [map[s.hurt[0]], hurtAmt], heal:s.heal && [map[s.heal[0]], s.heal[1]], steal:s.steal && [map[s.steal[0]], map[s.steal[1]], s.steal[2]]}};
+          return {...said(line(s.t, who), map), who, vict:[], by:[], fx:{give:s.give && [map[s.give[0]], s.give[1]], hurt:s.hurt && [map[s.hurt[0]], hurtAmt], heal:s.heal && [map[s.heal[0]], s.heal[1]], steal:s.steal && [map[s.steal[0]], map[s.steal[1]], s.steal[2]]}};
         }
       }
     }
@@ -250,7 +252,7 @@ function create(S, cast, opt = {}){
     const t = choose([ph.lists, t => !t.vict.length && t.slots.length === k], [ph.lists, t => !t.vict.length && t.slots.length <= k], [ph.lists, t => !t.vict.length && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && t.slots.length <= n]) || compile("[A] keeps a low profile.");
     const fs = shuf(free.slice()), map = {}; t.slots.forEach((s, i) => map[s] = fs[i]);
     const who = t.slots.map(s => map[s]); who.forEach(n => ph.free.delete(n)); G.used.add(t.s);
-    return {text:fill(t.text, map), who, vict:[], by:[]};
+    return {...said(t.text, map), who, vict:[], by:[]};
   }
 
   /* ---- public API ---- */

@@ -78,11 +78,23 @@ const POSE = {
     return {use:"bow", aim:Math.PI, drawn:u > .05 && !loose, shot:"arrow", fly:loose ? (u - .68) / .32 : -1, lean:-.04, legs:[[.42, .08], [-.32, 0]],
       arms:[u < .76 ? (loose ? [1.8, 2.9] : [lerp1(1.55, 1.9, d), lerp1(.05, 2.6, d)]) : [lerp1(1.8, 1.55, ss(back)), lerp1(2.9, .05, ss(back))], [1.57, 0]]}; },
   // wind up with the thing in hand, let go, and it flies off the way they face (fly: 0..1 along its arc)
-  throw:   (t, p, f) => { const u = fr(t * 1.1 + p / 6), a = u < .55 ? lerp1(.5, -2.5, u / .55) : u < .7 ? lerp1(-2.5, -4.6, (u - .55) / .15) : -4.6 + (u - .7) / .3 * 1.3, it = f && f.strike === "pillow" ? "pillow" : "ball";
+  throw:   (t, p, f) => { const u = fr(t * 1.1 + p / 6), a = u < .55 ? lerp1(.5, -2.5, u / .55) : u < .7 ? lerp1(-2.5, -4.6, (u - .55) / .15) : -4.6 + (u - .7) / .3 * 1.3, it = f && GEAR[f.strike] && GEAR[f.strike].prop ? f.strike : "ball";
     return {prop:u < .62 ? it : "", shot:it, fly:u < .62 ? -1 : (u - .62) / .38, lean:u < .55 ? -.15 * u / .55 : .3 * (1 - (u - .55)), legs:STANCE, arms:[[1.2, .3], [a, -.2]]}; },
   shove:   (t, p) => { const u = fr(t * 2 + p / 6), e = u < .2 ? u / .2 : u < .45 ? 1 : 1 - (u - .45) / .55;
     return {lean:.1 + .3 * e, legs:[[.5, .2], [-.4, 0]], arms:[[1.45, .9 * (1 - e)], [1.6, .9 * (1 - e)]]}; },
   smother: (t, p) => ({hipY:-34, lean:.55, shake:.2, legs:STANCE, arms:[[1.1, .3], [1.2, .2]]}),
+  // for hand-directed lines (stage.js): a thing held out in front as a shield, braced
+  shield:  (t, p) => { const b = S(t * 3 + p) * .05; return {hipY:-34, lean:.12 + b, head:[1, 1.4], legs:[[.5, .55], [-.4, .3]], aim:Math.PI / 2, arms:[[1.1, 1.3], [1.5, .15]]}; },
+  // both hands on something, leaning back and pulling (the other one does the same, facing them)
+  tug:     (t, p) => { const g = S(t * 4.5 + p); return {lean:-.22 + .12 * g, shake:.15, legs:[[.55, .25], [-.45 + .1 * g, .1]], aim:Math.PI / 2, arms:[[1.45, .15], [1.55, .05]]}; },
+  // something big held up overhead, wobbling under it
+  lift:    (t, p) => { const g = S(t * 5 + p); return {lean:.05 * g, rise:AB(t * 2.5 + p), legs:[[.2 + .12 * g, .25], [-.2 + .12 * g, .25]], head:[0, 1], arms:[[2.75 + .08 * g, -.3], [2.9 + .08 * g, -.35]]}; },
+  // leaning into something heavy and pushing it along
+  push:    (t, p) => { const g = S(t * 3 + p); return {lean:.6, hipY:-37, legs:[[.55 + .25 * g, .45], [-.5 + .25 * g, .25]], head:[2, 0], aim:Math.PI / 2, arms:[[1.65, .1], [1.55, .1]]}; },
+  // sitting low in a tub (a set piece in front hides the legs), arms out on the rim
+  soak:    (t, p) => ({hipY:-17, lean:-.3, br:S(t * 1.5 + p) * .4, head:[-1.2, -.6], legs:[[1.6, .3], [1.5, .4]], arms:[[-1.3, .5], [1.9, -.5]]}),
+  // riding the thing in hand (it's drawn under their feet): knees bent, arms out
+  ride:    (t, p) => { const g = S(t * 2.2 + p); return {under:1, hipY:-31, lean:.18 + .06 * g, rise:3 + AB(t * 4 + p) * 1.5, legs:[[.7, 1.0], [-.55, .7]], head:[1.4, 0], arms:[[-1.9 + .2 * g, .4], [1.9 - .2 * g, -.3]]}; },
   flinch:  (t, p) => ({lean:-.18, shake:.4, arms:[[2.6, .9], [2.2, 1.1]]}),
   // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
   // f.fall = {t0, dur, kind} times it.
@@ -106,11 +118,13 @@ const gp = (x, ...p) => { x.beginPath(); x.moveTo(...p[0]); for (let i = 1; i < 
 const ge = (x, c, ru, rv, rot) => { x.beginPath(); x.ellipse(c[0], c[1], ru, rv, rot, 0, Math.PI * 2); x.fill(); };
 const gr = (x, pt, u0, v0, u1, v1) => gp(x, pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1));
 const GEAR = {
-  knife:  {kind:"blade", carry:.9, draw:(x, pt) => { gl(x, 3.6, pt(-4, 0), pt(2, 0)); gp(x, pt(2, -2.3), pt(15, 0), pt(2, 2.3)); }},
+  knife:  {kind:"blade", carry:.9, draw:(x, pt) => { gl(x, 3.4, pt(-5, 0), pt(1, 0)); gl(x, 2.2, pt(1.5, -4), pt(1.5, 4)); gp(x, pt(2, -2.6), pt(14, -2.4), pt(21, 0), pt(2, 2.4)); }},
   sword:  {kind:"blade", carry:.5, draw:(x, pt) => { gl(x, 3.2, pt(-5, 0), pt(1, 0)); gl(x, 2.6, pt(1.5, -5.5), pt(1.5, 5.5)); gp(x, pt(2, -1.8), pt(28, -1.4), pt(33, 0), pt(28, 1.4), pt(2, 1.8)); }},
   axe:    {kind:"blade", carry:.4, draw:(x, pt) => { gl(x, 2.8, pt(-4, 0), pt(27, 0)); gp(x, pt(18, 0), pt(15, 10), pt(28, 11.5), pt(26, 0)); gp(x, pt(20, 0), pt(21, -3.5), pt(24, -3.5), pt(25, 0)); }},
   spear:  {kind:"pole", carry:"up", draw:(x, pt) => { gl(x, 2.4, pt(-20, 0), pt(32, 0)); gp(x, pt(30, -3.8), pt(44, 0), pt(30, 3.8)); }},
-  club:   {kind:"blunt", carry:.3, draw:(x, pt) => gp(x, pt(-3, -1.7), pt(28, -4.2), pt(32, -2.5), pt(32, 2.5), pt(28, 4.2), pt(-3, 1.7))},
+  // a bat with nails through it: a plain bat reads as a drumstick once it's text
+  club:   {kind:"blunt", carry:.3, draw:(x, pt) => { gp(x, pt(-3, -1.7), pt(28, -4.2), pt(32, -2.5), pt(32, 2.5), pt(28, 4.2), pt(-3, 1.7)); ge(x, pt(-4, 0), 2.6, 2.6, 0);
+    for (const u of [16, 22, 28]) { gl(x, 1.5, pt(u, -3), pt(u + 1, -7.5)); gl(x, 1.5, pt(u, 3), pt(u + 1, 7.5)); } }},
   pan:    {kind:"blunt", carry:.5, draw:(x, pt, r) => { gl(x, 2.8, pt(-2, 0), pt(11, 0)); ge(x, pt(19, 0), 8.5, 7.5, r); }},
   tray:   {kind:"blunt", carry:0, draw:(x, pt, r) => { const c = pt(12, 0); x.lineWidth = 3.4; x.beginPath(); x.ellipse(c[0], c[1], 11, 11, r, 0, Math.PI * 2); x.stroke(); }},
   paddle: {kind:"blunt", carry:"up", draw:(x, pt, r) => { gl(x, 2.4, pt(-12, 0), pt(24, 0)); ge(x, pt(31, 0), 9, 5, r); }},
@@ -120,20 +134,71 @@ const GEAR = {
     x.lineWidth = 2.8; x.beginPath(); x.moveTo(...t1); x.quadraticCurveTo(...pt(0, 10), ...t2); x.stroke(); gl(x, 1.2, t1, nock, t2);
     if (q.drawn) { gl(x, 1.6, back, pt(0, 12)); gp(x, pt(-2.4, 11), pt(0, 16), pt(2.4, 11)); } }},
   phone:  {prop:1, draw:(x, pt) => gr(x, pt, -1, -2.8, 8, 2.8)},
-  food:   {prop:1, draw:(x, pt, r) => { gl(x, 2, pt(1, 0), pt(-3, -2.6)); ge(x, pt(-3.6, -3.4), 1.9, 1.9, 0); ge(x, pt(5.5, 1.8), 5.4, 3.9, r + .5); }},   // a drumstick
+  food:   {prop:1, draw:(x, pt) => { ge(x, pt(4, 0), 4.6, 4.6, 0); gl(x, 1.4, pt(8.4, 0), pt(10.5, .8)); ge(x, pt(10, -1.8), 1.6, 2.6, .6); }},   // an apple: stalk and leaf
   ball:   {prop:1, draw:(x, pt) => ge(x, pt(2, 1), 3.9, 3.9, 0)},
   box:    {prop:1, draw:(x, pt) => { gr(x, pt, -3, -1, 6, 9); ge(x, pt(7.6, 2.6), 2, 2, 0); ge(x, pt(7.6, 5.4), 2, 2, 0); }},   // a present, bow on top
   kit:    {prop:1, draw:(x, pt, r, q, back, body) => { gr(x, pt, -3, -2, 8, 11); x.fillStyle = body; gr(x, pt, 1.2, 1.5, 3.8, 7.5); gr(x, pt, -.5, 3.2, 5.5, 5.8); }},   // a cross in their own colour
   drink:  {prop:1, draw:(x, pt) => { gr(x, pt, -4, -2.7, 6, 2.7); gr(x, pt, 6, -1.3, 10, 1.3); }},
   pillow: {prop:1, draw:(x, pt, r) => ge(x, pt(1, 3), 5.5, 9.5, r)},
+  // the things hand-directed lines name (stage.js). flat: held level (carried overhead, ridden); else upright like a prop.
+  cube:   {prop:1, draw:(x, pt) => gr(x, pt, -1, -6.5, 12, 6.5)},                                   // a sugar cube
+  rice:   {prop:1, draw:(x, pt, r) => ge(x, pt(7, 0), 8, 3.6, r)},                                  // a grain of rice, a sprinkle
+  disc:   {prop:1, draw:(x, pt) => { gr(x, pt, -1, -10, 3.4, 10); for (const v of [-8, -3.4, 1.2, 5.8]) gr(x, pt, 3.4, v, 5.2, v + 2.2); }},   // a bottle cap side on, ridged
+  orb:    {prop:1, draw:(x, pt) => ge(x, pt(7, 0), 7.5, 7.5, 0)},                                  // a grape, a pea, a blueberry, a rock
+  plank:  {prop:1, flat:1, draw:(x, pt) => gr(x, pt, -30, -2.8, 30, 2.8)},                        // a cracker, a french fry: long enough for two
+  board:  {prop:1, flat:1, draw:(x, pt) => gp(x, pt(-17, -1.5), pt(17, -1.5), pt(14, 2.5), pt(-14, 2.5))},   // a crumb sled, a cornflake, a magnet
+  clip:   {prop:1, draw:(x, pt) => { x.lineWidth = 2.2; x.beginPath(); x.moveTo(...pt(0, -2.5)); x.lineTo(...pt(16, -2.5)); x.lineTo(...pt(16, 2.5)); x.lineTo(...pt(2, 2.5)); x.lineTo(...pt(2, -.5)); x.lineTo(...pt(13, -.5)); x.stroke(); }},
+  cloth:  {prop:1, flat:1, draw:(x, pt) => gp(x, pt(-14, -2), pt(14, -3), pt(17, 5), pt(4, 8), pt(-15, 5))},   // a tarp, a hoodie, a napkin
+  card:   {prop:1, draw:(x, pt) => gr(x, pt, 0, -4.5, 11, 4.5)},                                   // stickers, a receipt, a note
+  bar:    {prop:1, draw:(x, pt) => gr(x, pt, -1, -2.4, 12, 2.4)},                                  // a granola bar, a sandwich
+  bottle: {prop:1, draw:(x, pt) => { gr(x, pt, -2, -3, 10, 3); gr(x, pt, 10, -1.6, 13.5, 1.6); }},
+  spoon:  {prop:1, draw:(x, pt, r) => { gl(x, 2.2, pt(-3, 0), pt(9, 0)); ge(x, pt(13.5, 0), 4.8, 3.2, r); }},
+  candle: {kind:"pole", carry:"up", draw:(x, pt, r) => { gr(x, pt, -12, -2.6, 22, 2.6); ge(x, pt(27, 0), 4, 2.2, r); }},       // a birthday candle, lit
+  cutter: {kind:"blade", carry:.5, draw:(x, pt) => { gl(x, 3, pt(-5, 0), pt(7, 0)); ge(x, pt(14, 0), 7.5, 7.5, 0); }},          // a pizza cutter
 };
 const STOW = new Set(["sleep", "down", "cry", "hug", "kiss", "climb", "heal"]);   // poses where nothing's in hand (both hands busy, or lying down)
 // Draw look k with its grip at h, pointing at angle ang (arm angles: 0 down, PI/2 the way they face, PI up).
+// Bigger than life (SIZE), so it survives the trip to text.
+const SIZE = 1.35;
 function hold(x, k, h, ang, q, back, body){
   const g = GEAR[k]; if (!g) return;
-  const d = [S(ang), Math.cos(ang)], pt = (u, v) => [h[0] + d[0] * u - d[1] * v, h[1] + d[1] * u + d[0] * v];
-  x.fillStyle = x.strokeStyle = ITEM; g.draw(x, pt, Math.atan2(d[1], d[0]), q, back, body);
+  const d = [S(ang), Math.cos(ang)], pt = (u, v) => [d[0] * u - d[1] * v, d[1] * u + d[0] * v];
+  x.save(); x.translate(h[0], h[1]); x.scale(SIZE, SIZE);
+  x.fillStyle = x.strokeStyle = ITEM; g.draw(x, pt, Math.atan2(d[1], d[0]), q, back && [(back[0] - h[0]) / SIZE, (back[1] - h[1]) / SIZE], body);
+  x.restore();
 }
+// Something lying about (f.item, a GEAR key): Cornucopia loot, or what someone dropped when they fell (f.owner).
+// Loot leans up on end so it reads as what it is (flat on the floor it's a red stripe); a drop lies flat beside the body.
+function loot(x, f){
+  const g = GEAR[f.item], d = f.dir || 1; if (!g) return;
+  if (g.prop) hold(x, f.item, [f.x, f.y - 3], Math.PI, {}, null, "#000");
+  else if (f.owner) hold(x, f.item, [f.x - 14 * d, f.y - 4], Math.PI / 2 * d + (f.tilt || 0), {}, null, "#000");
+  else { const a = .45 + (f.tilt || 0), butt = {spear:20, paddle:12}[f.item] || 5;   // the grip sits high enough that the end behind it stays above the floor
+    hold(x, f.item, [f.x, f.y - 2 - butt * SIZE * Math.cos(a)], Math.PI - a * d, {}, null, "#000"); }
+}
+/* ---------- accessories ---------- */
+// One per tribute (cast.js CAST.ACC / accOf). Drawn in a shade off their body tone so they read inside the silhouette, and oversized.
+// H = head centre, sh = shoulders, hip; facing +x. back: drawn behind the body.
+const rr = (x, x0, y0, x1, y1) => x.fillRect(x0, y0, x1 - x0, y1 - y0);
+const ACC = {
+  cap:      {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 3.2], 7.6, 5, 0); gp(x, [H[0] + 2, H[1] - 4.6], [H[0] + 14, H[1] - 2.6], [H[0] + 13, H[1] - .6], [H[0] + 2, H[1] - 1.4]); }},
+  backcap:  {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 3.2], 7.6, 5, 0); gp(x, [H[0] - 2, H[1] - 4.6], [H[0] - 14, H[1] - 2.6], [H[0] - 13, H[1] - .6], [H[0] - 2, H[1] - 1.4]); }},
+  beanie:   {draw:(x, H) => { ge(x, [H[0] - .5, H[1] - 4], 7.6, 6.4, 0); ge(x, [H[0] - 1, H[1] - 12.5], 3.2, 3.2, 0); rr(x, H[0] - 8, H[1] - 3, H[0] + 7.5, H[1] - .2); }},
+  buckethat:{draw:(x, H) => { ge(x, [H[0], H[1] - 5], 6.6, 5.4, 0); gp(x, [H[0] - 12, H[1] - .4], [H[0] - 7, H[1] - 4], [H[0] + 7, H[1] - 4], [H[0] + 12, H[1] - .4]); }},
+  headband: {draw:(x, H) => { rr(x, H[0] - 7.4, H[1] - 4.6, H[0] + 7.4, H[1] - 1.4); gl(x, 2.4, [H[0] - 6.5, H[1] - 3], [H[0] - 12, H[1] + 2]); }},
+  bandana:  {draw:(x, H, sh, hip, t) => { ge(x, [H[0] - .3, H[1] - 3], 7.6, 5, 0); gp(x, [H[0] - 6, H[1] - 4], [H[0] - 14, H[1] - 1 + S(t * 5) * 1.5], [H[0] - 12, H[1] + 4], [H[0] - 5, H[1] - 1]); }},
+  crown:    {draw:(x, H) => gp(x, [H[0] - 7, H[1] - 3], [H[0] - 7.5, H[1] - 14], [H[0] - 3.5, H[1] - 8], [H[0], H[1] - 15], [H[0] + 3.5, H[1] - 8], [H[0] + 7.5, H[1] - 14], [H[0] + 7, H[1] - 3])},
+  glasses:  {draw:(x, H) => { rr(x, H[0] + 1, H[1] - 2.6, H[0] + 10, H[1] + 1.4); gl(x, 1.8, [H[0] + 1, H[1] - 1.5], [H[0] - 5, H[1] - 2]); }},
+  shades:   {draw:(x, H) => { gp(x, [H[0] - 1, H[1] - 3.4], [H[0] + 11, H[1] - 3.4], [H[0] + 10, H[1] + 2.6], [H[0] + 2, H[1] + 2.6]); gl(x, 2, [H[0], H[1] - 2.4], [H[0] - 6, H[1] - 2.8]); }},
+  headphones:{draw:(x, H) => { x.lineWidth = 2.6; x.beginPath(); x.ellipse(H[0] - .6, H[1] - 1, 8.4, 9.6, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); ge(x, [H[0] - 1.2, H[1] + .8], 3.8, 5, 0); }},
+  mask:     {draw:(x, H) => { gp(x, [H[0] - 1, H[1] + .4], [H[0] + 9.5, H[1] + .4], [H[0] + 8, H[1] + 6.2], [H[0] - 1, H[1] + 6.2]); gl(x, 1.6, [H[0] - 1, H[1] + 2], [H[0] - 6, H[1] - 1]); }},
+  scarf:    {draw:(x, H, sh, hip, t) => { gl(x, 6, [sh[0] - 5, sh[1] - 1], [sh[0] + 5, sh[1] - 1]); gp(x, [sh[0] - 3, sh[1] - 2], [sh[0] - 15, sh[1] + 3 + S(t * 4) * 2.5], [sh[0] - 14, sh[1] + 8 + S(t * 4) * 2.5], [sh[0] - 3, sh[1] + 3]); }},
+  backpack: {back:1, draw:(x, H, sh, hip) => { const m = [(sh[0] * 2 + hip[0]) / 3, (sh[1] * 2 + hip[1]) / 3]; gp(x, [m[0] - 3, m[1] - 9], [m[0] - 15, m[1] - 8], [m[0] - 15, m[1] + 9], [m[0] - 3, m[1] + 8]); }},
+  cape:     {back:1, draw:(x, H, sh, hip, t) => { const w = S(t * 3.4 + hip[1]) * 2.5; gp(x, [sh[0] - 4, sh[1] - 1], [sh[0] + 3, sh[1] - 1], [hip[0] - 6 + w, hip[1] + 10], [hip[0] - 18 + w * 1.6, hip[1] + 6]); }},
+  tie:      {draw:(x, H, sh, hip) => gp(x, [sh[0] + 1.5, sh[1] + 1], [sh[0] + 6, sh[1] + 1], [lerp1(sh[0], hip[0], .65) + 5.5, lerp1(sh[1], hip[1], .65)], [lerp1(sh[0], hip[0], .65) + 3, lerp1(sh[1], hip[1], .7)])},
+  chain:    {draw:(x, H, sh) => { gl(x, 2, [sh[0] - 3, sh[1] - 1], [sh[0] + 5, sh[1] + 6]); ge(x, [sh[0] + 6, sh[1] + 8], 3.4, 3.4, 0); }},
+};
+const accTone = f => { const v = Math.round(255 * ((f.tone == null ? 1 : f.tone) >= .8 ? .42 : .26)); return `rgb(${v},${v},${v})`; };
 function person(x, f, t){
   const s = (f.h || 80) / 80, ph = f.ph || 0;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(t, ph, f)};
@@ -153,6 +218,8 @@ function person(x, f, t){
     x.beginPath(); x.moveTo(...sh); x.lineTo(...el); x.lineTo(...hd); x.stroke();
     return hd;
   };
+  const acc = ACC[f.acc], body0 = x.fillStyle;
+  if (acc && acc.back) { x.fillStyle = x.strokeStyle = accTone(f); acc.draw(x, head, sh, hip, t + ph); x.fillStyle = x.strokeStyle = body0; }
   x.lineWidth = 7.5; q.legs.forEach(leg);
   x.lineWidth = 13; x.beginPath(); x.moveTo(hip[0], hip[1] - 3); x.lineTo(sh[0], sh[1] + 2); x.stroke();
   // shoulders wider than the head: at small sizes a figure standing still otherwise reads as a post
@@ -162,8 +229,9 @@ function person(x, f, t){
   // or for a weapon move, their weapon if it's the right kind, else what the move needs (q.use).
   const body = x.fillStyle, wpn = f.armed && !STOW.has(f.pose) ? f.gear || "knife" : "", fits = GEAR[wpn] && GEAR[q.use] && GEAR[wpn].kind === GEAR[q.use].kind;
   const held = q.prop !== undefined ? q.prop : STOW.has(f.pose) ? "" : f.strike || (q.use ? (fits ? wpn : q.use) : wpn);
-  const aimOf = (k, a) => { const g = GEAR[k]; return !g || g.prop ? Math.PI : g.carry === "up" ? Math.PI - .12 : a[0] + a[1] + g.carry; };
-  if (held) hold(x, held, hand, q.aim ?? aimOf(held, q.arms[1]), q, back, body);
+  const aimOf = (k, a) => { const g = GEAR[k]; return !g ? Math.PI : g.flat ? Math.PI / 2 : g.prop ? Math.PI : g.carry === "up" ? Math.PI - .12 : a[0] + a[1] + g.carry; };
+  if (held && q.under) hold(x, held, [-6, 1], Math.PI / 2, q, back, body);   // ridden: under their feet
+  else if (held) hold(x, held, hand, q.aim ?? aimOf(held, q.arms[1]), q, back, body);
   if (wpn && held !== wpn && (!GEAR[held] || GEAR[held].prop)) hold(x, wpn, back, aimOf(wpn, q.arms[0]), q, back, body);   // a prop in the front hand: the weapon's in the other
   if (q.ground) hold(x, q.ground, [10, -3], Math.PI, q, back, body);
   if (q.fly >= 0) { const v = q.fly;
@@ -174,8 +242,40 @@ function person(x, f, t){
   x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
   if (f.hair === "long") { x.beginPath(); x.ellipse(head[0] - 3.2, head[1] + 4, 4.8, 10, .15, 0, Math.PI * 2); x.fill(); }
   else { x.beginPath(); x.ellipse(head[0] - .8, head[1] - 3.6, 7, 4, 0, 0, Math.PI * 2); x.fill(); }
+  if (acc && !acc.back) { x.fillStyle = x.strokeStyle = accTone(f); acc.draw(x, head, sh, hip, t + ph); }
   x.restore();
 }
+
+/* ---------- set pieces ---------- */
+// Things a hand-directed line puts in the scene (stage.js "set"), drawn in the figure's tone at f.x, f.y (the ground), facing f.dir.
+const tub = (x, X, Y, w, h) => { x.beginPath(); x.ellipse(X, Y - h, w, h, 0, 0, Math.PI); x.fill(); };   // a bowl's lower half
+const SETS = {
+  cap:     (x, X, Y) => { rr(x, X - 24, Y - 10, X + 24, Y); for (let i = -22; i < 22; i += 6) rr(x, X + i, Y - 13, X + i + 3, Y - 10); },   // a bottle cap, ridged
+  thimble: (x, X, Y) => gp(x, [X - 21, Y], [X - 17, Y - 34], [X + 17, Y - 34], [X + 21, Y]),
+  eggshell:(x, X, Y) => { tub(x, X, Y, 24, 18); gp(x, [X - 24, Y - 18], [X - 14, Y - 26], [X - 6, Y - 18], [X + 4, Y - 27], [X + 12, Y - 18], [X + 24, Y - 18]); },
+  spoon:   (x, X, Y, d) => { tub(x, X, Y, 26, 12); gl(x, 4, [X - 24 * d, Y - 10], [X - 70 * d, Y - 22]); },
+  teabag:  (x, X, Y) => { rr(x, X - 17, Y - 34, X + 17, Y); gl(x, 1.4, [X, Y - 34], [X + 6, Y - 70]); rr(x, X + 2, Y - 80, X + 12, Y - 68); },
+  shaker:  (x, X, Y) => { rr(x, X - 16, Y - 74, X + 16, Y); ge(x, [X, Y - 74], 16, 8, 0); },
+  cup:     (x, X, Y, d) => { gp(x, [X - 30, Y], [X - 22, Y - 42], [X + 22, Y - 42], [X + 30, Y]); gl(x, 5, [X + 26 * d, Y - 30], [X + 46 * d, Y - 26]); },   // upside down, over them
+  sponge:  (x, X, Y) => rr(x, X - 44, Y - 9, X + 44, Y + 3),
+  blanket: (x, X, Y) => gp(x, [X - 34, Y], [X - 30, Y - 13], [X + 26, Y - 15], [X + 34, Y]),   // a paper towel, a napkin, over someone asleep
+  tent:    (x, X, Y) => gp(x, [X - 38, Y], [X, Y - 48], [X + 38, Y]),
+  box:     (x, X, Y) => rr(x, X - 34, Y - 16, X + 34, Y),   // a matchbox, a slipper, a crate seen low
+  shell:   (x, X, Y) => tub(x, X, Y, 36, 17),               // a pasta shell, a muffin-tin cup, a teacup
+  mitt:    (x, X, Y) => { gp(x, [X - 40, Y], [X - 40, Y - 20], [X + 10, Y - 22], [X + 34, Y - 12], [X + 36, Y]); gp(x, [X + 6, Y - 20], [X + 14, Y - 34], [X + 22, Y - 20]); },
+  candle:  (x, X, Y, d, t) => { rr(x, X - 5, Y - 66, X + 5, Y); const c = x.fillStyle; x.fillStyle = "#fff"; ge(x, [X + S(t * 9) * 1.2, Y - 75], 4.5, 8, 0); x.fillStyle = c; },
+  fire:    (x, X, Y, d, t) => { gl(x, 5, [X - 18, Y - 2], [X + 18, Y - 8]); gl(x, 5, [X - 18, Y - 8], [X + 18, Y - 2]); const c = x.fillStyle; x.fillStyle = "#fff";
+    gp(x, [X - 10, Y - 8], [X + S(t * 7) * 3, Y - 34 - AB(t * 5) * 6], [X + 10, Y - 8]); x.fillStyle = c; },
+  coaster: (x, X, Y) => rr(x, X - 50, Y - 4, X + 50, Y + 2),
+  jar:     (x, X, Y) => { rr(x, X - 24, Y - 60, X + 24, Y); rr(x, X - 28, Y - 68, X + 28, Y - 60); },
+  trap:    (x, X, Y) => { rr(x, X - 40, Y - 4, X + 40, Y + 2); gl(x, 3, [X - 30, Y - 4], [X - 10, Y - 30]); },
+  crate:   (x, X, Y) => rr(x, X - 24, Y - 40, X + 24, Y),
+  drop:    (x, X, Y) => { x.beginPath(); x.ellipse(X, Y, 22, 18, 0, Math.PI, 0); x.fill(); },   // a drop of honey or water
+  puddle:  (x, X, Y) => { x.beginPath(); x.ellipse(X, Y, 60, 4, 0, 0, Math.PI * 2); x.fill(); },
+  packet:  (x, X, Y) => rr(x, X - 26, Y - 18, X + 26, Y),
+  card:    (x, X, Y) => gp(x, [X - 40, Y - 70], [X + 40, Y - 76], [X + 42, Y - 20], [X - 38, Y - 16]),   // a big card on the wall: a recipe, a nutrition label
+};
+function setPiece(x, f, t){ const d = SETS[f.piece]; if (d) d(x, f.x, f.y, f.dir || 1, t); }
 
 // A sponsor's parachute: canopy, lines, crate. f.y = bottom of the crate.
 function chute(x, f){
@@ -349,7 +449,7 @@ function view(id){
       g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(1, "rgba(255,255,255,0)"); sx.fillStyle = g; sx.fillRect(cx - 190, z.y - 250, 380, 380); }
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, sw, sh);
     fx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
-    for (const f of figs) { const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; (f.kind === "chute" ? chute : person)(fx, f, t); }
+    for (const f of figs) { const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); }
     ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw);
     return {v, at:(wx, wy) => ({c:area.c + (wx - v.x0) / v.vw * area.w, r:area.r + (wy - v.y0) / v.vh * area.h})};
   }
@@ -424,5 +524,5 @@ function ascii(g, area, d, fd, sw){
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
-  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, GEAR, POSES:Object.keys(POSE)}};
+  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, GEAR, ACC, SETS, POSES:Object.keys(POSE)}};
 })();

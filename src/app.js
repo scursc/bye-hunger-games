@@ -33,7 +33,7 @@ const views = new Map(), viewOf = id => { if (!views.has(id)) views.set(id, SCEN
 
 let screen = "home", TR = null, PLAY = null, M = {cw:8, ch:16, ox:0, oy:0};
 let hits = [], pc = -99, pr = -99, msg = null;
-const HS = {focus:"arena", row:0, col:1, adj:false, scroll:0, editing:-1, before:"", echo:"ready", echoT:0, confirm:0};
+const HS = {focus:"arena", row:0, col:1, adj:false, scroll:0, editing:-1, before:"", echo:"ready", echoT:0, confirm:0, adv:false};   // adv: the Advanced table (accessories, export/import)
 const hit = (c, r, w, h, fn) => hits.push({c, r, w, h, fn});
 const over = (c, r, w, h = 1) => pc >= c && pc < c + w && pr >= r && pr < r + h;
 const echo = s => { HS.echo = s; HS.echoT = now(); };
@@ -57,8 +57,14 @@ ed.addEventListener("input", () => { if (HS.editing >= 0) cast[HS.editing].name 
 ed.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); commitEdit(); } else if (e.key === "Escape") { e.preventDefault(); cancelEdit(); } });
 ed.addEventListener("blur", commitEdit);
 const STAT = ["str", "wit", "luck"];
+// Advanced: accessories. "" = random (the name picks one).
+const ACCS = ["", ...CAST.ACC], ACCNAME = {backcap:"backwards cap", buckethat:"bucket hat", shades:"sunglasses", mask:"face mask"};
+const accName = a => ACCNAME[a] || a;
+function toggleAdv(){ HS.adv = !HS.adv; HS.adj = false; HS.col = Math.min(HS.col, HS.adv ? 2 : 5); echo(HS.adv ? "advanced: accessories, export, import" : "back to tributes"); }
 function adjust(i, col, d){
   const c = cast[i]; if (!c || col === 1) return;
+  if (HS.adv) { if (col === 2) { const k = (ACCS.indexOf(c.acc || "") + d + ACCS.length) % ACCS.length; if (ACCS[k]) c.acc = ACCS[k]; else delete c.acc;
+    echo(`set ${c.name}.accessory ${c.acc ? accName(c.acc) : "random (" + accName(CAST.accOf(c)) + ")"}`); saveCast(); return; } if (col > 2) return; }
   if (col === 0) { const D = Math.max(12, cast.length); c.d = c.d + d > D ? 1 : c.d + d < 1 ? D : c.d + d; echo(`set ${c.name}.district ${c.d}`); }
   else if (col === 2) { c.g = c.g === "f" ? "m" : "f"; echo(`set ${c.name}.pronouns ${c.g === "f" ? "she/her" : "he/him"}`); }
   else { const k = STAT[col - 3]; c[k] = clamp(c[k] + d, 1, 10); echo(`set ${c.name}.${k} ${c[k]}`); }
@@ -136,9 +142,10 @@ function newGame(S, list, story){
   const V = viewOf(S.id), Z = Object.fromEntries(V.zones.map(z => [z.id, z]));
   const P = {S, G, V, Z, story, log:[], beat:null, t:0, speed:+qs.get("speed") || opts.speed, paused:false, figs:new Map(), fx:[], chute:null,
     cam:{x:0, y:220, z:1.1}, camT:{x:0, y:220, z:1.1}, zone:Z.corn, light:{amb:1, sky:"day", lamp:.25, ev:-1, feast:false, alert:false, et:0}, ambT:1, phaseT:0,
-    view0:null, rowsN:0, flash:0, inv:new Set(), pan:null, cut:-9, keep:null, done:false, leaveAt:0};
-  for (const n of G.NAMES) P.figs.set(n, {id:n, x:0, y:0, zone:"", hair:G.T[n].g === "f" ? "long" : "short", tone:.6, pose:"stand", dir:1, ph:hash(n) * 6, mv:null, dead:false, gone:false});
-  scatter(P, "start");
+    view0:null, rowsN:0, flash:0, inv:new Set(), pan:null, cut:-9, keep:null, done:false, leaveAt:0, loot:[], sets:[]};
+  const byName = new Map(list.map(c => [c.name, c]));
+  for (const n of G.NAMES) P.figs.set(n, {id:n, x:0, y:0, zone:"", hair:G.T[n].g === "f" ? "long" : "short", acc:CAST.accOf(byName.get(n) || {name:n}), tone:.6, pose:"stand", dir:1, ph:hash(n) * 6, mv:null, dead:false, gone:false});
+  scatter(P, "start"); P.loot = cornLoot(P);
   P.cam.x = P.camT.x = (Z.corn.x0 + Z.corn.x1) / 2;
   P.log.push({k:"sys", text:`BHG TRACK 2.0  ·  feed acquired: ${S.name}  ·  ${G.N} tributes tagged`, n:0});
   P.beat = {type:"boot", t:0, L:P.log[0]};
@@ -223,7 +230,7 @@ function stage(P, e, plan){
   const now = shot(P, P.cam), seen = f => inShot(now, f.x, f.y);
   // the spot around someone: their zone (a group too big for it gathers at the nearest one wide enough), and its middle
   const spot = f => {
-    let z = f && zoneOf(P, f.zone) || P.V.zones[Math.floor(hash(e.text) * P.V.zones.length)];
+    let z = (plan.at && zoneOf(P, plan.at)) || f && zoneOf(P, f.zone) || P.V.zones[Math.floor(hash(e.text) * P.V.zones.length)];   // a directed line can name its spot
     const need = (k - 1) * 34, d = q => Math.abs((q.x0 + q.x1) / 2 - (f ? f.x : 0));
     if (f && z.x1 - z.x0 + 40 < need) z = P.V.zones.filter(q => q.x1 - q.x0 + 40 >= need).sort((p, q) => d(p) - d(q))[0] || z;
     const span = k > 1 ? Math.min(z.x1 - z.x0 + 40, (k - 1) * gap) : 0, lo = z.x0 - 20 + span / 2, hi = z.x1 + 20 - span / 2;
@@ -259,7 +266,7 @@ function stage(P, e, plan){
     f.busy = (f.mv ? f.mv.end : P.t) + 1.5; }
   const vx = e.vict.map(F).filter(Boolean), kx = e.by.map(F).filter(Boolean).map(goal)[0];
   for (const f of fs) { const tx = goal(f), aim = e.by.includes(f.id) && vx.length ? goal(vx[0]) : e.vict.includes(f.id) && kx != null ? kx : cx;
-    if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; }
+    if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; if (plan.face) f.faceTo = plan.face; }
   return {z, mode, cam:frameFor(P, k ? fs.map(f => ({x:sl.get(f), y:z.y})) : [{x:cx, y:z.y}])};
 }
 // The shot that frames these spots (feet), with room above for an arc or a cheer.
@@ -287,15 +294,18 @@ function setLight(P){
 }
 function nextBeat(P){
   const G = P.G, b = G.next();
-  const until = P.t + 1 + Math.random() * 2.5;
+  // the last scene's people carry on while the camera leaves, then wrap up (wrapUp) before going back to their own business
+  for (const s of P.sets) if (s.end === Infinity) s.end = P.t + 5;   // the last scene's set pieces stay while its people wrap up
   for (const n of P.inv) { const f = P.figs.get(n); if (!f || f.dead) continue;
-    f.faceTo = 0; f.emote = ""; if (!LINGER.has(f.pose)) f.strike = null; f.idle = LINGER.has(f.pose) ? f.pose : "stand"; if (!f.mv) f.pose = f.idle; f.busy = until; }
+    const at = P.t + rnd(1, 1.8), o = OUTRO[f.pose] || [LINGER.has(f.pose) ? f.pose : "stand", ""];
+    if (!f.mv) f.idle = f.pose; f.outro = {at, pose:o[0], emote:o[1]}; f.busy = at + rnd(1.2, 2.6); }
   P.inv = new Set(); P.keep = null;
   if (!b) return P.beat = {type:"idle", t:0};
   if (b.type === "card") {
     const ph = G.ph, L = {k:"card", label:ph.card || ph.label, intro:ph.intro ? G.introText(ph.intro) : "", n:0};
     P.log.push(L);
     for (const f of P.figs.values()) if (f.dead) f.gone = true;
+    P.loot = P.loot.filter(l => !l.owner); P.sets = [];   // what the fallen dropped goes with them
     setLight(P); P.phaseT = P.t; scatter(P, ph.id || ph.label);
     const z = ph.zone === "corn" ? P.Z.corn : P.V.zones[Math.floor(hash(ph.label + G.day) * P.V.zones.length)];
     P.zone = z; P.camT = {x:(z.x0 + z.x1) / 2, y:210, z:1}; P.cam = {...P.camT}; P.pan = null; P.flash = .25;
@@ -318,10 +328,13 @@ function nextBeat(P){
   P.log.push(L);
   e.who.forEach(n => P.inv.add(n));
   const plan = ACT.plan(e), st = stage(P, e, plan); P.zone = st.z;
+  for (const s of plan.sets || []) { const f = P.figs.get(s.name); if (!f) continue; const d = f.faceTo || f.dir || 1;   // the line's set pieces, where its people will be
+    P.sets.push({kind:"set", piece:s.piece, x:goal(f) + s.dx * d, y:f.mv ? f.mv.ty : f.y, dir:d, back:s.back, tone:.42, end:Infinity}); }
+  const gv = e.fx && e.fx.give, gf = gv && P.figs.get(gv[0]), grab = gf && floorNear(P, gf, gv[1] === "weapon" ? null : [gv[1]]);
   let pan = CUT; if (st.mode === "cut") { P.camT = st.cam; P.cam = {...st.cam}; P.pan = null; P.cut = P.t; } else pan = panTo(P, st.cam);
   if (e.gift && G.sponsor) { const f = P.figs.get(G.sponsor), y = f.mv ? f.mv.ty : f.y; P.chute = {kind:"chute", x:goal(f) + 30, y0:y - 300, y1:y, y:-100, tone:.95, t0:P.t, dur:pan + 1 + e.text.length / CPS}; }
   // move = when the line starts (beat time): set once the camera is there and everyone is in (see inPlace)
-  return P.beat = {type:"event", t:0, L, e, mode:st.mode, move:Infinity, plan, hold:e.vict.length ? 1.8 : 1.4};
+  return P.beat = {type:"event", t:0, L, e, mode:st.mode, move:Infinity, plan, hold:e.vict.length ? 1.8 : 1.4, grab:grab && {f:gf, l:grab}};
 }
 // In a fight (or a sponsor drop) the line waits for everyone; otherwise the last one in can still be walking up as it starts.
 function inPlace(P, b){
@@ -329,6 +342,19 @@ function inPlace(P, b){
   const left = Math.max(0, ...b.e.who.map(n => { const f = P.figs.get(n); return f && f.mv ? f.mv.end - P.t : 0; }));
   return left <= (b.e.vict.length || b.e.gift ? 0 : 1.2);
 }
+// Things lying about (scene.js draws {kind:"loot"}): the Cornucopia's spread at the start, and whatever the fallen drop (owner).
+const PROPS = new Set(["kit", "food", "bag"]);
+function cornLoot(P){
+  const z = P.Z.corn, a = ARMORY[P.S.id] || ARMORY.any, kinds = [...a, "kit", "food", "bag"].slice(0, 8), w = z.x1 - z.x0 + 40;
+  return kinds.map((item, i) => ({kind:"loot", item, x:z.x0 - 20 + (i + .5) / kinds.length * w + rnd(-5, 5), y:z.y, dir:i % 2 ? 1 : -1, tilt:rnd(-.1, .1)}));
+}
+// The nearest thing on the floor within a short walk of f: of these kinds, or any weapon (kinds = null).
+function floorNear(P, f, kinds){
+  let best = null, bd = 260;
+  for (const l of P.loot) { const d = Math.abs(l.x - goal(f)); if (d < bd && Math.abs(l.y - (f.mv ? f.mv.ty : f.y)) < 40 && (kinds ? kinds.includes(l.item) : !PROPS.has(l.item))) { best = l; bd = d; } }
+  return best;
+}
+const pickUp = (P, l) => { if (l) P.loot = P.loot.filter(q => q !== l); return l && l.item; };
 // What a weapon looks like when the line doesn't say (scene.js GEAR keys): things that'd be lying around in each arena.
 const ARMORY = {tiny:["spear", "sword", "spear", "knife"], lava:["club", "pan", "spear"], dino:["sword", "spear", "paddle", "club", "axe"], chat:["knife", "club", "pan"],
   dmv:["club", "knife", "bag"], finals:["bow", "club", "bag", "axe"], haunted:["club", "tray", "knife", "axe"], pirates:["sword", "sword", "spear", "paddle"],
@@ -337,23 +363,34 @@ function applyBeat(P, b){
   const G = P.G, e = b.e, snap = Object.fromEntries(e.who.map(n => [n, {...G.T[n]}]));
   G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity;
   const fk = b.plan ? b.plan.fall : "fall";
-  for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk}; } }
+  for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk};
+    if (snap[v].weapon > 0 && f.gear) P.loot.push({kind:"loot", item:f.gear, x:f.x + 22 * (f.dir || 1), y:f.y, dir:f.dir || 1, tilt:rnd(-.15, .15), owner:v}); } }   // it falls out of their hand
   if (e.vict.length) P.flash = .32;
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
   // a new weapon's look: the one the line names, the one they took off someone, or something that'd be lying around this arena
   for (const n of e.who) { const a = snap[n], z = G.T[n], f = P.figs.get(n), r = b.plan && b.plan.role[n], it = r && ACT.USE[r.item] ? r.item : null; if (!z || !f) continue;
-    if (z.weapon > a.weapon) { const from = e.who.find(m => m !== n && snap[m].weapon > G.T[m].weapon && P.figs.get(m).gear);
-      f.gear = it || (from ? P.figs.get(from).gear : anyOf(ARMORY[P.S.id] || ARMORY.any)); }
-    else if (it && z.weapon > 0) f.gear = it; }
+    // a new weapon: the one the line names, the one they took off someone (off the floor, if it fell there), else the nearest one lying about
+    if (z.weapon > a.weapon) { const from = e.who.find(m => m !== n && snap[m].weapon > G.T[m].weapon && P.figs.get(m).gear), mine = b.grab && b.grab.f === f && !PROPS.has(b.grab.l.item) ? b.grab.l : null;
+      if (from) pickUp(P, P.loot.find(l => l.owner === from));
+      f.gear = it ? (pickUp(P, floorNear(P, f, [it])), it) : from ? P.figs.get(from).gear : pickUp(P, mine || floorNear(P, f, null)) || anyOf(ARMORY[P.S.id] || ARMORY.any);
+      if (mine && r) { r.pose = "brandish"; r.item = null; } }
+    else if (it && z.weapon > 0) f.gear = it;
+    if (b.grab && b.grab.f === f && PROPS.has(b.grab.l.item)) pickUp(P, b.grab.l); }   // the kit or food they walked over to
   for (const n of e.who) { const a = snap[n], z = G.T[n]; if (!z || !z.alive) continue; const o = [];
     if (z.kills > a.kills) o.push(["+1 KILL"]); if (z.weapon > a.weapon) o.push(["+" + (P.figs.get(n).gear || "weapon").toUpperCase(), 1]); if (z.kit > a.kit) o.push(["+KIT", 1]); if (z.food > a.food) o.push(["+FOOD", 1]);
     if (z.hp < a.hp) o.push([`-${a.hp - z.hp} HP`]); else if (z.hp > a.hp) o.push([`+${z.hp - a.hp} HP`]);
     if (o.length) P.fx.push({n, parts:o, text:o.map(p => p[0]).join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
 }
+const ATTACKS = new Set(["punch", "stab", "slash", "thrust", "swing", "shoot", "throw", "shove", "smother"]);
 // Acting out the line (fr = how much of it is typed): killers square up then strike, victims cower then flinch, everyone else does their part.
 function act(P, b, fr){
   const e = b.e, plan = b.plan; if (!plan) return;
-  for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (!f || f.mv || f.dead || !r) continue;
+  const gb = b.grab; if (gb && !gb.go && !b.L.applied) { gb.go = 1; const f = gb.f, z = zoneOf(P, f.zone); if (z) { walk(P, f, gb.l.x - 10 * (gb.l.x > f.x ? 1 : -1), z.y, z.id, {pace:PACE.hurry}); f.idle = "search"; } }
+  if (plan.steps) {   // a directed line: the step for how far it's typed; once it's over, an attacker squares up again
+    const st = plan.steps.filter(s => fr >= s.at).pop() || plan.steps[0];
+    for (const n of e.who) { const f = P.figs.get(n), r = st.role[n]; if (!f || f.mv || f.dead || !r) continue;
+      f.emote = r.emote; f.strike = r.item || null; f.pose = b.L.applied && e.by.includes(n) && ATTACKS.has(r.pose) ? "guard" : r.pose; } }
+  else for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (!f || f.mv || f.dead || !r) continue;
     f.emote = r.emote; f.strike = r.item || null;   // a thing the line names is in their hand while it plays
     // the strike: the move the line names, else what the thing in hand does (the named one, or their own weapon), else a punch
     if (e.by.includes(n)) f.pose = fr > .45 && !b.L.applied ? plan.fight || ACT.USE[r.item || (P.G.T[n].weapon > 0 ? f.gear : "")] || "punch" : "guard";
@@ -376,6 +413,19 @@ const PAIRS = {   // [the one who came over, the other one, their emotes]
 const GAP = {throw:124, hug:24, sit:52, sleep:84, dance:52};   // how far apart a pair stands (catch: the throw lands in the other one's hands; legs out, lying down)
 // After a scene its people may carry on with these for a moment; anything else (a punch, a throw) settles to standing.
 const LINGER = new Set(["sit", "sleep", "eat", "phone", "talk", "laugh", "cry", "hug", "dance", "crouch", "think", "look", "search", "shy", "stand", "brandish", "sip", "heal"]);
+// How a scene ends for each person in it, by the pose they were in: [ending pose, emote]. "off" = they walk away.
+const OUTRO = {guard:["cheer", "star"], punch:["cheer", "star"], stab:["brandish", ""], slash:["brandish", ""], thrust:["brandish", ""], swing:["brandish", ""], shoot:["brandish", ""],
+  shove:["off", ""], yell:["off", ""], flinch:["off", ""], hug:["wave", ""], kiss:["shy", "heart"], talk:["wave", ""], laugh:["wave", ""], highfive:["cheer", "star"],
+  throw:["look", ""], take:["look", ""], give:["wave", ""], leap:["look", ""], climb:["look", ""], run:["look", ""], dash:["look", ""], scared:["look", "q"], crouch:["look", "q"],
+  smother:["off", ""], cheer:["wave", ""], wave:["look", ""], kneel:["cry", "tear"]};
+function wrapUp(P){
+  for (const f of P.figs.values()) { const o = f.outro; if (!o) continue;
+    if (P.inv.has(f.id) || f.dead) { f.outro = null; continue; }
+    if (P.t < o.at || f.mv) continue;
+    f.outro = null; f.faceTo = 0; f.emote = o.emote;
+    if (o.pose === "off") { f.strike = null; if (!stroll(P, f)) f.pose = f.idle = "look"; }
+    else { if (o.pose !== "brandish" && !LINGER.has(o.pose)) f.strike = null; f.pose = f.idle = o.pose; } }
+}
 const rnd = (a, b) => a + Math.random() * (b - a), anyOf = a => a[Math.floor(Math.random() * a.length)];
 const crowded = (P, x, zone, ...but) => [...P.figs.values()].some(q => !q.gone && !but.includes(q) && q.zone === zone && Math.abs(goal(q) - x) < 34);   // a body and a bit
 const room = (P, z) => [...P.figs.values()].filter(q => !q.gone && q.zone === z.id).length < (z.x1 - z.x0 + 40) / 38;   // the spot isn't full
@@ -454,8 +504,8 @@ function updatePlay(dt){
       else { act(P, b, 1); if (b.t - b.tApply >= b.hold) endBeat(P); }
     }
   }
-  if (b.type !== "winner") background(P);
-  P.fx = P.fx.filter(q => P.t - q.t0 < 2.4);
+  if (b.type !== "winner") { wrapUp(P); background(P); }
+  P.fx = P.fx.filter(q => P.t - q.t0 < 2.4); if (P.sets.length) P.sets = P.sets.filter(s => s.end > P.t);
 }
 function skip(){
   const P = PLAY, b = P.beat; if (!b || P.done) return;
@@ -650,7 +700,7 @@ function drawPlay(g, f, t){
   const ml = LY.big ? "Restore" : "Maximize", mx = cam.c + cam.w - ml.length - 9;
   g.rect(mx - 1, cam.r, ml.length + 7, 1, "bg"); keybar(g, cam.r, [["M", ml, toggleBig]], mx);
   for (const q of P.figs.values()) { const T = G.T[q.id]; q.armed = T.weapon > 0; q.tone = q.dead ? .38 : P.inv.has(q.id) ? 1 : q.id === G.sponsor ? .8 : .58; }
-  const figs = [...P.figs.values()].filter(q => !q.gone); if (P.chute) figs.push(P.chute);
+  const figs = [...P.loot, ...P.sets.filter(s => s.back), ...[...P.figs.values()].filter(q => !q.gone), ...P.sets.filter(s => !s.back)]; if (P.chute) figs.push(P.chute);
   const R = P.V.render(f, LY.fine, P.cam, P.t, P.light, figs);
   const cx = g.ctx; cx.save(); cx.beginPath(); cx.rect(area.c * g.cw, area.r * g.ch, area.w * g.cw, area.h * g.ch); cx.clip();
   lock(f, R);
@@ -688,7 +738,7 @@ function drawPlay(g, f, t){
 const HX = [71, 75, 91, 95, 107, 119, 132];   // D NAME SEX STR WIT LUCK DEL
 function homeFigs(V, t){
   return V.zones.map((z, i) => { const w = (z.x1 - z.x0) * .35, ph = t * .25 + i * 1.7, c = cast[i % cast.length];
-    return {id:"h" + i, x:(z.x0 + z.x1) / 2 + Math.sin(ph) * w, y:z.y, pose:"walk", ph:Math.sin(ph) * w * .09 * 3, dir:Math.cos(ph) >= 0 ? 1 : -1, hair:c && c.g === "f" ? "long" : "short", tone:.66}; });
+    return {id:"h" + i, x:(z.x0 + z.x1) / 2 + Math.sin(ph) * w, y:z.y, pose:"walk", ph:Math.sin(ph) * w * .09 * 3, dir:Math.cos(ph) >= 0 ? 1 : -1, hair:c && c.g === "f" ? "long" : "short", acc:c ? CAST.accOf(c) : "", tone:.66}; });
 }
 function drawHome(g, f, t){
   const cols = 144, rows = 41, S = arenaObj(), fa = HS.focus === "arena" && HS.editing < 0, fc = !fa;
@@ -705,35 +755,41 @@ function drawHome(g, f, t){
     hit(2, r, 62, 1, () => { setArena(A.id); HS.focus = "arena"; }); });
   g.box(2, 17, 63, 15, "f2", "PREVIEW", "f3");
   const V = viewOf(S.id), vw = 400 / 1.25 * (120 * 2) / (24 * 4);
-  V.render(f, {c:7, r:37, w:120, h:24}, {x:V.w / 2 + Math.sin(t * .07) * Math.max(0, V.w - vw) / 2, y:240, z:1.25}, t, {amb:1, sky:"day", lamp:.4, ev:-1, et:0}, homeFigs(V, t));
+  if (HS.adv && cast[HS.row]) { const c = cast[HS.row], z = V.zones[0], x0 = (z.x0 + z.x1) / 2;
+    V.render(f, {c:7, r:37, w:120, h:24}, {x:x0, y:z.y - 60, z:3.2}, t, {amb:1, sky:"day", lamp:.4, ev:-1, et:0},
+      [{id:"adv", x:x0 + 20, y:z.y, pose:["stand", "wave", "walk"][Math.floor(t / 2.5) % 3], ph:t * 2.4, dir:-1, hair:c.g === "f" ? "long" : "short", acc:CAST.accOf(c), tone:1}]); }
+  else V.render(f, {c:7, r:37, w:120, h:24}, {x:V.w / 2 + Math.sin(t * .07) * Math.max(0, V.w - vw) / 2, y:240, z:1.25}, t, {amb:1, sky:"day", lamp:.4, ev:-1, et:0}, homeFigs(V, t));
   g.wrap(S.blurb, 60).slice(0, 2).forEach((l, i) => g.txt(3, 33 + i, l, "f4"));
   // tributes
   g.vl(68, 5, rows - 11, "f1");
-  g.txt(71, 5, "TRIBUTES", fc ? "f5" : "f3"); g.txt(80, 5, String(cast.length), "f4");
+  g.txt(71, 5, HS.adv ? "TRIBUTES · ADVANCED" : "TRIBUTES", fc ? "f5" : "f3"); g.txt(HS.adv ? 91 : 80, 5, String(cast.length), "f4");
   if (cast.length > VIS) g.txt(118, 5, `${HS.scroll + 1}-${Math.min(cast.length, HS.scroll + VIS)} of ${cast.length}  (wheel)`, "f2");
-  ["D", "NAME", "SEX", "STR", "WIT", "LUCK"].forEach((h, i) => g.txt(HX[i], 6, h, fc && HS.col === i ? "f5" : "f2"));
+  (HS.adv ? ["D", "NAME", "ACCESSORY"] : ["D", "NAME", "SEX", "STR", "WIT", "LUCK"]).forEach((h, i) => g.txt(HX[i], 6, h, fc && HS.col === i ? "f5" : "f2"));
   for (let vi = 0; vi < Math.min(VIS, cast.length - HS.scroll); vi++) {
     const i = HS.scroll + vi, c = cast[i], r = 7 + vi, sel = i === HS.row, editing = i === HS.editing, hv = over(70, r, 70);
     hit(70, r, 70, 1, () => pick(i, HS.col));
     if (sel) g.rect(70, r, 70, 1, "f1"); else if (hv) g.rect(70, r, 70, 1, "f0");
-    if (sel && fc && !editing) { const w = [4, 16, 3, 12, 12, 12][HS.col]; g.rect(HX[HS.col] - 1, r, w, 1, "f2");
+    if (sel && fc && !editing) { const w = (HS.adv ? [4, 16, 30] : [4, 16, 3, 12, 12, 12])[HS.col]; g.rect(HX[HS.col] - 1, r, w, 1, "f2");
       if (HS.adj) { g.txt(HX[HS.col] - 1, r, "<", "f6"); g.txt(HX[HS.col] + w - 2, r, ">", "f6"); } }
     g.txt(HX[0], r, String(c.d).padStart(2), over(HX[0], r, 2) ? "f6" : "f3"); hit(HX[0], r, 2, 1, () => { pick(i, 0); adjust(i, 0, 1); });
     g.txt(HX[1], r, c.name, editing || sel ? "f6" : "f4"); hit(HX[1], r, 15, 1, () => startEdit(i));
     if (editing) { const k = clamp(ed.selectionStart || 0, 0, 14); if (((t * 2.2) | 0) % 2 === 0) g.rect(HX[1] + k, r, 1, 1, "f5"); }
-    g.txt(HX[2], r, c.g === "f" ? "F" : "M", over(HX[2] - 1, r, 3) ? "f6" : "f4"); hit(HX[2] - 1, r, 3, 1, () => { pick(i, 2); adjust(i, 2, 1); });
+    if (HS.adv) { const a = c.acc ? accName(c.acc) : "random", ov = over(HX[2], r, 28); g.txt(HX[2] + g.txt(HX[2], r, a, ov ? "f6" : c.acc ? "f5" : "f4"), r, c.acc ? "" : ` (${accName(CAST.accOf(c))})`, "f2");
+      hit(HX[2], r, 28, 1, () => { pick(i, 2); adjust(i, 2, 1); }); }
+    else { g.txt(HX[2], r, c.g === "f" ? "F" : "M", over(HX[2] - 1, r, 3) ? "f6" : "f4"); hit(HX[2] - 1, r, 3, 1, () => { pick(i, 2); adjust(i, 2, 1); });
     [c.str, c.wit, c.luck].forEach((v, k) => { g.bar(HX[3 + k], r, 10, v / 10, v >= 7 ? "f5" : v <= 3 ? "f2" : "f3", sel ? "f0" : "f1");
-      for (let s = 0; s < 10; s++) hit(HX[3 + k] + s, r, 1, 1, () => { pick(i, 3 + k); setStat(i, STAT[k], s + 1); }); });
+      for (let s = 0; s < 10; s++) hit(HX[3 + k] + s, r, 1, 1, () => { pick(i, 3 + k); setStat(i, STAT[k], s + 1); }); }); }
     if (sel || hv) { g.txt(HX[6], r, "DEL", over(HX[6], r, 3) ? "f5" : "f2"); hit(HX[6], r, 3, 1, () => removeTribute(i)); }
   }
   let bx = 71;
   bx += btn(g, bx, 32, "[N] NEW TRIBUTE", addTribute, cast.length < MAXCAST);
   bx += btn(g, bx, 32, "[DEL] REMOVE", () => removeTribute(HS.row), cast.length > 2);
-  btn(g, bx, 32, "[T] SHUFFLE TEAMS", shuffleTeams);
-  bx = 71 + btn(g, 71, 33, "[S] SHUFFLE STATS", shuffleStats);
-  btn(g, bx, 33, HS.confirm > now() ? "[R] SURE? PRESS AGAIN" : "[R] RESET STATS", resetStats);
-  bx = 115 + btn(g, 115, 33, "[E] EXPORT", exportCast); btn(g, bx, 33, "[I] IMPORT", importCast);
-  g.txt(71, 34, "STR wins fights · WIT dodges accidents · LUCK finds gear", "f3"); g.txt(128, 34, "· ENTER edits", "f2");
+  if (HS.adv) { bx = 71 + btn(g, 71, 33, "[E] EXPORT", exportCast); bx += btn(g, bx, 33, "[I] IMPORT", importCast); btn(g, bx, 33, "[O] BACK", toggleAdv);
+    g.txt(71, 34, "Left on random, the name picks the accessory: same tribute, same look", "f3"); }
+  else { btn(g, bx, 32, "[T] SHUFFLE TEAMS", shuffleTeams);
+    bx = 71 + btn(g, 71, 33, "[S] SHUFFLE STATS", shuffleStats);
+    btn(g, bx, 33, HS.confirm > now() ? "[R] SURE? PRESS AGAIN" : "[R] RESET STATS", resetStats); btn(g, 115, 33, "[O] ADVANCED", toggleAdv);
+    g.txt(71, 34, "STR wins fights · WIT dodges accidents · LUCK finds gear", "f3"); g.txt(128, 34, "· ENTER edits", "f2"); }
   // options + play
   g.hl(1, rows - 6, cols - 2, "f1");
   const fr = rows - 5, sp = opts.sponsor && cast.some(c => c.name === opts.sponsor) ? opts.sponsor : "nobody", story = opts.story && !!S.story;
@@ -771,11 +827,12 @@ addEventListener("keydown", e => {
     if (k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); const d = k === "ArrowUp" ? -1 : 1;
       if (HS.focus === "arena") setArena(ARENAS[clamp(ARENAS.findIndex(a => a.id === opts.arena) + d, 0, ARENAS.length - 1)].id); else pick(HS.row + d, HS.col); return; }
     if (k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); const d = k === "ArrowLeft" ? -1 : 1;
-      if (HS.focus === "arena") { if (d > 0) HS.focus = "cast"; } else if (HS.col === 0 && d < 0) HS.focus = "arena"; else HS.col = clamp(HS.col + d, 0, 5); return; }
+      if (HS.focus === "arena") { if (d > 0) HS.focus = "cast"; } else if (HS.col === 0 && d < 0) HS.focus = "arena"; else HS.col = clamp(HS.col + d, 0, HS.adv ? 2 : 5); return; }
     if (k === "Enter") { e.preventDefault(); if (HS.focus !== "cast") startGame(); else if (HS.col === 1) startEdit(HS.row);
-      else { HS.adj = true; echo(`edit ${cast[HS.row].name}.${["district", "name", "pronouns", ...STAT][HS.col]} · arrows change it · ENTER when done`); } return; }
+      else { HS.adj = true; echo(`edit ${cast[HS.row].name}.${(HS.adv ? ["district", "name", "accessory"] : ["district", "name", "pronouns", ...STAT])[HS.col]} · arrows change it · ENTER when done`); } return; }
+    if (k === "Escape" && HS.adv) return toggleAdv();
     if (k === "Delete" || (k === "Backspace" && HS.focus === "cast")) return removeTribute(HS.row);
-    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "a") toggleAuto(); else if (lk === "e") exportCast(); else if (lk === "i") importCast(); else if (lk === "p") startGame();
+    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "a") toggleAuto(); else if (lk === "o") toggleAdv(); else if (lk === "e" && HS.adv) exportCast(); else if (lk === "i" && HS.adv) importCast(); else if (lk === "p") startGame();
     return;
   }
   const P = PLAY; if (!P) return;

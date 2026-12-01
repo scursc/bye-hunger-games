@@ -13,6 +13,10 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 - **Your own tributes.** Rename them, sort them into districts (teams), set he or she, and give them stats: STR wins fights, WIT dodges accidents, LUCK finds gear. Teammates rarely turn on each other.
 - **Friendships and romances** that grow over a game. Close friends and couples protect each other, grieve when one of them falls and sometimes take revenge. If the last two can't bring themselves to fight, one of them steps aside.
 - **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart). Whatever they're holding shows up in red, the one colour that isn't amber, and every weapon has its own look and its own move: knives stab, swords and axes slash, spears thrust, bows shoot, and bats, pans, trays, oars and bags swing.
+- **Lines play out for real in Two Inches Tall.** Every line that arena can show is staged by hand: a bottle cap held up as a shield, two people tugging on a grain of rice until one lifts it overhead, someone soaking in a bottle-cap hot tub. The other arenas still use the general rules for now.
+- **Loot and drops.** Supplies lie around the Cornucopia at the start and get picked up by whoever finds them. A fallen tribute drops what they were holding: the killer takes it, or someone nearby walks over for it.
+- **Scenes wrap up.** When the story moves on, the people in the last scene keep going while the camera leaves, then finish with a cheer, a wave or a walk away.
+- **A look for everyone.** Each tribute wears an accessory (a cap, glasses, headphones, a cape and more). It's picked from the name, so the same tribute always looks the same; choose one yourself on the Advanced screen.
 - **You watch it happen.** Nobody gets marched to the middle of the screen: the camera pans across the arena to wherever the next thing is already going on. When that can't work (someone in it is on screen and the rest are far away), the feed cuts to another camera through a burst of static.
 - **The arena is alive.** Everyone else gets on with their day: they wander about, pair up with friends to chat, joke, dance, play catch, share a snack or start an argument, and at night most of them fall asleep. They step aside to keep the middle of the shot clear.
 - **A slow start.** The Bloodbath is a scramble for supplies before it's a fight, and Day 1 is for settling in. The arena gets meaner from Day 3.
@@ -37,11 +41,12 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 | T | Shuffle the teams (same team sizes) |
 | R, R | Set every stat back to 5 |
 | A | Auto on or off |
-| E | Export your tributes to a file (`bhg-tributes.json`) |
-| I | Import a tributes file, replacing the current list |
+| O | Advanced: pick each tribute's accessory (left on random, the name picks it), export and import. O or Esc goes back |
+| E | On the Advanced screen: export your tributes to a file (`bhg-tributes.json`) |
+| I | On the Advanced screen: import a tributes file, replacing the current list |
 | P | Play (Enter also works from the arena list) |
 
-The bottom row holds the sponsor, mode, speed and auto settings: click one to change it. Tributes and settings are saved in your browser. To take your tributes to another browser or device, export them with E and import the file there with I.
+The bottom row holds the sponsor, mode, speed and auto settings: click one to change it. Tributes and settings are saved in your browser. To take your tributes to another browser or device, open Advanced with O, export them with E and import the file there with I.
 
 **During a game**
 
@@ -76,6 +81,7 @@ Plain JavaScript with no dependencies, loaded as classic scripts because ES modu
 | `src/s/*.js` | The event text: one file per arena, plus `generic.js` shared by all of them |
 | `src/cast.js` | The default tributes and the saved roster |
 | `src/act.js` | Reads each event and decides what everyone in it acts out (`RULES`), what they hold (`ITEMS`) and the pop-up beside their name |
+| `src/stage.js`, `src/d/*.js` | Hand-directed staging: what each line acts out, step by step (see below). One file per arena plus `generic.js` |
 | `src/tty.js` | Text, boxes, bars, banners and pixel icons on the character grid |
 | `src/scene.js`, `src/arenas.js` | The arena paintings, read back as text, and the people in them (every pose is in `POSE` and every held thing in `GEAR`, in `scene.js`) |
 | `src/crt.js` | The curved CRT glass the picture is shown through |
@@ -96,5 +102,19 @@ Events are plain strings in `src/s/`. `[A]` to `[D]` stand for tributes, and `[A
 Friendship and romance lines live in `GENERIC.bond` in `generic.js`.
 
 What people act out comes from `RULES` in `src/act.js`, where the first pattern that matches the line wins, so a line with a new kind of action may need a pattern there (a line nothing matches is played as a chat, or as a look around for someone on their own). A weapon or other thing the line names (a bow, a frying pan, a tray) goes into the hands of the people in it in order, starting with `[A]`, or with the killer in a deadly line.
+
+A line can also be directed by hand in `src/d/`, keyed by the exact template text. The direction is a set of steps split by ` > `; every step after the first starts with how much of the line has been typed (0 to 1). Inside a step, clauses split by `;`:
+
+```js
+"[A] grabs a bottle cap to use as a shield.": "A search > .35 A shield disc ~bang",
+"[A] and [B] fight over a single grain of rice. [A] wins it, but at what cost.": "close; A tug rice ~bang; B tug - ~bang > .6 A lift rice ~star; B cry ~tear",
+"[A] uses a bottle cap as a hot tub.": "A soak ~zz; set cap@A",
+```
+
+- `A,B pose [thing|-] [~popup]`: a pose from `POSE` and a held thing from `GEAR` (both in `scene.js`); `-` empties the hands, and leaving the thing out keeps the last one
+- `set piece@A[+20] [back]`: puts a set piece from `SETS` in `scene.js` (a bottle cap, a thimble, a tent) on the ground beside someone, behind them with `back`
+- `at zone` stands them at one of the arena's places, `face l|r` turns them all one way, `close` packs them together, `fall kind` picks how someone goes down
+
+A line with a direction ignores `RULES`.
 
 To add an arena, make a `src/s/<id>.js` and give it a `<script>` tag in `index.html`, paint it in `src/arenas.js` with `SCENE.add`, and add its two Gamemaker button labels to `POWER` in `src/sim.js`.

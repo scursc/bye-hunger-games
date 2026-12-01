@@ -79,8 +79,25 @@ const SWINGS = /\bswings? (it|at|the|a)\b/, GETS = /\b(grabs?|arms?|makes?|finds
 const FALL = /\b(fall|falls|fell|lava|drown|overboard|off the|into the|swept|slips?|tumbl|plunge)/;
 const COLLAPSE = /\b(hunger|exhaust|starv|collaps|sick|poison|bitten|infect|bleed)/;
 
+// A line with hand-written staging (stage.js): each step's poses, things in hand and pop-ups, carried forward from the step before.
+// who[i] is slot A, B, C, D in order. role = the first step, holding the weapon they'll use (app.js takes it as their gear).
+function directed(e, d, s){
+  const who = e.who, slot = k => who["ABCD".indexOf(k)], steps = [], role = {};
+  let cur = {};
+  for (const st of d.steps) {
+    cur = Object.fromEntries(Object.entries(cur).map(([n, r]) => [n, {...r}]));
+    for (const [k, r] of Object.entries(st.roles)) { const n = slot(k); if (!n) continue; const p = cur[n] || {item:""};
+      cur[n] = {pose:r.pose, emote:r.emote, item:r.item === undefined ? p.item : r.item}; }
+    for (const n of who) if (!cur[n]) cur[n] = {pose:"look", emote:"", item:""};
+    steps.push({at:st.at, role:cur});
+  }
+  for (const n of who) { const s0 = steps[0].role[n]; role[n] = {...s0, item:steps.map(x => x.role[n].item).find(it => USE[it]) || s0.item}; }
+  const fall = d.fall || (COLLAPSE.test(s) && !FALL.test(s) ? "collapse" : "fall");
+  return {role, steps, close:d.close, fight:null, fall, at:d.at, face:d.face, sets:d.sets.map(x => ({...x, name:slot(x.slot)})).filter(x => x.name)};
+}
 function plan(e){
   const s = (e.text + " " + (e.cause || "")).toLowerCase(), who = e.who, role = {}, set = (n, pose, emote = "") => { role[n] = {pose, emote}; };
+  const dir = window.STAGE && STAGE.get(e.src); if (dir) return directed(e, dir, s);
   const out = {role, close:false, fight:null, fall:"fall"}, rule = RULES.find(r => r[0].test(s));
   // the things the line names, in the order it names them
   const named = ITEMS.map(([rx, it]) => { const m = rx.exec(s); return m ? [m.index, it] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).map(v => v[1]).filter((v, i, a) => a.indexOf(v) === i);
