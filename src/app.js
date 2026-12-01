@@ -58,7 +58,7 @@ ed.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter"
 ed.addEventListener("blur", commitEdit);
 const STAT = ["str", "wit", "luck"];
 // Advanced: accessories. "" = random (the name picks one).
-const ACCS = ["", ...CAST.ACC], ACCNAME = {backcap:"backwards cap", buckethat:"bucket hat", shades:"sunglasses", mask:"face mask"};
+const ACCS = ["", ...CAST.ACC], ACCNAME = {tophat:"top hat", partyhat:"party hat", propeller:"propeller beanie", viking:"viking horns", chef:"chef hat", groucho:"nose glasses", shades:"sunglasses", clownnose:"clown nose", bowtie:"bow tie", floatie:"pool floatie"};
 const accName = a => ACCNAME[a] || a;
 function toggleAdv(){ HS.adv = !HS.adv; HS.adj = false; HS.col = Math.min(HS.col, HS.adv ? 2 : 5); echo(HS.adv ? "advanced: accessories, export, import" : "back to tributes"); }
 function adjust(i, col, d){
@@ -157,7 +157,7 @@ function scatter(P, key){
   for (const n of P.G.alive()) { let h = hash(n + key) * W, i = 0; while (i < zs.length - 1 && (h -= zs[i].x1 - zs[i].x0 + 40) > 0) i++; groups[i].push(n); }
   groups.forEach((ns, zi) => { const z = zs[zi]; ns.forEach((n, k) => {
     Object.assign(P.figs.get(n), {x:z.x0 + (k + .5) / ns.length * (z.x1 - z.x0), y:z.y, gy:z.y, zone:z.id, mv:null, pose:"stand", idle:"stand", emote:"",
-      busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, strike:null, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
+      busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, strike:null, toss:null, inside:null, clipY:null, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
 }
 // Walking pace in world units a second (a person is 80 tall): people about their business stroll, anyone stepping into or out of a scene hurries, attackers run.
 const PACE = {stroll:90, hurry:140, run:270};
@@ -200,7 +200,19 @@ function glide(u, dur){
   const r = Math.min(.5, .25 / dur), v = 1 / (1 - r);
   return u < r ? v * u * u / (2 * r) : u > 1 - r ? 1 - v * (1 - u) * (1 - u) / (2 * r) : v * (u - r / 2);
 }
+// Going into something (stage.js "into"): f.toss = {x0, y0, x1, y1 (the opening), t0, dur, pose, clip, off}. A hop up over the rim, then
+// a drop through it (clipped there, so they sink out of sight), or off the counter and out of the picture. Then f.inside: not drawn.
+function stepToss(P, f){
+  const k = f.toss, u = clamp((P.t - k.t0) / k.dur, 0, 1), up = .62;
+  if (u < up) { const v = u / up; f.x = lerp(k.x0, k.x1, ease(v)); f.y = f.gy = lerp(k.y0, k.y1 - k.h, Math.sin(v * Math.PI / 2)); }
+  else { const v = (u - up) / (1 - up); f.x = k.x1 + (k.off ? v * 30 * k.d : 0); f.y = f.gy = lerp(k.y1 - k.h, k.y1 + (k.off ? 420 : 115), v * v); if (k.clip) f.clipY = k.y1; }
+  f.pose = k.pose; f.spin = k.pose === "tumble" ? u * 2.4 * k.d : 0; f.emote = "";
+  if (u < 1) return;
+  f.toss = null; f.clipY = null; f.inside = true;
+  if (k.lid) P.sets.push({kind:"set", piece:"lid", x:k.x1, y:k.y1, w:k.w, dir:1, tone:.5, end:Infinity, keep:true});
+}
 function stepFig(P, f){
+  if (f.toss) return stepToss(P, f);
   const m = f.mv; if (!m) return;
   const u = clamp((P.t - m.t0) / m.dur, 0, 1), e = m.hop ? ease(u) : glide(u, m.dur), x = lerp(m.x0, m.x1, e);
   f.ph = (f.ph || 0) + Math.abs(x - f.x) * (m.run ? .05 : .09); f.x = x;   // the stride follows the ground covered, so feet don't skate
@@ -225,7 +237,7 @@ const put = (f, x, z) => Object.assign(f, {x, y:z.y, gy:z.y, zone:z.id, mv:null,
 // Returns the zone, the mode and the shot.
 function stage(P, e, plan){
   const F = n => P.figs.get(n), fs = e.who.filter(n => P.figs.has(n)).map(F), k = fs.length;
-  for (const f of fs) leaveBg(P, f);
+  for (const f of fs) { leaveBg(P, f); if (f.inside || f.toss) { const z = zoneOf(P, f.zone) || P.Z.corn; Object.assign(f, {inside:null, toss:null, clipY:null, y:z.y, gy:z.y}); } }
   const p0 = k && plan.role[fs[0].id] ? plan.role[fs[0].id].pose : "", gap = /^(hug|kiss)$/.test(p0) ? 24 : plan.close ? 40 : 64;
   const now = shot(P, P.cam), seen = f => inShot(now, f.x, f.y);
   // the spot around someone: their zone (a group too big for it gathers at the nearest one wide enough), and its middle
@@ -293,9 +305,10 @@ function setLight(P){
   P.ambT = b[0]; Object.assign(P.light, {sky:b[1], lamp:b[2], ev:ph.tag === "The Feast" ? -1 : P.G.powerLabels().indexOf(ph.card), feast:ph.tag === "The Feast", alert:!!ph.alert});
 }
 function nextBeat(P){
-  const G = P.G, b = G.next();
+  const G = P.G, b = G.next(), mk = P.rec && P.rec.cur;
+  if (mk && mk.t1 == null) mk.t1 = P.t + (b && b.type === "event" ? 2 : 0);   // a replay runs on into the wrap-up, but never into a new phase
   // the last scene's people carry on while the camera leaves, then wrap up (wrapUp) before going back to their own business
-  for (const s of P.sets) if (s.end === Infinity) s.end = P.t + 5;   // the last scene's set pieces stay while its people wrap up
+  for (const s of P.sets) if (s.end === Infinity && !s.keep) s.end = P.t + 5;   // the last scene's set pieces stay while its people wrap up
   for (const n of P.inv) { const f = P.figs.get(n); if (!f || f.dead) continue;
     const at = P.t + rnd(1, 1.8), o = OUTRO[f.pose] || [LINGER.has(f.pose) ? f.pose : "stand", ""];
     if (!f.mv) f.idle = f.pose; f.outro = {at, pose:o[0], emote:o[1]}; f.busy = at + rnd(1.2, 2.6); }
@@ -328,8 +341,11 @@ function nextBeat(P){
   P.log.push(L);
   e.who.forEach(n => P.inv.add(n));
   const plan = ACT.plan(e), st = stage(P, e, plan); P.zone = st.z;
+  // someone goes into something up high (the sugar bowl, the mug): the shot takes in its rim too
+  const mouths = (plan.steps || []).flatMap(s => s.into).map(i => (zoneOf(P, i.to) || {}).in).filter(m => m && !m.off);
+  if (mouths.length) st.cam = frameFor(P, [...e.who.map(n => P.figs.get(n)).filter(Boolean).map(f => ({x:goal(f), y:f.mv ? f.mv.ty : f.y})), ...mouths.map(m => ({x:m.x, y:m.y}))], 60);
   for (const s of plan.sets || []) { const f = P.figs.get(s.name); if (!f) continue; const d = f.faceTo || f.dir || 1;   // the line's set pieces, where its people will be
-    P.sets.push({kind:"set", piece:s.piece, x:goal(f) + s.dx * d, y:f.mv ? f.mv.ty : f.y, dir:d, back:s.back, tone:.42, end:Infinity}); }
+    P.sets.push({kind:"set", piece:s.piece, x:goal(f) + s.dx * d, y:f.mv ? f.mv.ty : f.y, dir:d, back:s.back, tone:.42, end:Infinity, line:e}); }
   const gv = e.fx && e.fx.give, gf = gv && P.figs.get(gv[0]), grab = gf && floorNear(P, gf, gv[1] === "weapon" ? null : [gv[1]]);
   let pan = CUT; if (st.mode === "cut") { P.camT = st.cam; P.cam = {...st.cam}; P.pan = null; P.cut = P.t; } else pan = panTo(P, st.cam);
   if (e.gift && G.sponsor) { const f = P.figs.get(G.sponsor), y = f.mv ? f.mv.ty : f.y; P.chute = {kind:"chute", x:goal(f) + 30, y0:y - 300, y1:y, y:-100, tone:.95, t0:P.t, dur:pan + 1 + e.text.length / CPS}; }
@@ -361,9 +377,10 @@ const ARMORY = {tiny:["spear", "sword", "spear", "knife"], lava:["club", "pan", 
   thanksgiving:["knife", "pan", "club", "tray"], warehouse:["club", "pan", "axe", "spear"], any:["knife", "sword", "spear", "club", "bow", "axe"]};
 function applyBeat(P, b){
   const G = P.G, e = b.e, snap = Object.fromEntries(e.who.map(n => [n, {...G.T[n]}]));
-  G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity;
+  G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity; if (P.rec && P.rec.cur) P.rec.cur.done = true;
   const fk = b.plan ? b.plan.fall : "fall";
-  for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk};
+  for (const v of e.vict) { const f = P.figs.get(v); if (f && (f.toss || f.inside || (b.plan && b.plan.steps && b.plan.steps.some(s => s.into.some(i => i.name === v))))) { f.dead = true; f.emote = ""; continue; }
+    if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk};
     if (snap[v].weapon > 0 && f.gear) P.loot.push({kind:"loot", item:f.gear, x:f.x + 22 * (f.dir || 1), y:f.y, dir:f.dir || 1, tilt:rnd(-.15, .15), owner:v}); } }   // it falls out of their hand
   if (e.vict.length) P.flash = .32;
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
@@ -388,7 +405,8 @@ function act(P, b, fr){
   const gb = b.grab; if (gb && !gb.go && !b.L.applied) { gb.go = 1; const f = gb.f, z = zoneOf(P, f.zone); if (z) { walk(P, f, gb.l.x - 10 * (gb.l.x > f.x ? 1 : -1), z.y, z.id, {pace:PACE.hurry}); f.idle = "search"; } }
   if (plan.steps) {   // a directed line: the step for how far it's typed; once it's over, an attacker squares up again
     const st = plan.steps.filter(s => fr >= s.at).pop() || plan.steps[0];
-    for (const n of e.who) { const f = P.figs.get(n), r = st.role[n]; if (!f || f.mv || f.dead || !r) continue;
+    for (const s of plan.steps) if (fr >= s.at) for (const it of s.into) if (!it.go) { it.go = 1; into(P, b, it); }
+    for (const n of e.who) { const f = P.figs.get(n), r = st.role[n]; if (!f || f.mv || f.toss || f.inside || f.dead || !r) continue;
       f.emote = r.emote; f.strike = r.item || null; f.pose = b.L.applied && e.by.includes(n) && ATTACKS.has(r.pose) ? "guard" : r.pose; } }
   else for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (!f || f.mv || f.dead || !r) continue;
     f.emote = r.emote; f.strike = r.item || null;   // a thing the line names is in their hand while it plays
@@ -398,6 +416,15 @@ function act(P, b, fr){
     else f.pose = r.pose; }
   // the sponsor waves at the parachute, then holds up what was in it
   if (e.gift && P.G.sponsor) { const f = P.figs.get(P.G.sponsor), k = e.fx.gift[1]; if (f && !f.mv) { f.pose = b.L.applied ? "cheer" : "wave"; f.strike = b.L.applied && k !== "weapon" ? k : null; } }
+}
+// Into something: the zone's opening, the line's set piece, a ditch at their feet, or off the edge (stage.js "into").
+function into(P, b, it){
+  const f = P.figs.get(it.name); if (!f || f.inside || f.toss) return;
+  const d = f.dir || 1, z = zoneOf(P, it.to), set = it.to === "set" && P.sets.find(s => s.line === b.e);
+  const m = z && z.in ? z.in : set ? {x:set.x, y:set.y - ((SCENE.kit.SETTOP || {})[set.piece] ?? 20), w:30} : {x:f.x + 46 * d, y:f.y, w:24};
+  f.mv = null; f.zone = z ? z.id : f.zone;
+  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? 40 : 50, t0:P.t, dur:m.off ? 1.1 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid,
+    pose:b.e.vict.includes(f.id) || /flinch|scared|cry/.test(f.pose) ? "tumble" : "jump"};
 }
 /* ---------- life in the background ---------- */
 // Everyone not in the scene gets on with things: they stroll, pair up (friends first) to chat, joke, play catch or share a snack,
@@ -438,7 +465,7 @@ function leaveBg(P, f){
 function background(P){
   const night = P.light.sky === "night";
   for (const f of P.figs.values()) {
-    if (f.dead || f.gone || f.mv || P.inv.has(f.id) || (f.busy || 0) > P.t) continue;
+    if (f.dead || f.gone || f.mv || f.toss || f.inside || P.inv.has(f.id) || (f.busy || 0) > P.t) continue;
     if (f.duo) leaveBg(P, f);
     f.faceTo = 0; f.emote = ""; f.strike = null;
     const r = Math.random(), [mt, st] = night ? [.7, .85] : [.4, .75];
@@ -461,7 +488,7 @@ function stroll(P, f){
 // Go and find someone: a friend (or partner) first, else whoever's nearby. Then they do something together, facing each other.
 function meetUp(P, f, night){
   const tie = q => Object.values(P.G.bond).find(b => (b.a === f.id && b.b === q.id) || (b.b === f.id && b.a === q.id));
-  const ok = q => q !== f && !q.dead && !q.gone && !q.duo && !q.mv && !P.inv.has(q.id) && q.pose !== "sleep" && Math.abs(q.x - f.x) < 600 && !crosses(P, f.x, q.x) && !crowded(P, q.x, q.zone, f, q);
+  const ok = q => q !== f && !q.dead && !q.gone && !q.inside && !q.toss && !q.duo && !q.mv && !P.inv.has(q.id) && q.pose !== "sleep" && Math.abs(q.x - f.x) < 600 && !crosses(P, f.x, q.x) && !crowded(P, q.x, q.zone, f, q);
   const all = [...P.figs.values()].filter(ok), friends = all.filter(q => tie(q) && (q.zone === f.zone || room(P, zoneOf(P, q.zone)))), near = all.filter(q => q.zone === f.zone && Math.abs(q.x - f.x) < 320);
   const m = friends.length && Math.random() < .7 ? anyOf(friends) : near.length ? anyOf(near) : null; if (!m) return false;
   const b = tie(m), [pa, pb, ea, eb] = anyOf(night ? PAIRS.night : b && (b.kind === "love" || b.lv >= 2) ? PAIRS.close : PAIRS.day);
@@ -479,6 +506,8 @@ const endBeat = P => { if (opts.manual) P.beat.wait = true; else P.beat = null; 
 function updatePlay(dt){
   const P = PLAY; if (!P) return;
   P.flash = Math.max(0, P.flash - dt * 1.4);
+  if (P.replay) { const r = P.replay, fr = r.frames; if (!P.paused) r.t += dt;
+    while (r.i < fr.length - 1 && fr[r.i + 1].t <= r.t) r.i++; if (r.i >= fr.length - 1) P.replay = null; return; }
   if (P.paused) return;
   const gd = dt * P.speed; P.t += gd;
   for (const f of P.figs.values()) { stepFig(P, f); if (!f.mv && f.faceTo) f.dir = f.faceTo; }
@@ -495,7 +524,7 @@ function updatePlay(dt){
   else if (b.type === "fallen") { const i = Math.floor(b.t / 1.8); if (i !== b.k && i < b.L.list.length) { b.k = i; P.flash = .35; } b.L.n = Math.min(b.L.list.length, i + 1);
     P.camT.x = P.V.w / 2 + Math.sin(P.t * .12) * P.V.w * .3; if (b.t >= b.dur) endBeat(P); }
   else if (b.type === "event") {
-    if (b.move === Infinity && (b.L.applied || inPlace(P, b))) b.move = b.t;
+    if (b.move === Infinity && (b.L.applied || inPlace(P, b))) { b.move = b.t; markLine(P); }
     const tt = b.t - b.move;
     if (tt >= 0) {
       if (!b.L.applied) { b.L.n = tt * CPS; const fr = b.L.n / b.e.text.length;
@@ -506,6 +535,31 @@ function updatePlay(dt){
   }
   if (b.type !== "winner") { wrapUp(P); background(P); }
   P.fx = P.fx.filter(q => P.t - q.t0 < 2.4); if (P.sets.length) P.sets = P.sets.filter(s => s.end > P.t);
+  record(P);
+}
+/* ---------- replay ---------- */
+// The arena is recorded frame by frame (copies of everyone) from a little before each line starts; <- plays back the last line that
+// has happened, from just before it to the end of its wrap-up, at normal speed, while the game waits. Two lines are kept.
+const REC = ["figs", "loot", "sets", "chute", "cam", "t", "light", "inv", "fx", "zone", "cut", "beat"];
+function record(P){
+  const R = P.rec || (P.rec = {frames:[], marks:[], cur:null});
+  R.frames.push({figs:new Map([...P.figs].map(([n, f]) => [n, {...f}])), loot:P.loot.slice(), sets:P.sets.slice(), chute:P.chute && {...P.chute}, cam:{...P.cam}, t:P.t,
+    light:{...P.light}, inv:new Set(P.inv), fx:P.fx.slice(), zone:P.zone, cut:P.cut, beat:P.beat && {type:P.beat.type === "event" ? "event" : "-", t:P.beat.t, move:P.beat.move}});
+  const from = R.marks.length ? R.marks[0].t0 : P.t - 1;
+  while (R.frames.length > 1 && R.frames[0].t < from) R.frames.shift();
+}
+function markLine(P){
+  const R = P.rec || (P.rec = {frames:[], marks:[], cur:null}), m = {t0:P.t - .4, t1:null, done:false};
+  R.marks.push(m); if (R.marks.length > 2) R.marks.shift(); R.cur = m;
+}
+const lastLine = P => P.rec && [...P.rec.marks].reverse().find(m => m.done);
+const canReplay = P => !!P.replay || !!lastLine(P);
+function replay(){
+  const P = PLAY; if (!P) return; if (P.replay) { P.replay = null; return; }
+  const m = lastLine(P); if (!m) return note("nothing to replay yet");
+  const end = Math.min(m.t1 ?? P.t, m.t0 + 14), frames = P.rec.frames.filter(q => q.t >= m.t0 && q.t <= end);
+  if (frames.length < 2) return note("nothing to replay yet");
+  P.replay = {frames, i:0, t:frames[0].t};
 }
 function skip(){
   const P = PLAY, b = P.beat; if (!b || P.done) return;
@@ -614,7 +668,7 @@ function transcript(g, c, r, w, h, t){
 }
 function tags(g, R, area){
   const P = PLAY, items = [];
-  for (const f of P.figs.values()) { if (f.gone) continue;
+  for (const f of P.figs.values()) { if (f.gone || f.inside || f.clipY != null) continue;
     const head = R.at(f.hx ?? f.x, (f.hy ?? f.y - 82) - 10), c = head.c / 2, r = head.r / 2;
     if (c < area.c + 1 || c > area.c + area.w - 2 || r < area.r + 1 || r > area.r + area.h) continue;
     const inv = P.inv.has(f.id), label = inv ? ` ${f.id} ` : f.id, em = !f.dead && !f.mv && f.emote && ACT.EMOTE[f.emote];
@@ -648,7 +702,7 @@ function noise(g, a, u){
 function lock(f, R){
   const P = PLAY, b = P.beat; if (!b || (b.type !== "event" && b.type !== "winner")) return;
   const since = b.type === "event" ? b.t - b.move : b.t; if (since < 0) return;
-  const fs = [...P.inv].map(n => P.figs.get(n)).filter(q => q && !q.gone); if (!fs.length) return;
+  const fs = [...P.inv].map(n => P.figs.get(n)).filter(q => q && !q.gone && !q.inside); if (!fs.length) return;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const q of fs) { const d = q.pose === "down"; x0 = Math.min(x0, q.x - (d ? 50 : 28)); x1 = Math.max(x1, q.x + (d ? 50 : 28)); y0 = Math.min(y0, d ? q.y - 34 : (q.hy ?? q.y - 92) - 10); y1 = Math.max(y1, q.y + 6); }
   const a = R.at(x0, y0), c2 = R.at(x1, y1), pad = 40 * (1 - ease(since / .5)) + 6;
@@ -663,7 +717,7 @@ function minimap(g, c, r, w, v){
   g.hl(c, r + 1, w, "f1");
   const y = (r + 1) * g.ch; g.ctx.fillStyle = C.f3;
   g.ctx.fillRect(X(v.x0) * g.cw, y + 3, 2, g.ch - 6); g.ctx.fillRect(X(v.x0 + v.vw) * g.cw, y + 3, 2, g.ch - 6);
-  for (const f of P.figs.values()) { if (f.dead || f.gone) continue; const inv = P.inv.has(f.id), s = inv ? g.cw * .7 : g.cw * .42;
+  for (const f of P.figs.values()) { if (f.dead || f.gone || f.inside) continue; const inv = P.inv.has(f.id), s = inv ? g.cw * .7 : g.cw * .42;
     g.ctx.fillStyle = inv ? C.f6 : f.id === P.G.sponsor ? C.f5 : C.f3; g.ctx.fillRect(X(f.x) * g.cw - s / 2, y + g.ch / 2 - s / 2, s, s); }
 }
 function whyShort(n){ const f = PLAY.G.fate[n] || {}; return f.by && f.by.length ? "by " + f.by[0] : String(f.cause || "out").toLowerCase(); }
@@ -679,6 +733,11 @@ function rosterCell(g, c, r, w, n){
   if (T.kills) { g.icon(x, r, "star", "f4"); g.txt(x + 2, r, String(T.kills), "f4"); }
 }
 function drawPlay(g, f, t){
+  const P = PLAY, RP = P.replay && P.replay.frames[P.replay.i], live = RP && Object.fromEntries(REC.map(k => [k, P[k]]));
+  if (RP) Object.assign(P, RP);   // the replay's frame stands in for the arena (the transcript and roster stay live)
+  try { drawPlay1(g, f, t); } finally { if (live) Object.assign(P, live); }
+}
+function drawPlay1(g, f, t){
   const P = PLAY, G = P.G, cols = 160, b = P.beat || {};
   statusBar(g, cols, t);
   // header: the phase as a banner
@@ -700,7 +759,7 @@ function drawPlay(g, f, t){
   const ml = LY.big ? "Restore" : "Maximize", mx = cam.c + cam.w - ml.length - 9;
   g.rect(mx - 1, cam.r, ml.length + 7, 1, "bg"); keybar(g, cam.r, [["M", ml, toggleBig]], mx);
   for (const q of P.figs.values()) { const T = G.T[q.id]; q.armed = T.weapon > 0; q.tone = q.dead ? .38 : P.inv.has(q.id) ? 1 : q.id === G.sponsor ? .8 : .58; }
-  const figs = [...P.loot, ...P.sets.filter(s => s.back), ...[...P.figs.values()].filter(q => !q.gone), ...P.sets.filter(s => !s.back)]; if (P.chute) figs.push(P.chute);
+  const figs = [...P.loot, ...P.sets.filter(s => s.back), ...[...P.figs.values()].filter(q => !q.gone && !q.inside), ...P.sets.filter(s => !s.back)]; if (P.chute) figs.push(P.chute);
   const R = P.V.render(f, LY.fine, P.cam, P.t, P.light, figs);
   const cx = g.ctx; cx.save(); cx.beginPath(); cx.rect(area.c * g.cw, area.r * g.ch, area.w * g.cw, area.h * g.ch); cx.clip();
   lock(f, R);
@@ -714,6 +773,7 @@ function drawPlay(g, f, t){
     if (row < area.r || row > area.r + area.h - 1) continue; taken.push({row, col, w}); g.txt(col, row, q.text, q.bad ? "f5" : "f6", "bg");
     let x = col; for (const [s, it] of q.parts) { if (it) g.txt(x, row, s, "it", "bg"); x += s.length + 2; } }
   if (P.t - P.cut < CUT) noise(f, LY.fine, (P.t - P.cut) / CUT);
+  if (P.replay && Math.floor(now() * 2) % 2 === 0) g.txt(area.c + 1, area.r, " << REPLAY ", "bg", "f6");
   if (b.type === "fallen" && b.L.list.length) { const n = b.L.list[clamp(b.k, 0, b.L.list.length - 1)], w2 = g.bannerW(n, .5), x = Math.round(area.c + (area.w - w2) / 2);
     g.banner(x, 4, n, "f6", "f1", .5); const s = `DISTRICT ${G.T[n].d}  ·  CANNON ${clamp(b.k, 0, 99) + 1} OF ${b.L.list.length}`; g.txt(Math.round(area.c + (area.w - s.length) / 2), 7, s, "f5", "bg"); }
   if (b.type === "winner" && b.L.name) { const w2 = g.bannerW(b.L.name, .5); g.banner(Math.round(area.c + (area.w - w2) / 2), 3, b.L.name, "f6", "f1", .5); }
@@ -728,7 +788,7 @@ function drawPlay(g, f, t){
   if (G.sponsor) { g.txt(fx + 13, fy, `sponsoring ${G.sponsor}`, "f3"); g.icon(fx + 39, fy, "chute", G.credits ? "f4" : "f1"); g.txt(fx + 41, fy, `${G.credits} left`, "f3"); }
   else g.txt(fx + 13, fy, P.story ? "story replay" : "no sponsor", "f2");
   const lab = G.powerLabels(), canGift = !!G.sponsor && G.credits > 0 && !P.done && G.T[G.sponsor].alive;
-  keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], "|",
+  keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], ["<-", P.replay ? "Stop" : "Replay", replay, canReplay(P)], "|",
     ["K", "Kit", () => gift("kit"), canGift], ["W", "Weapon", () => gift("weapon"), canGift], ["F", "Food", () => gift("food"), canGift], "|",
     ["7", lab[0].slice(0, 16), () => power("0"), G.canPower("0")], ["8", lab[1].slice(0, 16), () => power("1"), G.canPower("1")], ["9", "Feast", () => power("feast"), G.canPower("feast")], "|",
     ["ESC", "Home", () => { if (P.done || P.leaveAt > now()) leaveGame(); else { P.leaveAt = now() + 2.5; note("press ESC again to leave"); } }]]);
@@ -837,6 +897,7 @@ addEventListener("keydown", e => {
   }
   const P = PLAY; if (!P) return;
   if (lk === "m") return toggleBig();
+  if (k === "ArrowLeft") { e.preventDefault(); return replay(); }
   if (P.done) { if (k === "Enter" || k === "Escape") leaveGame(); else if (lk === "r") rematch(); return; }
   if (k === " ") { e.preventDefault(); P.paused = !P.paused; }
   else if (k === "1" || k === "2" || k === "4") P.speed = +k;

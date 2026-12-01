@@ -60,7 +60,7 @@ any:[
 "[A] leans over the railing for a better look at the kraken.|A=Kraken",
 "[A] fires a cannon in the wrong direction. [B] was in the wrong direction.|B<A",
 "[A] and [B] make [C] walk the plank.|C<AB",
-"[A] swims to the island. Sharks.|A=Sharks",
+"[A] swims to the island. There are sharks.|A=Sharks",
 "[A] duels [B] on the yardarm and wins.|B<A",
 "[A] eats a whole jar of very old pickled something.|A=Very old pickles",
 "[A] gets scurvy in record time. Nobody packed fruit.|A=Scurvy",

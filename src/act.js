@@ -89,7 +89,7 @@ function directed(e, d, s){
     for (const [k, r] of Object.entries(st.roles)) { const n = slot(k); if (!n) continue; const p = cur[n] || {item:""};
       cur[n] = {pose:r.pose, emote:r.emote, item:r.item === undefined ? p.item : r.item}; }
     for (const n of who) if (!cur[n]) cur[n] = {pose:"look", emote:"", item:""};
-    steps.push({at:st.at, role:cur});
+    steps.push({at:st.at, role:cur, into:st.into.map(x => ({...x, name:slot(x.slot)})).filter(x => x.name)});
   }
   for (const n of who) { const s0 = steps[0].role[n]; role[n] = {...s0, item:steps.map(x => x.role[n].item).find(it => USE[it]) || s0.item}; }
   const fall = d.fall || (COLLAPSE.test(s) && !FALL.test(s) ? "collapse" : "fall");

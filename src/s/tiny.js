@@ -30,7 +30,7 @@ bb:[
 "[A] and [B] carry a single cracker between them like a door.",
 "[A] tosses [B] a raisin. [B] staggers under the weight.",
 "[A] and [B] hide in the same empty thimble. There's room for one.",
-"[A] grabs a toothpick. [B] grabs a toothpick. They decide not to find out.",
+"[A] grabs a toothpick. [B] grabs a toothpick. They stare each other down, then both back away slowly.",
 "[A], [B], and [C] slide down a butter knife onto the cutting board.",
 "[A], [B], and [C] hide in the shadow of the pepper grinder.",
 "[A] leads [B] and [C] up the cereal box, using the nutrition label as handholds.",

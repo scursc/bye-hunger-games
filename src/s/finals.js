@@ -139,7 +139,7 @@ arenas:[
 "[A] and [B] escape onto the roof of the student union.",
 "[A] climbs a tree. Scooters can't climb trees.",
 "[A] dodges three scooters and turns around to celebrate. The fourth one gets [A:him].|A=Rogue scooter",
-"[A] tries to scan the QR code to end the ride. Too slow.|A=Rogue scooter",
+"[A] tries to scan the QR code to end the ride, but the app is too slow.|A=Rogue scooter",
 "[A] shoves [B] into the scooters' path.|B<A",
 "[A] hides in the library. The scooters wait patiently in the bike rack.",
 "[A] and [B] block the dorm door with a couch. A scooter knocks politely.",

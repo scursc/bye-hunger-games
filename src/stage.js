@@ -12,6 +12,9 @@
 //   face r                 everyone in it faces right (l, r).
 //   close                  they stand close together (as for a hug).
 //   fall collapse          how the fallen go down: fall, collapse, kneel.
+//   into B corn lid        from this step B goes into something and out of sight: a zone's opening (arenas.js zone "in": the sugar
+//                          bowl, the mug), "set" (the line's first set piece), "down" (a ditch at their feet) or a zone with "in.off"
+//                          (off the counter). lid = a lid goes on after them. A victim tumbles, anyone else hops in.
 // Example: "A,B tug rice > .65 A brandish rice ~star; B cry ~tear"
 window.STAGE = (() => {
   const D = new Map(), BY = {};   // template -> parsed; arena id -> its templates
@@ -22,12 +25,13 @@ window.STAGE = (() => {
       const m = k ? s.match(/^(1|0?\.\d+)\s+/) : null;
       if (k && !m) throw new Error(`step ${k + 1} needs a start (0..1): ${src}`);
       if (m) { at = +m[1]; s = s.slice(m[0].length); }
-      const step = {at, roles:{}};
+      const step = {at, roles:{}, into:[]};
       for (const c of s.split(";").map(x => x.trim()).filter(Boolean)) {
         const w = c.split(/\s+/);
         if (w[0] === "set") { const q = w[1].match(/^(\w+)@([A-D])([+-]\d+)?$/); if (!q) throw new Error(`bad set "${c}": ${src}`);
           out.sets.push({piece:q[1], slot:q[2], dx:+(q[3] || 0), back:w[2] === "back"}); continue; }
         if (w[0] === "at") { out.at = w[1]; continue; }
+        if (w[0] === "into") { if (!/^[A-D]$/.test(w[1]) || !w[2]) throw new Error(`bad into "${c}": ${src}`); step.into.push({slot:w[1], to:w[2], lid:w[3] === "lid"}); continue; }
         if (w[0] === "face") { out.face = w[1] === "l" ? -1 : 1; continue; }
         if (w[0] === "close") { out.close = true; continue; }
         if (w[0] === "fall") { out.fall = w[1]; continue; }

@@ -130,7 +130,7 @@ feast:{intro:"Every sample station restocks at once: dumplings, cheese, and the 
 "[A] distracts the sample lady while [B] takes a whole tray.",
 "[A], [B], and [C] line up at the dumpling station three times each.",
 "[A] smacks [B] with a sample tray and takes the dumplings.|B<A",
-"[A] tries one sample of the new energy drink. Then all of them.|A=Every energy drink sample"
+"[A] tries one sample of the new energy drink, then every other sample too.|A=Every energy drink sample"
 ]},
 arenas:[
 {intro:"A forklift starts driving itself up and down the aisles.",ev:[

@@ -23,7 +23,7 @@ bb:[
 "[A] tries to mute the chat and accidentally leaves it.|A=Left by accident",
 "[A] sends a message meant for the side chat to the main chat.|A=Wrong chat",
 "[A] and [B] vote to remove [C]. The vote passes.|C<AB",
-"[A] sets the chat wallpaper to a photo of [A:himself]. A bold opening move.",
+"[A] sets the chat wallpaper to a photo of [A:himself]. It's a bold opening move.",
 "[A] screenshots the member list and starts a spreadsheet.",
 "[A] sends a GIF of a cat knocking a glass off a table. Morale is mixed.",
 "[A] turns off read receipts before anyone can stop [A:him].",

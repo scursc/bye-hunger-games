@@ -23,7 +23,7 @@ bb:[
 "[A] gets in line for the DMV in a different state.|A=Wrong state",
 "[A] grabs a stack of forms in every color and hopes one of them is right.",
 "[A] takes a ticket, reads the number, and sits down to write [A:his] will.",
-"[A] claims the seat next to the vending machine and the only outlet. A power move.",
+"[A] claims the seat next to the vending machine and the only outlet. It's a power move.",
 "[A] grabs the pen on a chain and drags the whole stand away with it.",
 "[A] and [B] get tickets one number apart and become rivals on the spot.",
 "[A] asks [B] if this is the line. [B] has no idea, but gets behind [A] anyway.",
@@ -94,7 +94,7 @@ any:[
 "[A] takes out [B]. [C] doesn't even look up from [C:his] phone.|B<A",
 "[A] asks to speak to a manager. There is no manager.|A=Asked for a manager",
 "[A] dozes off and misses [A:his] number by one.|A=Missed by one number",
-"[A] parallel parks in the test lot. Into the building.|A=Parallel parked into the building",
+"[A] parallel parks in the test lot, straight into the building.|A=Parallel parked into the building",
 "[A] gets [A:his] forms notarized, stamped, and signed, then realizes they're for a boat.|A=Boat paperwork"
 ],
 night:[

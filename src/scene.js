@@ -96,6 +96,8 @@ const POSE = {
   // riding the thing in hand (it's drawn under their feet): knees bent, arms out
   ride:    (t, p) => { const g = S(t * 2.2 + p); return {under:1, hipY:-31, lean:.18 + .06 * g, rise:3 + AB(t * 4 + p) * 1.5, legs:[[.7, 1.0], [-.55, .7]], head:[1.4, 0], arms:[[-1.9 + .2 * g, .4], [1.9 - .2 * g, -.3]]}; },
   flinch:  (t, p) => ({lean:-.18, shake:.4, arms:[[2.6, .9], [2.2, 1.1]]}),
+  // knocked flying (app.js sets f.spin as they go)
+  tumble:  (t, p, f) => ({rot:(f && f.spin) || 0, legs:[[.9, 1.1], [-.7, .8]], head:[0, 1], arms:[[2.7, .5], [-2.5, .6]]}),
   // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
   // f.fall = {t0, dur, kind} times it.
   down:    (t, p, f) => { const F = f.fall, u = F ? cl01((t - F.t0) / F.dur) : 1, slack = {legs:[[.35, .3], [-.1, .5]], arms:[[.9, .4], [-.5, .6]]};
@@ -181,22 +183,32 @@ function loot(x, f){
 // H = head centre, sh = shoulders, hip; facing +x. back: drawn behind the body.
 const rr = (x, x0, y0, x1, y1) => x.fillRect(x0, y0, x1 - x0, y1 - y0);
 const ACC = {
-  cap:      {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 3.2], 7.6, 5, 0); gp(x, [H[0] + 2, H[1] - 4.6], [H[0] + 14, H[1] - 2.6], [H[0] + 13, H[1] - .6], [H[0] + 2, H[1] - 1.4]); }},
-  backcap:  {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 3.2], 7.6, 5, 0); gp(x, [H[0] - 2, H[1] - 4.6], [H[0] - 14, H[1] - 2.6], [H[0] - 13, H[1] - .6], [H[0] - 2, H[1] - 1.4]); }},
-  beanie:   {draw:(x, H) => { ge(x, [H[0] - .5, H[1] - 4], 7.6, 6.4, 0); ge(x, [H[0] - 1, H[1] - 12.5], 3.2, 3.2, 0); rr(x, H[0] - 8, H[1] - 3, H[0] + 7.5, H[1] - .2); }},
-  buckethat:{draw:(x, H) => { ge(x, [H[0], H[1] - 5], 6.6, 5.4, 0); gp(x, [H[0] - 12, H[1] - .4], [H[0] - 7, H[1] - 4], [H[0] + 7, H[1] - 4], [H[0] + 12, H[1] - .4]); }},
-  headband: {draw:(x, H) => { rr(x, H[0] - 7.4, H[1] - 4.6, H[0] + 7.4, H[1] - 1.4); gl(x, 2.4, [H[0] - 6.5, H[1] - 3], [H[0] - 12, H[1] + 2]); }},
-  bandana:  {draw:(x, H, sh, hip, t) => { ge(x, [H[0] - .3, H[1] - 3], 7.6, 5, 0); gp(x, [H[0] - 6, H[1] - 4], [H[0] - 14, H[1] - 1 + S(t * 5) * 1.5], [H[0] - 12, H[1] + 4], [H[0] - 5, H[1] - 1]); }},
-  crown:    {draw:(x, H) => gp(x, [H[0] - 7, H[1] - 3], [H[0] - 7.5, H[1] - 14], [H[0] - 3.5, H[1] - 8], [H[0], H[1] - 15], [H[0] + 3.5, H[1] - 8], [H[0] + 7.5, H[1] - 14], [H[0] + 7, H[1] - 3])},
-  glasses:  {draw:(x, H) => { rr(x, H[0] + 1, H[1] - 2.6, H[0] + 10, H[1] + 1.4); gl(x, 1.8, [H[0] + 1, H[1] - 1.5], [H[0] - 5, H[1] - 2]); }},
-  shades:   {draw:(x, H) => { gp(x, [H[0] - 1, H[1] - 3.4], [H[0] + 11, H[1] - 3.4], [H[0] + 10, H[1] + 2.6], [H[0] + 2, H[1] + 2.6]); gl(x, 2, [H[0], H[1] - 2.4], [H[0] - 6, H[1] - 2.8]); }},
-  headphones:{draw:(x, H) => { x.lineWidth = 2.6; x.beginPath(); x.ellipse(H[0] - .6, H[1] - 1, 8.4, 9.6, 0, Math.PI * 1.05, Math.PI * 1.95); x.stroke(); ge(x, [H[0] - 1.2, H[1] + .8], 3.8, 5, 0); }},
-  mask:     {draw:(x, H) => { gp(x, [H[0] - 1, H[1] + .4], [H[0] + 9.5, H[1] + .4], [H[0] + 8, H[1] + 6.2], [H[0] - 1, H[1] + 6.2]); gl(x, 1.6, [H[0] - 1, H[1] + 2], [H[0] - 6, H[1] - 1]); }},
-  scarf:    {draw:(x, H, sh, hip, t) => { gl(x, 6, [sh[0] - 5, sh[1] - 1], [sh[0] + 5, sh[1] - 1]); gp(x, [sh[0] - 3, sh[1] - 2], [sh[0] - 15, sh[1] + 3 + S(t * 4) * 2.5], [sh[0] - 14, sh[1] + 8 + S(t * 4) * 2.5], [sh[0] - 3, sh[1] + 3]); }},
-  backpack: {back:1, draw:(x, H, sh, hip) => { const m = [(sh[0] * 2 + hip[0]) / 3, (sh[1] * 2 + hip[1]) / 3]; gp(x, [m[0] - 3, m[1] - 9], [m[0] - 15, m[1] - 8], [m[0] - 15, m[1] + 9], [m[0] - 3, m[1] + 8]); }},
-  cape:     {back:1, draw:(x, H, sh, hip, t) => { const w = S(t * 3.4 + hip[1]) * 2.5; gp(x, [sh[0] - 4, sh[1] - 1], [sh[0] + 3, sh[1] - 1], [hip[0] - 6 + w, hip[1] + 10], [hip[0] - 18 + w * 1.6, hip[1] + 6]); }},
-  tie:      {draw:(x, H, sh, hip) => gp(x, [sh[0] + 1.5, sh[1] + 1], [sh[0] + 6, sh[1] + 1], [lerp1(sh[0], hip[0], .65) + 5.5, lerp1(sh[1], hip[1], .65)], [lerp1(sh[0], hip[0], .65) + 3, lerp1(sh[1], hip[1], .7)])},
-  chain:    {draw:(x, H, sh) => { gl(x, 2, [sh[0] - 3, sh[1] - 1], [sh[0] + 5, sh[1] + 6]); ge(x, [sh[0] + 6, sh[1] + 8], 3.4, 3.4, 0); }},
+  // hats: big shapes that stick out of the head's outline, so each reads by its silhouette
+  tophat:    {draw:(x, H) => { rr(x, H[0] - 11, H[1] - 7.5, H[0] + 11, H[1] - 4.5); rr(x, H[0] - 6.8, H[1] - 26, H[0] + 6.8, H[1] - 6); }},
+  cap:       {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 3.6], 7.8, 5.4, 0); gp(x, [H[0] + 2, H[1] - 5], [H[0] + 16, H[1] - 3], [H[0] + 15, H[1] - .4], [H[0] + 2, H[1] - 1.4]); }},
+  partyhat:  {draw:(x, H) => { gp(x, [H[0] - 7.5, H[1] - 4], [H[0] + 3, H[1] - 27], [H[0] + 7.5, H[1] - 4]); ge(x, [H[0] + 3.4, H[1] - 28.5], 3.8, 3.8, 0); }},
+  propeller: {draw:(x, H, sh, hip, t) => { ge(x, [H[0], H[1] - 3.6], 7.8, 6.2, 0); gl(x, 1.8, [H[0], H[1] - 9], [H[0], H[1] - 16]);
+    const c = Math.cos(t * 13); gp(x, [H[0], H[1] - 16], [H[0] + 13 * c, H[1] - 18.5], [H[0] + 13 * c, H[1] - 14.5]); gp(x, [H[0], H[1] - 16], [H[0] - 13 * c, H[1] - 18.5], [H[0] - 13 * c, H[1] - 14.5]); }},
+  viking:    {draw:(x, H) => { ge(x, [H[0], H[1] - 3.4], 8, 6.4, 0); for (const s of [-1, 1]) gp(x, [H[0] + 5 * s, H[1] - 5], [H[0] + 14 * s, H[1] - 8], [H[0] + 15 * s, H[1] - 20], [H[0] + 10 * s, H[1] - 10], [H[0] + 4 * s, H[1] - 8.5]); }},
+  crown:     {draw:(x, H) => gp(x, [H[0] - 7.5, H[1] - 3], [H[0] - 8, H[1] - 16], [H[0] - 3.5, H[1] - 9], [H[0], H[1] - 17.5], [H[0] + 3.5, H[1] - 9], [H[0] + 8, H[1] - 16], [H[0] + 7.5, H[1] - 3])},
+  chef:      {draw:(x, H) => { rr(x, H[0] - 7, H[1] - 11, H[0] + 7, H[1] - 3.5); ge(x, [H[0] - 4.5, H[1] - 14], 6, 5.6, 0); ge(x, [H[0] + 4.5, H[1] - 14], 6, 5.6, 0); ge(x, [H[0], H[1] - 19], 6.6, 6, 0); }},
+  headphones:{draw:(x, H) => { x.lineWidth = 3.2; x.beginPath(); x.ellipse(H[0] - .6, H[1] - 1, 9.4, 10.8, 0, Math.PI * 1.02, Math.PI * 1.98); x.stroke(); ge(x, [H[0] - 1.4, H[1] + 1], 5, 6.8, 0); }},
+  antennae:  {draw:(x, H, sh, hip, t) => { const w = S(t * 6) * 2; x.lineWidth = 1.8; for (const s of [-1, 1]) { gl(x, 1.8, [H[0] + 2.5 * s, H[1] - 6], [H[0] + 7 * s + w, H[1] - 21]); ge(x, [H[0] + 7 * s + w, H[1] - 22], 3.6, 3.6, 0); } }},
+  // faces: things that stick out in front of the face
+  groucho:   {draw:(x, H) => { rr(x, H[0] - 1, H[1] - 8, H[0] + 16, H[1] - 5.8); ge(x, [H[0] + 5, H[1] - 2.6], 4.4, 4, 0); ge(x, [H[0] + 13.5, H[1] - 2.6], 4.4, 4, 0);
+    ge(x, [H[0] + 14, H[1] + 2.4], 4, 3.6, 0); gp(x, [H[0] + 3, H[1] + 4.4], [H[0] + 19, H[1] + 3.6], [H[0] + 20, H[1] + 9], [H[0] + 11, H[1] + 7.4], [H[0] + 3, H[1] + 9]); }},
+  mustache:  {draw:(x, H) => gp(x, [H[0] + 2, H[1] + 2.6], [H[0] + 13, H[1] + 2.4], [H[0] + 17, H[1] - 1.6], [H[0] + 16, H[1] + 5.6], [H[0] + 9, H[1] + 6], [H[0] + 2, H[1] + 6])},
+  beard:     {draw:(x, H) => gp(x, [H[0] - 5, H[1] - 1], [H[0] + 8, H[1] + 1.5], [H[0] + 9.5, H[1] + 9], [H[0] + 3, H[1] + 19], [H[0] - 3, H[1] + 10])},
+  shades:    {draw:(x, H) => { gp(x, [H[0] - 3, H[1] - 4.4], [H[0] + 12, H[1] - 4.4], [H[0] + 11.5, H[1] + 1.8], [H[0] + 1, H[1] + 1.8]); gl(x, 2.2, [H[0] - 2, H[1] - 3], [H[0] - 7, H[1] - 3.4]); }},
+  clownnose: {draw:(x, H) => ge(x, [H[0] + 10.5, H[1] + .5], 4.8, 4.8, 0)},
+  // body
+  tie:       {draw:(x, H, sh, hip, t) => { const m = (k, dx) => [lerp1(sh[0], hip[0], k) + dx, lerp1(sh[1], hip[1], k)], sw = S(t * 3) * 1.2;
+    gp(x, m(.02, -1), m(.02, 7), m(.12, 6), m(.12, 0)); gp(x, m(.1, 0), m(.1, 6.5), m(.75, 8 + sw), m(.85, 4 + sw), m(.72, 1 + sw)); }},
+  bowtie:    {draw:(x, H, sh) => { gp(x, [sh[0] + 4, sh[1] - .5], [sh[0] + 13, sh[1] - 6], [sh[0] + 13, sh[1] + 5]); gp(x, [sh[0] + 4, sh[1] - .5], [sh[0] - 3, sh[1] - 5], [sh[0] - 3, sh[1] + 4]); ge(x, [sh[0] + 4.5, sh[1] - .5], 2.8, 2.8, 0); }},
+  cape:      {back:1, draw:(x, H, sh, hip, t) => { const w = S(t * 3.4 + hip[1]) * 3; gp(x, [sh[0] - 5, sh[1] - 2], [sh[0] + 3, sh[1] - 2], [hip[0] - 7 + w, hip[1] + 18], [hip[0] - 24 + w * 1.8, hip[1] + 12]); }},
+  backpack:  {back:1, draw:(x, H, sh, hip) => { const m = [(sh[0] * 2 + hip[0]) / 3, (sh[1] * 2 + hip[1]) / 3]; rr(x, m[0] - 18, m[1] - 11, m[0] - 3, m[1] + 11); rr(x, m[0] - 20, m[1] + 1, m[0] - 16, m[1] + 9); }},
+  wings:     {back:1, draw:(x, H, sh, hip, t) => { const fl = S(t * 7) * 5; gp(x, [sh[0] - 3, sh[1] + 3], [sh[0] - 14, sh[1] - 15 + fl], [sh[0] - 27, sh[1] - 19 + fl], [sh[0] - 24, sh[1] - 4 + fl * .5], [sh[0] - 13, sh[1] + 13]); }},
+  floatie:   {draw:(x, H, sh, hip) => { x.lineWidth = 6; x.beginPath(); x.ellipse(hip[0] + 1, hip[1] - 7, 15, 5.5, 0, 0, Math.PI * 2); x.stroke(); }},
 };
 const accTone = f => { const v = Math.round(255 * ((f.tone == null ? 1 : f.tone) >= .8 ? .42 : .26)); return `rgb(${v},${v},${v})`; };
 function person(x, f, t){
@@ -275,7 +287,11 @@ const SETS = {
   packet:  (x, X, Y) => rr(x, X - 26, Y - 18, X + 26, Y),
   card:    (x, X, Y) => gp(x, [X - 40, Y - 70], [X + 40, Y - 76], [X + 42, Y - 20], [X - 38, Y - 16]),   // a big card on the wall: a recipe, a nutrition label
 };
-function setPiece(x, f, t){ const d = SETS[f.piece]; if (d) d(x, f.x, f.y, f.dir || 1, t); }
+// a lid dropped on whatever someone went into (app.js: f.w = the opening's half width)
+SETS.lid = (x, X, Y, d, t, w = 30) => { x.beginPath(); x.ellipse(X, Y, w + 4, Math.max(7, w * .2), 0, Math.PI, 0); x.fill(); rr(x, X - 7, Y - Math.max(7, w * .2) - 9, X + 7, Y - Math.max(7, w * .2) + 1); };
+// how tall each set piece stands, for going into it (app.js "into ... set")
+const SETTOP = {cap:12, thimble:34, eggshell:22, spoon:14, teabag:34, shaker:74, cup:42, sponge:10, blanket:14, tent:46, box:16, shell:17, mitt:22, jar:66, crate:40, drop:18, packet:18, coaster:4, puddle:0, trap:4};
+function setPiece(x, f, t){ const d = SETS[f.piece]; if (d) d(x, f.x, f.y, f.dir || 1, t, f.w); }
 
 // A sponsor's parachute: canopy, lines, crate. f.y = bottom of the crate.
 function chute(x, f){
@@ -449,7 +465,8 @@ function view(id){
       g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(1, "rgba(255,255,255,0)"); sx.fillStyle = g; sx.fillRect(cx - 190, z.y - 250, 380, 380); }
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, sw, sh);
     fx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
-    for (const f of figs) { const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); }
+    for (const f of figs) { const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; if (f.clipY != null) { fx.save(); fx.beginPath(); fx.rect(-1e4, -1e4, 2e4, f.clipY + 1e4); fx.clip(); }   // sinking into something: only what's above its rim shows
+      (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); if (f.clipY != null) fx.restore(); }
     ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw);
     return {v, at:(wx, wy) => ({c:area.c + (wx - v.x0) / v.vw * area.w, r:area.r + (wy - v.y0) / v.vh * area.h})};
   }
@@ -524,5 +541,5 @@ function ascii(g, area, d, fd, sw){
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
-  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, GEAR, ACC, SETS, POSES:Object.keys(POSE)}};
+  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, GEAR, ACC, SETS, SETTOP, POSES:Object.keys(POSE)}};
 })();

@@ -5,7 +5,7 @@ window.CAST = (() => {
     .map(([name, d, g]) => ({name, d, g, str:5, wit:5, luck:5}));
   const KEY = "bhg.cast.v1";
   // Accessories (drawn by scene.js ACC). Left on random, the name picks one, so the same tribute looks the same every game.
-  const ACC = ["cap", "backcap", "beanie", "buckethat", "headband", "bandana", "crown", "glasses", "shades", "headphones", "mask", "scarf", "backpack", "cape", "tie", "chain"];
+  const ACC = ["tophat", "cap", "partyhat", "propeller", "viking", "crown", "chef", "headphones", "antennae", "groucho", "mustache", "beard", "shades", "clownnose", "tie", "bowtie", "cape", "backpack", "wings", "floatie"];
   const accOf = c => { if (ACC.includes(c.acc)) return c.acc; let h = 2166136261; for (const ch of c.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);   // FNV-1a, then mixed so similar names spread out
     h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return ACC[(h >>> 0) % ACC.length]; };
   const clean = c => ({name:String(c.name || "").trim().slice(0, 14), d:Math.max(1, Math.min(99, c.d | 0 || 1)), g:c.g === "f" ? "f" : "m",

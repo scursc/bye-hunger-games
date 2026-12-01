@@ -46,11 +46,11 @@ SCENE.add("tiny", {
   w:1800, name:"KITCHEN COUNTER",
   zones:[
     {id:"cereal", name:"CEREAL BOX", x0:96, x1:290, y:334},
-    {id:"toaster", name:"TOASTER", x0:420, x1:630, y:334},
-    {id:"corn", name:"SUGAR BOWL", x0:744, x1:980, y:334},
+    {id:"toaster", name:"TOASTER", x0:420, x1:630, y:334, in:{x:490, y:166, w:38}},   // in: where something goes in (stage.js "into")
+    {id:"corn", name:"SUGAR BOWL", x0:744, x1:980, y:334, in:{x:862, y:202, w:116}},
     {id:"sponge", name:"SPONGE", x0:1062, x1:1170, y:296},
-    {id:"mug", name:"COFFEE MUG", x0:1270, x1:1450, y:334},
-    {id:"edge", name:"COUNTER EDGE", x0:1560, x1:1690, y:334}
+    {id:"mug", name:"COFFEE MUG", x0:1270, x1:1450, y:334, in:{x:1358, y:122, w:96}},
+    {id:"edge", name:"COUNTER EDGE", x0:1560, x1:1690, y:334, in:{x:1748, y:334, off:1}}
   ],
   paint(x, L){
     const a = L.amb, W = this.w;

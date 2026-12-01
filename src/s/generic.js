@@ -25,7 +25,7 @@ bb:[
 "[A] freezes like a deer in headlights for the entire bloodbath and somehow survives it.",
 "[A] and [B] grab opposite ends of the same tarp and run in different directions.",
 "[A] trips over [B]. They both pretend it didn't happen.",
-"[A] tosses [B] a granola bar from across {corn}. Teamwork, sort of.",
+"[A] tosses [B] a granola bar from across {corn}. It's sort of teamwork.",
 "[A] and [B] hide behind the same crate and make awkward small talk.",
 "[A], [B], and [C] all grab the same sleeping bag and agree to take turns.",
 "[A] yells 'everybody calm down!' at [B] and [C]. Nobody calms down.",
@@ -50,7 +50,7 @@ any:[
 "[A] suddenly remembers [A:he] has an exam on Monday.",
 "[A] sees [B] in the distance and pretends not to.",
 "[A] gives a motivational speech to [B] and [C]. Nobody is motivated.",
-"[A] counts [A:his] remaining snacks. Three crackers.",
+"[A] counts [A:his] remaining snacks. It's three crackers.",
 "[A] and [B] play rock-paper-scissors to decide who scouts ahead. [A] loses best of seven.",
 "[A] narrates [A:his] own survival like a nature documentary.",
 "[A] calls [A:his] roommate to say [A:he] won't be back tonight. The roommate is thrilled.",
@@ -60,7 +60,7 @@ any:[
 "[A] and [B] argue about who's most likely to win. They both pick themselves.",
 "[A] gets a sponsor gift from [A:his] mom: a sweater and a note that says 'wear this.'",
 "[A] tries to remember if [A:he] turned off the space heater back in [A:his] dorm.",
-"[A] and [B] find out they have the same 8 AM. Bonding occurs.",
+"[A] and [B] find out they have the same 8 AM and bond over how early it is.",
 "[A] pretends to be on an important phone call to avoid [B].",
 "[A] writes a strongly worded email to the Gamemakers. No response.",
 "[A] and [B] split up to cover more ground and immediately regret it.",
@@ -106,7 +106,7 @@ any:[
 "[A], [B], [C], and [D] try to agree on a plan and settle for agreeing to stop talking.",
 "[A] wins a staring contest against [B]. [B] blinks at the worst possible time.|B<A",
 "[A] offers [B] a granola bar as a distraction. The granola bar was real, though.|B<A",
-"[A] and [B] team up on [C], then high-five about it. A little much.|C<AB",
+"[A] and [B] team up on [C], then high-five about it, which is a little much.|C<AB",
 "[A] shoots [B] with a bow [A:he] found an hour ago. Beginner's luck.|B<A",
 "[A] pushes [B] into a ditch and doesn't even look back.|B<A",
 "[A] takes out [B] while [C] films the whole thing.|B<A",
@@ -151,14 +151,14 @@ night:[
 bond:{
 pal:{
 bb:[
-"[A] and [B] grab opposite ends of the same backpack and agree to share it. Alliance formed.",
+"[A] and [B] grab opposite ends of the same backpack and agree to share it, which makes them allies.",
 "[A] pulls [B] out of the stampede at {corn}. They run for it together.",
 "[A] and [B] sprint away in the same direction and decide that makes them a team.",
-"[A] tosses [B] a water bottle mid-sprint. [B] catches it. Partners now.",
+"[A] tosses [B] a water bottle mid-sprint. [B] catches it, and now they're partners.",
 "[A] and [B] dive behind the same cover and silently agree to be friends."
 ],
 start:[
-"[A] and [B] find out they hate the same professor. Instant best friends.",
+"[A] and [B] find out they hate the same professor and become best friends on the spot.",
 "[A] catches [B] mid-fall and never brings it up again. That's real friendship.",
 "[A] and [B] spend an hour ranking every dining hall. They agree on every single one.",
 "[A] lends [B] a phone charger. In this arena, that's basically a blood oath.",

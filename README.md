@@ -13,10 +13,11 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 - **Your own tributes.** Rename them, sort them into districts (teams), set he or she, and give them stats: STR wins fights, WIT dodges accidents, LUCK finds gear. Teammates rarely turn on each other.
 - **Friendships and romances** that grow over a game. Close friends and couples protect each other, grieve when one of them falls and sometimes take revenge. If the last two can't bring themselves to fight, one of them steps aside.
 - **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart). Whatever they're holding shows up in red, the one colour that isn't amber, and every weapon has its own look and its own move: knives stab, swords and axes slash, spears thrust, bows shoot, and bats, pans, trays, oars and bags swing.
-- **Lines play out for real in Two Inches Tall.** Every line that arena can show is staged by hand: a bottle cap held up as a shield, two people tugging on a grain of rice until one lifts it overhead, someone soaking in a bottle-cap hot tub. The other arenas still use the general rules for now.
+- **Lines play out for real in Two Inches Tall.** Every line that arena can show is staged by hand: a bottle cap held up as a shield, two people tugging on a grain of rice until one lifts it overhead, someone soaking in a bottle-cap hot tub, a tribute knocked into the sugar bowl before the lid goes on. The other arenas still use the general rules for now.
 - **Loot and drops.** Supplies lie around the Cornucopia at the start and get picked up by whoever finds them. A fallen tribute drops what they were holding: the killer takes it, or someone nearby walks over for it.
 - **Scenes wrap up.** When the story moves on, the people in the last scene keep going while the camera leaves, then finish with a cheer, a wave or a walk away.
-- **A look for everyone.** Each tribute wears an accessory (a cap, glasses, headphones, a cape and more). It's picked from the name, so the same tribute always looks the same; choose one yourself on the Advanced screen.
+- **A look for everyone.** Each tribute wears an accessory: a top hat, viking horns, nose glasses, a beard, a bow tie, wings, a pool floatie and more. It's picked from the name, so the same tribute always looks the same; choose one yourself on the Advanced screen.
+- **Instant replay.** Press ← to watch the last thing that happened again.
 - **You watch it happen.** Nobody gets marched to the middle of the screen: the camera pans across the arena to wherever the next thing is already going on. When that can't work (someone in it is on screen and the rest are far away), the feed cuts to another camera through a burst of static.
 - **The arena is alive.** Everyone else gets on with their day: they wander about, pair up with friends to chat, joke, dance, play catch, share a snack or start an argument, and at night most of them fall asleep. They step aside to keep the middle of the shot clear.
 - **A slow start.** The Bloodbath is a scramble for supplies before it's a fight, and Day 1 is for settling in. The arena gets meaner from Day 3.
@@ -53,6 +54,7 @@ The bottom row holds the sponsor, mode, speed and auto settings: click one to ch
 | Key | What it does |
 |---|---|
 | Enter or → | Finish the line being typed, then go to the next one. With auto off, this is how the story moves |
+| ← | Replay the last thing that happened (← again stops it) |
 | A | Auto on or off |
 | Space | Pause |
 | 1, 2, 4 | Speed |
@@ -113,6 +115,7 @@ A line can also be directed by hand in `src/d/`, keyed by the exact template tex
 
 - `A,B pose [thing|-] [~popup]`: a pose from `POSE` and a held thing from `GEAR` (both in `scene.js`); `-` empties the hands, and leaving the thing out keeps the last one
 - `set piece@A[+20] [back]`: puts a set piece from `SETS` in `scene.js` (a bottle cap, a thimble, a tent) on the ground beside someone, behind them with `back`
+- `into B corn lid`: B goes into something and out of sight: a zone's opening (`in` on the zone in `arenas.js`, like the sugar bowl or the mug), `set` (the line's set piece), `down` (a ditch), or off the counter. A victim tumbles, anyone else hops in; `lid` puts a lid on after
 - `at zone` stands them at one of the arena's places, `face l|r` turns them all one way, `close` packs them together, `fall kind` picks how someone goes down
 
 A line with a direction ignores `RULES`.

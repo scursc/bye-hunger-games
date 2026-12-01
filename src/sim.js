@@ -20,7 +20,7 @@ const STAT = [
     "[A] pulls a machete out of a bush. The bush had it coming."], need:"A", give:["A","weapon"]},
   {t:["[A] digs a first-aid kit out of a bag nobody claimed.", "[A] finds a first-aid kit with exactly three band-aids left in it.", "[A] finds a medkit taped under a bench like a spy movie.",
     "[A] finds a first-aid kit and reads the whole manual like it's a novel.", "[A] trades a granola bar for a first-aid kit. Steal of the century.", "[A] grabs a first-aid kit from a crate marked DO NOT TAKE."], need:"A", give:["A","kit"]},
-  {t:["[A] finds a stash of snacks and hides it in [A:his] hoodie.", "[A] finds a vending machine that still works and empties it.", "[A] finds a bag of chips under a cushion. Still crunchy.",
+  {t:["[A] finds a stash of snacks and hides it in [A:his] hoodie.", "[A] finds a vending machine that still works and empties it.", "[A] finds a bag of chips under a cushion. They're still crunchy.",
     "[A] finds a whole rotisserie chicken and decides not to ask questions.", "[A] finds a forgotten lunchbox with a note inside that says 'have a great day!'", "[A] finds a box of granola bars and refuses to share the news."], need:"A", give:["A","food"]},
   {t:["[A] and [B] scuffle over a water bottle. [B] limps away with it, barely.", "[A] and [B] wrestle over the last sandwich. [B] gets the sandwich and a black eye.",
     "[A] tackles [B] for a bag of pretzels. [B] keeps the pretzels, somehow.", "[A] and [B] scuffle over a juice box. [B] wins, but it costs [B:him]."], need:"AB", hurt:["B",30], give:["B","food"]},
@@ -35,7 +35,7 @@ const STAT = [
   {t:["[A] rests for an hour and feels almost human again.", "[A] takes a power nap and wakes up a new person.", "[A] drinks a whole bottle of water and feels reborn.",
     "[A] does some stretches. Several things crack. Everything feels better.", "[A] sits in the shade and lets [A:his] heart rate come back down.", "[A] finds a quiet corner and does nothing for an hour. Best hour of the Games."], need:"A", heal:["A",15]}
 ];
-const KITUSE = ["[A] uses [A:his] first-aid kit. Back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
+const KITUSE = ["[A] uses [A:his] first-aid kit and gets back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
   "[A] uses [A:his] first-aid kit and puts a cartoon band-aid on the worst of it.", "[A] disinfects every scrape and narrates the whole thing like a medical drama.", "[A] patches [A:himself] up, then rewards [A:himself] with a lollipop from the kit."];
 const HUNGER = ["[A] collapses from hunger and exhaustion.", "[A] hasn't eaten in days. [A:He] lies down and doesn't get up.", "[A] runs out of everything at once.",
   "[A] has been running on vibes for three days. The vibes run out.", "[A] sits down to rest, too hungry to get back up.", "[A] eats the last crumb in [A:his] pocket. It isn't enough."];
