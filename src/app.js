@@ -338,7 +338,8 @@ function transcript(g, c, r, w, h, t){
     else if (R.k === "ev") {
       const col = R.cur ? "f5" : R.age < 3 ? "f4" : R.age < 7 ? "f3" : "f2", hi = R.cur || R.age < 3 ? "f6" : R.age < 7 ? "f5" : "f3";
       if (R.j === 0) { g.txt(c + 2, y, R.L.clock.slice(3), R.cur ? "f4" : "f2");
-        if (R.L.applied && R.L.e.vict.length) g.icon(c, y, "skull", R.cur ? "f5" : col); else if (R.L.e.gift) g.icon(c, y, "chute", "f4"); else if (R.cur) g.icon(c, y, "right", "f5"); }
+        if (R.L.applied && R.L.e.vict.length) g.icon(c, y, "skull", R.cur ? "f5" : col); else if (R.L.e.gift) g.icon(c, y, "chute", "f4");
+        else if (R.L.applied && R.L.e.bond) g.icon(c, y, R.L.e.bond === "grief" ? "hollow" : "heart", R.cur ? "f5" : col); else if (R.cur) g.icon(c, y, "right", "f5"); }
       const end = richLine(g, c + 8, y, R.text, col, hi, R.cur && R.L.applied ? new Set(R.L.e.vict) : null);
       if (R.tail && !R.L.applied) cursor(g, end, y, t);
     }

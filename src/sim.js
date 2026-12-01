@@ -44,7 +44,7 @@ function compile(s){
 }
 
 function create(S, cast, opt = {}){
-  const GEN = window.GENERIC || {bb:[], any:[], night:[]};
+  const GEN = window.GENERIC || {bb:[], any:[], night:[]}, BD = GEN.bond;
   const R = rng(opt.seed || (opt.story ? 7 : 1 + Math.floor(Math.random() * 2147483646)));
   const ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pk = a => a[Math.floor(R() * a.length)];
   const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -53,10 +53,19 @@ function create(S, cast, opt = {}){
   for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, weapon:0, kit:0, food:0, kills:0, alive:true, place:0};
   const RX = new RegExp("\\b(" + NAMES.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")\\b", "g");
   const fill = (t, map) => smart(recount(t.replace(/\[([A-D])(?::(\w+))?\]/g, (m, k, f) => { const n = map[k]; return f ? (PR[T[n].g][f] || m) : n; }).replace(/\{corn\}/g, S.corn || "the Cornucopia"), N));
-  const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[],
+  const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[], bond:{}, mourn:[], grudge:[],
     pendingPower:null, powersUsed:new Set(), feastDone:false, nextArena:ri(2,3), story: opt.story && S.story ? S.story.slice() : null, storyIdx:0, place:N, since:[], winner:null, over:false};
   G.credits = G.sponsor ? 3 : 0;
   const alive = () => NAMES.filter(n => T[n].alive);
+
+  /* ---- friendships and romances: G.bond[key] = {a, b, kind:"pal"|"love", lv} ---- */
+  const key = (a, b) => a < b ? a + "\n" + b : b + "\n" + a, bondOf = (a, b) => G.bond[key(a, b)];
+  const ties = n => Object.values(G.bond).filter(x => (x.a === n || x.b === n) && T[x.a].alive && T[x.b].alive).length;
+  const close = x => !!x && (x.kind === "love" || x.lv >= 2);   // close enough to grieve, avenge, or refuse to fight
+  // one romance per tribute, and only a couple or two per game
+  const canLove = (a, b) => { const ls = Object.values(G.bond).filter(x => x.kind === "love"); return ls.length < Math.max(1, Math.round(N / 12)) && !ls.some(x => [a, b].includes(x.a) || [a, b].includes(x.b)); };
+  // a line nobody has heard yet if possible; lines that say "bro" only go to two guys
+  const line = (arr, ns) => { const ok = arr.filter(s => !/\bbro/i.test(s) || ns.every(n => T[n].g === "m")), fresh = ok.filter(s => !G.used.has(s)), s = pk(fresh.length ? fresh : ok); G.used.add(s); return s; };
 
   /* ---- how stats tip the odds (5 is neutral) ---- */
   const lim = x => Math.max(.25, x);
@@ -66,12 +75,12 @@ function create(S, cast, opt = {}){
   const findW = n => (T[n].wit + T[n].luck) / 10;
   const hurtW = n => lim(1.6 - .12 * T[n].luck);
 
-  function makePhase(o){ const free = new Set(alive()); return Object.assign({kind:"events", free, startFree:free.size, forced:[], deaths:0, killRate:.6, reuse:false}, o); }
+  function makePhase(o){ const free = new Set(alive()); return Object.assign({kind:"events", free, startFree:free.size, forced:[], deaths:0, killRate:.6, reuse:false, bond:0, calm:0}, o); }
   function nextPhase(){
     const p = G.ph, n = alive().length;
     if (G.story) return nextStoryPhase();
     if (n <= 1) return {kind:"winner", label:"Victor", sky:"dawn", clock:[1860,1860]};
-    if (!p) return makePhase({id:"bloodbath", label:"The Bloodbath", card:"Bloodbath", sky:"day", intro:S.open, lists:[[S.bb,3],[GEN.bb,1.2]], deaths:Math.min(n - 1, ri(Math.round(n * .2), Math.round(n * .33))), killRate:.8, clock:[480,570], zone:"corn"});
+    if (!p) return makePhase({id:"bloodbath", label:"The Bloodbath", card:"Bloodbath", sky:"day", intro:S.open, lists:[[S.bb,3],[GEN.bb,1.2]], deaths:Math.min(n - 1, ri(Math.round(n * .08), Math.round(n * .16))), killRate:.8, calm:.3, bond:.15, clock:[480,570], zone:"corn"});
     if (p.kind === "events" && p.dayType) return {kind:"fallen", label:"The Fallen", sky:"dusk", list:G.since.splice(0), clock:[1170,1170]};
     if (p.kind === "fallen") return nightPhase();
     return dayPhase();
@@ -79,26 +88,28 @@ function create(S, cast, opt = {}){
   function powerPhase(base){
     const P = G.pendingPower, n = alive().length; G.pendingPower = null;
     const night = base.sky === "night";
-    if (P.kind === "feast") { G.feastDone = true; return Object.assign(base, {tag:"The Feast", card:"The Feast", intro:S.feast.intro, sky:night ? "night" : "feast", lists:[[S.feast.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.6, alert:false, zone:"corn"}); }
+    if (P.kind === "feast") { G.feastDone = true; return Object.assign(base, {tag:"The Feast", card:"The Feast", intro:S.feast.intro, sky:night ? "night" : "feast", lists:[[S.feast.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.6, alert:false, zone:"corn", bond:.12, calm:0}); }
     const a = S.arenas[P.i];
-    return Object.assign(base, {tag:"Gamemaker override", card:POWER[S.id][P.i], intro:a.intro, sky:night ? "night" : "event", lists:[[a.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.35, alert:true});
+    return Object.assign(base, {tag:"Gamemaker override", card:POWER[S.id][P.i], intro:a.intro, sky:night ? "night" : "event", lists:[[a.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.35, alert:true, bond:.12, calm:0});
   }
   function dayPhase(){
     G.day++; const n = alive().length, day = G.day;
-    const o = {id:"day-" + day, label:"Day " + day, card:"Day " + day, sky:"day", lists:[[S.day,1],[S.any,3],[GEN.any,1.3]], killRate:.6, clock:[540,1080], dayType:true};
-    if (n <= 3) return makePhase(Object.assign(o, {tag:"The Finale", card:"The Finale", intro:S.finale, sky:"finale", deaths:n - 1, killRate:.9, reuse:true, alert:true}));
+    const o = {id:"day-" + day, label:"Day " + day, card:"Day " + day, sky:"day", lists:[[S.day,1],[S.any,3],[GEN.any,1.3]], killRate:.6, clock:[540,1080], dayType:true, bond:day === 1 ? .4 : .3, calm:day === 1 ? .3 : 0};
+    if (n <= 3) return makePhase(Object.assign(o, {tag:"The Finale", card:"The Finale", intro:S.finale, sky:"finale", deaths:n - 1, killRate:.9, reuse:true, alert:true, bond:.25, calm:0}));
     if (G.pendingPower) return makePhase(powerPhase(o));
-    if (!G.feastDone && S.feast && day >= 3 && (n <= N * .46 || day >= 5)) { G.feastDone = true; return makePhase(Object.assign(o, {tag:"The Feast", card:"The Feast", intro:S.feast.intro, sky:"feast", lists:[[S.feast.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.6, zone:"corn"})); }
+    if (!G.feastDone && S.feast && day >= 3 && (n <= N * .46 || day >= 5)) { G.feastDone = true; return makePhase(Object.assign(o, {tag:"The Feast", card:"The Feast", intro:S.feast.intro, sky:"feast", lists:[[S.feast.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.6, zone:"corn", bond:.12, calm:0})); }
     const free = [0, 1].filter(i => !G.powersUsed.has(i));
     if (free.length && day >= G.nextArena) { const i = free[0]; G.powersUsed.add(i); G.nextArena = day + ri(2,3); const a = S.arenas[i];
-      return makePhase(Object.assign(o, {tag:"Arena event", card:POWER[S.id][i], intro:a.intro, sky:"event", lists:[[a.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.35, alert:true})); }
-    o.deaths = Math.max(1, Math.min(4, n - 2, Math.round(n * (.1 + R() * .13))));
+      return makePhase(Object.assign(o, {tag:"Arena event", card:POWER[S.id][i], intro:a.intro, sky:"event", lists:[[a.ev,6],[S.any,1],[GEN.any,.4]], deaths:Math.min(ri(2,4), n - 2), killRate:.35, alert:true, bond:.12, calm:0})); }
+    // a gentle start, then the arena gets meaner from Day 3
+    o.deaths = day >= 3 ? Math.max(1, Math.min(5, n - 2, Math.round(n * (.14 + R() * .14)))) : Math.max(1, Math.min(4, n - 2, Math.round(n * (.1 + R() * .13))));
+    if (day === 1) o.deaths = Math.min(o.deaths, 2);   // Day 1 is for settling in
     if (day >= 12) o.deaths = Math.max(1, n - 2);
     return makePhase(o);
   }
   function nightPhase(){
     const m = alive().length, day = G.day || 1;
-    const o = {id:"night-" + day, label:"Night " + day, card:"Night " + day, sky:"night", lists:[[S.night,2],[S.any,1.5],[GEN.night,1],[GEN.any,.6]], killRate:.55, deaths:m <= 3 ? 0 : Math.min(m - 2, 3, Math.round(m * R() * .15)), clock:[1200,1740]};
+    const o = {id:"night-" + day, label:"Night " + day, card:"Night " + day, sky:"night", lists:[[S.night,2],[S.any,1.5],[GEN.night,1],[GEN.any,.6]], killRate:.55, bond:.35, deaths:m <= 3 ? 0 : Math.min(m - 2, 3, Math.round(m * R() * (day >= 2 ? .2 : .15))), clock:[1200,1740]};
     const ph = G.pendingPower ? makePhase(powerPhase(o)) : makePhase(o);
     // hunger: food keeps you going, otherwise you wear down (wits soften it)
     const starving = [];
@@ -129,14 +140,57 @@ function create(S, cast, opt = {}){
     }
     return null;
   }
+  const out = (ph, e) => { e.who.forEach(n => ph.free.delete(n)); return e; };
+  // grief: someone close to this tribute just died
+  function mourn(ph){
+    G.mourn = G.mourn.filter(m => T[m.a].alive);
+    const m = G.mourn.find(m => ph.free.has(m.a)); if (!m) return null;
+    G.mourn.splice(G.mourn.indexOf(m), 1);
+    return out(ph, {text:fill(line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
+  }
+  // revenge: a tribute catches up with whoever killed their friend
+  function revenge(ph, free){
+    G.grudge = G.grudge.filter(g => T[g.a].alive && T[g.b].alive);
+    const g = G.grudge.find(g => free.includes(g.b) && (ph.reuse || free.includes(g.a)) && !bondOf(g.a, g.b));
+    if (!g || R() < .4) return null;
+    G.grudge.splice(G.grudge.indexOf(g), 1); ph.deaths--;
+    return out(ph, {text:fill(line(BD.revenge, [g.a, g.b, g.c]), {A:g.a, B:g.b, C:g.c}), who:[g.a, g.b], vict:[g.b], by:[g.a], cause:null, bond:"revenge"});
+  }
+  // the last two are close: neither will do it, so one steps aside
+  function lastTwo(ph, all){
+    const x = all.length === 2 && bondOf(all[0], all[1]); if (!close(x)) return null;
+    const go = wpick(all, vW), stay = all.find(n => n !== go), t = compile(line(BD.last[x.kind], all));
+    ph.deaths--;
+    return out(ph, {text:fill(t.text, {A:stay, B:go}), who:[stay, go], vict:[go], by:[], cause:t.cause, bond:"last"});
+  }
+  // a pair gets closer (friends can become more), or a new friendship or crush starts
+  function bondEvent(ph, free){
+    const bb = ph.id === "bloodbath";
+    const ready = bb ? [] : Object.values(G.bond).filter(x => ph.free.has(x.a) && ph.free.has(x.b) && T[x.a].alive && T[x.b].alive);
+    if (ready.length && R() < .75) {
+      const x = wpick(ready, x => x.kind === "love" ? 2 : 1), [A, B] = shuf([x.a, x.b]), turn = x.kind === "pal" && x.lv >= 2 && R() < .3 && canLove(A, B), kind = turn ? "love" : x.kind;
+      return out(ph, {text:fill(line(turn ? BD.love.fromPal : BD[kind].up, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, kind]}, bond:turn ? "turn" : "up"});
+    }
+    // only a handful of friendships at a time, so the ones that exist get to grow
+    if (Object.values(G.bond).filter(x => T[x.a].alive && T[x.b].alive).length >= Math.max(2, Math.round(alive().length / 4))) return null;
+    const roomy = free.filter(n => ties(n) < 2), A = pk(roomy), Bs = roomy.filter(n => n !== A && !bondOf(A, n));
+    if (!Bs.length) return null;
+    const B = pk(Bs), love = !bb && R() < .3 && canLove(A, B);
+    return out(ph, {text:fill(line(bb ? BD.pal.bb : love ? BD.love.start : BD.pal.start, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, love ? "love" : "pal"]}, bond:"start"});
+  }
   function genEvent(ph){
     if (G.story) { if (!ph.forced.length) return null; ph.free.delete(ph.free.values().next().value); return ph.forced.shift(); }
     if (ph.forced.length) { const e = ph.forced.shift(); e.who.forEach(n => ph.free.delete(n)); return e; }
     const all = alive(), free = [...ph.free].filter(n => T[n].alive);
     if (!free.length || all.length <= 1) return null;
-    let lethal = ph.deaths > 0 && (free.length <= ph.deaths || R() < Math.min(1, ph.deaths / Math.max(1, free.length * .45)));
+    const rush = ph.deaths > 0 && free.length <= ph.deaths;   // as many deaths left as tributes still to act: spend them now
+    const m = BD && !rush && mourn(ph); if (m) return m;
+    // the opening stretch of a calm phase has no deaths: the story starts before the killing does
+    const calm = ph.startFree - free.length < ph.calm * ph.startFree;
+    let lethal = ph.deaths > 0 && (rush || (!calm && R() < Math.min(1, ph.deaths / Math.max(1, free.length * .45))));
     if (lethal) {
       const wantKill = R() < ph.killRate;
+      const s = BD && (lastTwo(ph, all) || (wantKill && revenge(ph, free))); if (s) return s;
       const fits = t => { const vc = t.vict.length, kc = t.kill.length, bc = t.other.length; if (!vc || vc > Math.min(free.length, all.length - 1, ph.deaths)) return false;
         return (ph.reuse ? all.length : free.length) >= vc + kc + bc && free.length >= vc + (ph.reuse ? 0 : kc + bc); };
       const t = choose(ph.lists, t => fits(t) && (wantKill ? t.kill.length > 0 : t.kill.length === 0)) || choose(ph.lists, fits) || choose([[GEN.any,1],[GEN.night,1]], fits);
@@ -145,14 +199,18 @@ function create(S, cast, opt = {}){
         for (const k of t.vict) { const v = wpick(free.filter(n => !taken.has(n)), killers ? vW : envW); map[k] = v; taken.add(v); }
         const victs = t.vict.map(k => map[k]);
         const pool = () => { const f = free.filter(n => !taken.has(n)); return f.length ? f : all.filter(n => !taken.has(n)); };
-        // same-district tributes are loyal: they rarely end up killing each other
-        for (const k of t.kill) { const v = wpick(pool(), n => kW(n) * (victs.some(x => T[x].d === T[n].d) ? .25 : 1)); map[k] = v; taken.add(v); }
+        // same-district tributes are loyal, and friends and couples almost never turn on each other
+        for (const k of t.kill) { const v = wpick(pool(), n => kW(n) * (victs.some(x => T[x].d === T[n].d) ? .25 : 1) * (victs.some(x => bondOf(x, n)) ? .08 : 1)); map[k] = v; taken.add(v); }
         for (const k of t.other) { const v = pk(pool()); map[k] = v; taken.add(v); }
+        // a friend of the victim steps in, if they're around
+        const k0 = map[t.kill[0]], sv = BD && !rush && k0 && victs.length === 1 && R() < .45 && free.find(n => !taken.has(n) && bondOf(n, victs[0]));
+        if (sv) return out(ph, {text:fill(line(BD.save, [sv, victs[0], k0]), {A:sv, B:victs[0], C:k0}), who:[sv, victs[0], k0], vict:[], by:[], fx:{bond:[sv, victs[0], bondOf(sv, victs[0]).kind], hurt:[sv, 12]}, bond:"save"});
         const who = t.slots.map(k => map[k]); who.forEach(n => ph.free.delete(n));
         ph.deaths -= t.vict.length; G.used.add(t.s);
         return {text:fill(t.text, map), who, vict:victs, by:t.kill.map(k => map[k]), cause:killers ? null : (t.cause || "Eliminated")};
       }
     }
+    const b = BD && free.length > ph.deaths + 1 && R() < ph.bond && bondEvent(ph, free); if (b) return b;
     if (R() < .24) {
       const hurt = free.find(n => T[n].hp < 45 && T[n].kit);
       if (hurt && R() < .6) { ph.free.delete(hurt); return {text:fill(pk(["[A] uses [A:his] first-aid kit. Back on [A:his] feet.","[A] patches [A:himself] up with a medkit and some optimism."]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
@@ -199,6 +257,7 @@ function create(S, cast, opt = {}){
     if (fx.heal) { const [n, d] = fx.heal; T[n].hp = Math.min(100, T[n].hp + d); }
     if (fx.use) { const [n, it] = fx.use; T[n][it] = Math.max(0, T[n][it] - 1); }
     if (fx.steal) { const [a, b, it] = fx.steal; if (T[b][it]) { T[b][it]--; T[a][it]++; } }
+    if (fx.bond) { const [a, b, kind] = fx.bond, x = bondOf(a, b); if (x) { x.lv++; x.kind = kind; } else G.bond[key(a, b)] = {a, b, kind, lv:1}; }
     if (fx.gift) { const [n, it] = fx.gift; if (it === "kit") T[n].hp = Math.min(100, T[n].hp + 50); else if (it === "food") { T[n].food += 2; T[n].hp = Math.min(100, T[n].hp + 10); } else T[n].weapon++; }
     for (const v of e.vict) {
       const t = T[v]; if (!t || !t.alive) continue;
@@ -207,6 +266,9 @@ function create(S, cast, opt = {}){
       const killers = G.story ? (T[sv] ? [sv] : []) : e.by;
       G.fate[v] = {by:killers, cause:killers.length ? null : (G.story ? sv : e.cause), when:G.ph ? G.ph.label : ""};
       G.since.push(v);
+      // a close friend or partner grieves, and remembers who did it
+      for (const x of Object.values(G.bond)) { const p = x.a === v ? x.b : x.b === v ? x.a : null;
+        if (p && T[p].alive && !killers.includes(p) && close(x)) { G.mourn.push({a:p, b:v, kind:x.kind}); for (const k of killers) G.grudge.push({a:p, b:k, c:v}); } }
       for (const k of killers) { const kt = T[k]; kt.kills++; if (!G.story) { kt.hp = Math.max(5, kt.hp - ri(4,18)); if (t.weapon && !kt.weapon) { kt.weapon = 1; t.weapon = 0; } kt.food += t.food; t.food = 0; } }
     }
     if (!G.story && alive().length <= 1 && G.ph && G.ph.free) G.ph.free.clear();
