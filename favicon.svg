@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- A 16x16 pixel skull in amber phosphor (TTY.C f5, glow f4) on the terminal's warm black. -->
+  <defs>
+    <path id="s" d="M5 3h6v1H5zM3 4h10v1H3zM2 5h12v2H2zM2 7h2v2H2zM7 7h2v2H7zM12 7h2v2h-2zM2 9h5v1H2zM9 9h5v1H9zM3 10h10v1H3zM4 11h8v1H4zM4 12h2v1H4zM7 12h2v1H7zM10 12h2v1h-2zM4 13h8v1H4z"/>
+    <clipPath id="c"><rect width="16" height="16" rx="3.5"/></clipPath>
+    <filter id="g" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur stdDeviation=".7"/></filter>
+  </defs>
+  <g clip-path="url(#c)">
+    <rect width="16" height="16" fill="#0c0a07"/>
+    <use href="#s" fill="#e3a63c" opacity=".55" filter="url(#g)"/>
+    <use href="#s" fill="#ffc966" shape-rendering="crispEdges"/>
+  </g>
+</svg>
