@@ -166,11 +166,11 @@ function stepFig(P, f){
   const u = clamp((P.t - m.t0) / m.dur, 0, 1), e = ease(u);
   f.x = lerp(m.x0, m.x1, e); f.y = lerp(m.y0, m.y1, e) - (m.hop ? Math.sin(u * Math.PI) * (24 + Math.abs(m.x1 - m.x0) * .1) : 0);
   f.ph = f.x * .09; f.pose = m.hop ? (u > .12 && u < .88 ? "jump" : "stand") : "walk";
-  if (u >= 1) { f.mv = null; f.pose = "stand"; f.y = m.y1; }
+  if (u >= 1) { f.mv = null; f.pose = f.idle || "stand"; f.y = m.y1; }
 }
 const zoneOf = (P, id) => P.V.zones.find(z => z.id === id);
 // Bring the people in an event together in one zone. Bystanders there wander off.
-function stage(P, e){
+function stage(P, e, plan){
   const G = P.G, who = e.who.filter(n => P.figs.has(n));
   let z = G.ph && G.ph.zone === "corn" ? P.Z.corn : null;
   if (!z && who.length) z = zoneOf(P, P.figs.get(who[0]).zone);
@@ -178,11 +178,13 @@ function stage(P, e){
   for (const f of P.figs.values()) if (f.zone === z.id && !f.dead && !f.gone && !who.includes(f.id) && Math.random() < .7) {
     const o = P.V.zones.filter(q => q !== z), q = o[Math.floor(Math.random() * o.length)];
     walk(P, f, q.x0 + Math.random() * (q.x1 - q.x0), q.y, q.id, false); }
-  const k = who.length, span = Math.min(z.x1 - z.x0 + 40, k * 64), cx = (z.x0 + z.x1) / 2;
+  const p0 = who.length && plan.role[who[0]] ? plan.role[who[0]].pose : "", gap = /^(hug|kiss)$/.test(p0) ? 24 : plan.close ? 40 : 64;
+  const k = who.length, span = Math.min(z.x1 - z.x0 + 40, k * gap), cx = (z.x0 + z.x1) / 2;
   who.forEach((n, i) => walk(P, P.figs.get(n), k === 1 ? cx : cx - span / 2 + (i + .5) * span / k, z.y, z.id));
   const vx = e.vict.map(n => P.figs.get(n)).filter(Boolean);
   for (const n of who) { const f = P.figs.get(n), tx = f.mv ? f.mv.x1 : f.x;
-    const aim = e.by.includes(n) && vx.length ? (vx[0].mv ? vx[0].mv.x1 : vx[0].x) : cx; if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; }
+    const kx = e.by.map(n => P.figs.get(n)).filter(Boolean).map(q => q.mv ? q.mv.x1 : q.x)[0];
+    const aim = e.by.includes(n) && vx.length ? (vx[0].mv ? vx[0].mv.x1 : vx[0].x) : e.vict.includes(n) && kx != null ? kx : cx; if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; }
   return z;
 }
 function frameOn(P, names, up = 0){
@@ -200,7 +202,8 @@ function setLight(P){
 }
 function nextBeat(P){
   const G = P.G, b = G.next();
-  for (const f of P.figs.values()) { if (!f.dead && !f.mv) f.pose = "stand"; f.faceTo = 0; }
+  P.nb = (P.nb || 0) + 1; const night = P.light.sky === "night";
+  for (const f of P.figs.values()) { f.faceTo = 0; f.emote = ""; if (f.dead) continue; f.idle = idlePose(f, P.nb, night); f.emote = f.idle === "sleep" ? "zz" : ""; if (!f.mv) f.pose = f.idle; }
   P.inv = new Set();
   if (!b) return P.beat = {type:"idle", t:0};
   if (b.type === "card") {
@@ -228,22 +231,40 @@ function nextBeat(P){
   const e = b.e, L = {k:"ev", e, clock:G.clock(), n:0, applied:false};
   P.log.push(L);
   e.who.forEach(n => P.inv.add(n));
-  P.zone = stage(P, e);
+  const plan = ACT.plan(e); P.zone = stage(P, e, plan);
   const move = Math.max(0, ...e.who.map(n => { const f = P.figs.get(n); return f && f.mv ? f.mv.dur : 0; }));
   frameOn(P, e.who);
   if (e.gift && G.sponsor) { const f = P.figs.get(G.sponsor); P.chute = {kind:"chute", x:f.mv ? f.mv.x1 + 30 : f.x + 30, y0:(f.mv ? f.mv.y1 : f.y) - 300, y1:(f.mv ? f.mv.y1 : f.y), y:-100, tone:.95, t0:P.t, dur:move + e.text.length / CPS}; }
-  return P.beat = {type:"event", t:0, L, e, move, hold:e.vict.length ? 1.8 : 1.1};
+  return P.beat = {type:"event", t:0, L, e, move, plan, hold:e.vict.length ? 1.8 : 1.4};
 }
 function applyBeat(P, b){
   const G = P.G, e = b.e, snap = Object.fromEntries(e.who.map(n => [n, {...G.T[n]}]));
   G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity;
-  for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; } }
+  const fk = b.plan ? b.plan.fall : "fall";
+  for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk}; } }
   if (e.vict.length) P.flash = .32;
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
   for (const n of e.who) { const a = snap[n], z = G.T[n]; if (!z || !z.alive) continue; const o = [];
     if (z.kills > a.kills) o.push("+1 KILL"); if (z.weapon > a.weapon) o.push("+WEAPON"); if (z.kit > a.kit) o.push("+KIT"); if (z.food > a.food) o.push("+FOOD");
     if (z.hp < a.hp) o.push(`-${a.hp - z.hp} HP`); else if (z.hp > a.hp) o.push(`+${z.hp - a.hp} HP`);
     if (o.length) P.fx.push({n, text:o.join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
+}
+// Acting out the line (fr = how much of it is typed): killers square up then strike, victims cower then flinch, everyone else does their part.
+function act(P, b, fr){
+  const e = b.e, plan = b.plan; if (!plan) return;
+  for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (!f || f.mv || f.dead || !r) continue;
+    f.emote = r.emote;
+    if (e.by.includes(n)) f.pose = fr > .45 && !b.L.applied ? plan.fight || "punch" : "guard";
+    else if (e.vict.includes(n) && e.by.length) f.pose = fr > .72 ? "flinch" : r.pose;
+    else f.pose = r.pose; }
+  if (e.gift && P.G.sponsor) { const f = P.figs.get(P.G.sponsor); if (f && !f.mv && !b.L.applied) f.pose = "wave"; }
+}
+// Off camera: most people stand about, some sit, scroll, snack or chat. At night, more of them sleep.
+const IDLE = ["look", "sit", "phone", "eat", "talk", "think", "crouch"];
+function idlePose(f, nb, night){
+  const h = hash(f.id + "|" + nb);
+  if (night && h < .45) return "sleep";
+  return h < .5 ? "stand" : IDLE[Math.floor((h - .5) * 2 * IDLE.length)];
 }
 // A finished beat moves on by itself, or (auto off) waits for ENTER.
 const endBeat = P => { if (opts.manual) P.beat.wait = true; else P.beat = null; };
@@ -266,9 +287,9 @@ function updatePlay(dt){
     const tt = b.t - b.move;
     if (tt >= 0) {
       if (!b.L.applied) { b.L.n = tt * CPS; const fr = b.L.n / b.e.text.length;
-        if (b.e.vict.length) { for (const n of b.e.by) { const f = P.figs.get(n); if (f && !f.mv && fr > .55) f.pose = "attack"; } for (const n of b.e.vict) { const f = P.figs.get(n); if (f && !f.mv && fr > .72) f.pose = "flinch"; } }
+        act(P, b, fr);
         if (b.L.n >= b.e.text.length) applyBeat(P, b); }
-      else if (b.t - b.tApply >= b.hold) endBeat(P);
+      else { act(P, b, 1); if (b.t - b.tApply >= b.hold) endBeat(P); }
     }
   }
   // bystanders shuffle about now and then
@@ -386,14 +407,15 @@ function transcript(g, c, r, w, h, t){
 function tags(g, R, area){
   const P = PLAY, items = [];
   for (const f of P.figs.values()) { if (f.gone) continue;
-    const head = R.at(f.x, f.y - (f.pose === "down" ? 22 : 92)), c = head.c / 2, r = head.r / 2;
+    const head = R.at(f.hx ?? f.x, (f.hy ?? f.y - 82) - 10), c = head.c / 2, r = head.r / 2;
     if (c < area.c + 1 || c > area.c + area.w - 2 || r < area.r + 1 || r > area.r + area.h) continue;
-    const inv = P.inv.has(f.id), label = inv ? ` ${f.id} ` : f.id;
-    items.push({f, c, r, label, inv, row:Math.max(area.r, Math.floor(r) - 1), col:Math.round(c - label.length / 2)}); }
+    const inv = P.inv.has(f.id), label = inv ? ` ${f.id} ` : f.id, em = !f.dead && !f.mv && f.emote && ACT.EMOTE[f.emote];
+    // a tag's footprint is the name plus whatever rides beside it (the skull, or the emote), so neighbours never cover it
+    items.push({f, c, r, label, inv, em, w:label.length + (f.dead ? 2 : em ? em.w + 1 : 0), row:Math.max(area.r, Math.floor(r) - 1), col:Math.round(c - label.length / 2)}); }
   items.sort((a, b) => (b.inv - a.inv) || a.col - b.col);
   const placed = [];
-  for (const it of items) { it.col = clamp(it.col, area.c, area.c + area.w - it.label.length);
-    while (placed.some(p => p.row === it.row && it.col < p.col + p.label.length + 1 && p.col < it.col + it.label.length + 1) && it.row > area.r) it.row--;
+  for (const it of items) { it.col = clamp(it.col, area.c, area.c + area.w - it.w);
+    while (placed.some(p => p.row === it.row && it.col < p.col + p.w + 1 && p.col < it.col + it.w + 1) && it.row > area.r) it.row--;
     placed.push(it); }
   for (const it of placed) {
     const x = Math.round(it.c * g.cw), y0 = (it.row + 1) * g.ch, y1 = Math.round(it.r * g.ch);
@@ -401,14 +423,18 @@ function tags(g, R, area){
     if (it.f.dead) { g.rect(it.col, it.row, it.label.length + 2, 1, "bg"); g.txt(it.col, it.row, it.label, "f3"); g.icon(it.col + it.label.length, it.row, "skull", "f4"); }
     else if (it.inv) g.txt(it.col, it.row, it.label, "bg", "f5");
     else { g.rect(it.col, it.row, it.label.length, 1, "bg"); g.txt(it.col, it.row, it.label, it.f.id === P.G.sponsor ? "f5" : "f3"); }
+    if (it.em) { const c = it.col + it.label.length + 1; g.rect(c, it.row, it.em.w, 1, "bg");
+      if (it.em.icon) g.icon(c, it.row, it.em.icon, Math.floor(P.t * 3) % 2 ? "f6" : "f4");
+      else g.txt(c, it.row, it.em.f[Math.floor(P.t * it.em.hz) % it.em.f.length], "f6", "bg"); }
   }
+  return placed;
 }
 function lock(f, R){
   const P = PLAY, b = P.beat; if (!b || (b.type !== "event" && b.type !== "winner")) return;
   const since = b.type === "event" ? b.t - b.move : b.t; if (since < 0) return;
   const fs = [...P.inv].map(n => P.figs.get(n)).filter(q => q && !q.gone); if (!fs.length) return;
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (const q of fs) { const d = q.pose === "down"; x0 = Math.min(x0, q.x - (d ? 50 : 28)); x1 = Math.max(x1, q.x + (d ? 50 : 28)); y0 = Math.min(y0, q.y - (d ? 34 : 102)); y1 = Math.max(y1, q.y + 6); }
+  for (const q of fs) { const d = q.pose === "down"; x0 = Math.min(x0, q.x - (d ? 50 : 28)); x1 = Math.max(x1, q.x + (d ? 50 : 28)); y0 = Math.min(y0, d ? q.y - 34 : (q.hy ?? q.y - 92) - 10); y1 = Math.max(y1, q.y + 6); }
   const a = R.at(x0, y0), c2 = R.at(x1, y1), pad = 40 * (1 - ease(since / .5)) + 6;
   f.brackets(a.c * f.cw - pad, a.r * f.ch - pad, (c2.c - a.c) * f.cw + pad * 2, (c2.r - a.r) * f.ch + pad * 2, "f5", 18);
 }
@@ -463,9 +489,12 @@ function drawPlay(g, f, t){
   const cx = g.ctx; cx.save(); cx.beginPath(); cx.rect(area.c * g.cw, area.r * g.ch, area.w * g.cw, area.h * g.ch); cx.clip();
   lock(f, R);
   cx.restore();
-  tags(g, R, area);
-  for (const q of P.fx) { const fg = P.figs.get(q.n); if (!fg || fg.gone) continue; const hd = R.at(fg.x, fg.y - 92), rr = hd.r / 2 - 2 - (P.t - q.t0) * .7;
-    if (rr < area.r || rr > area.r + area.h - 1) continue; g.txt(Math.round(clamp(hd.c / 2 - q.text.length / 2, area.c, area.c + area.w - q.text.length)), Math.floor(rr), q.text, q.bad ? "f5" : "f6", "bg"); }
+  // stat pop-ups (+1 KILL, -6 HP) rise from the head; one that would land on a name tag or another pop-up moves up a row
+  const taken = tags(g, R, area).map(p => ({row:p.row, col:p.col, w:p.w}));
+  for (const q of P.fx) { const fg = P.figs.get(q.n); if (!fg || fg.gone) continue; const hd = R.at(fg.hx ?? fg.x, (fg.hy ?? fg.y - 82) - 10), rr = hd.r / 2 - 2 - (P.t - q.t0) * .7;
+    const w = q.text.length, col = Math.round(clamp(hd.c / 2 - w / 2, area.c, area.c + area.w - w)); let row = Math.floor(rr);
+    while (row >= area.r && taken.some(p => p.row === row && col < p.col + p.w + 1 && p.col < col + w + 1)) row--;
+    if (row < area.r || row > area.r + area.h - 1) continue; taken.push({row, col, w}); g.txt(col, row, q.text, q.bad ? "f5" : "f6", "bg"); }
   if (b.type === "fallen" && b.L.list.length) { const n = b.L.list[clamp(b.k, 0, b.L.list.length - 1)], w2 = g.bannerW(n, .5), x = Math.round(area.c + (area.w - w2) / 2);
     g.banner(x, 4, n, "f6", "f1", .5); const s = `DISTRICT ${G.T[n].d}  ·  CANNON ${clamp(b.k, 0, 99) + 1} OF ${b.L.list.length}`; g.txt(Math.round(area.c + (area.w - s.length) / 2), 7, s, "f5", "bg"); }
   if (b.type === "winner" && b.L.name) { const w2 = g.bannerW(b.L.name, .5); g.banner(Math.round(area.c + (area.w - w2) / 2), 3, b.L.name, "f6", "f1", .5); }

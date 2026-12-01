@@ -12,46 +12,94 @@ const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.
 const wave = (x, t) => Math.sin(x * .031 + t * .9) * .5 + Math.sin(x * .077 - t * 1.3 + 1.7) * .3 + Math.sin(x * .013 + t * .4) * .2;
 
 /* ---------- people: proportioned silhouettes, not stick figures ---------- */
+// A pose is a function of time: {lean, hipY, rise, rot, slide, shake, br, head:[dx,dy], legs:[[a,k],[a,k]], arms:[[a,k,len],[a,k,len]]}.
+// Angles: 0 hangs straight down, + swings the way they face, PI points up. k bends the knee or elbow. Arm 2 is the front hand.
+const S = Math.sin, AB = v => Math.abs(S(v)), cl01 = v => Math.max(0, Math.min(1, v)), fr = v => v - Math.floor(v);
+const lerp1 = (a, b, u) => a + (b - a) * u, STANCE = [[.45, .15], [-.35, 0]];
+const POSE = {
+  stand:   (t, p) => ({br:S(t * 2 + p) * .7}),
+  walk:    (t, p) => { const a = S(p) * .5; return {lean:.06, legs:[[a, Math.max(0, a) * .6], [-a, Math.max(0, -a) * .6]], arms:[[-a, -.3], [a, -.3]]}; },
+  jump:    () => ({hipY:-30, legs:[[.9, 1.9], [.5, 1.6]], arms:[[-2.2, .4], [2.0, -.4]]}),
+  // looks around, now and then a hand over the eyes
+  look:    (t, p) => { const w = S(t * .8 + p); return {br:S(t * 2 + p) * .7, lean:w * .04, head:[w * 1.6, 0], arms:[[-.4, .3], w > .35 ? [2.4, 1.4] : [.5, -.25]]}; },
+  talk:    (t, p) => ({lean:.04, head:[0, S(t * 7 + p) * .7], arms:[[-.4, .2], [.95 + .45 * S(t * 5 + p), 1.0 + .45 * S(t * 3.3 + p)]]}),
+  yell:    (t, p) => { const g = AB(t * 9 + p); return {lean:.14 + .07 * g, shake:.3, head:[1.6, -.5], legs:[[.38, .05], [-.32, 0]], arms:[[1.25 + .25 * g, .5], [1.6 + .35 * g, .15]]}; },
+  laugh:   (t, p) => { const g = AB(t * 11 + p); return {lean:-.16, rise:g * 1.4, head:[-1.6, -1 - g], arms:[[.8, 1.9], [.6, 2.1]]}; },
+  cry:     (t, p) => ({hipY:-26, lean:.42, shake:S(t * 3 + p) > 0 ? .3 : .1, head:[1, 3], legs:[[1.45, 1.45], [0, 1.5]], arms:[[2.3, 2.2], [2.0, 2.4]]}),
+  sleep:   (t, p) => ({rot:-Math.PI / 2, slide:4, br:S(t * 1.6 + p) * 1.3, legs:[[.35, .7], [.15, .4]], arms:[[-.3, .4], [.25, .5]]}),
+  sit:     (t, p) => ({hipY:-9, lean:-.05, br:S(t * 2 + p) * .6, head:[S(t * .7 + p) * 1.3, 0], legs:[[1.5, .1], [2.0, 1.45]], arms:[[-.5, 0], [1.0, .3]]}),
+  think:   (t, p) => ({lean:S(t * .9 + p) * .04, head:[0, .6], arms:[[.9, 1.5], [.5, 2.9 + S(t * 4 + p) * .1]]}),
+  eat:     (t, p) => { const g = (S(t * 3.5 + p) + 1) / 2; return {prop:"food", br:S(t * 2 + p) * .5, head:[0, .6 * g], arms:[[-.3, .3], [.5, 1.4 + 1.4 * g]]}; },
+  phone:   (t, p) => { const j = S(t * 13 + p) * .08; return {prop:"phone", lean:.05, head:[1, 2.2], arms:[[.6, 2.0 + j], [.7, 1.9 - j]]}; },
+  crouch:  (t, p) => ({hipY:-22, lean:.55 + S(t * 1.3 + p) * .09, head:[1, 0], legs:[[1.1, 2.0], [.7, 1.9]], arms:[[1.2, 1.0], [.9, 1.3]]}),
+  climb:   (t, p) => { const s = S(t * 4 + p); return {rise:9 + s * 5, lean:.05, legs:[[.7 + .5 * s, 1.5 + .4 * s], [.7 - .5 * s, 1.5 - .4 * s]], arms:[[2.9 + .25 * s, -.2], [2.9 - .25 * s, -.2]]}; },
+  scared:  () => ({hipY:-37, lean:-.12, shake:.55, head:[-1, 1], legs:[[.3, .4], [-.2, .3]], arms:[[2.3, 2.3], [2.5, 2.2]]}),
+  search:  (t, p) => { const g = S(t * 6 + p); return {hipY:-34, lean:.9, head:[2, 2], legs:[[.3, .4], [-.35, .2]], arms:[[1.0 + .35 * g, .3], [1.0 - .35 * g, .3]]}; },
+  run:     (t, p) => { const u = t * 10 + p, a = S(u) * .75; return {lean:.28, rise:AB(u) * 3, legs:[[a, Math.max(0, a) * 1.3 + .2], [-a, Math.max(0, -a) * 1.3 + .2]], arms:[[-a * 1.1, 1.5], [a * 1.1, 1.5]]}; },
+  leap:    (t, p) => { const u = fr(t * 1.1 + p / 6), air = u < .55 ? S(u / .55 * Math.PI) : 0;
+    return {rise:air * 22, hipY:air ? -40 : -40 + 4 * S((u - .55) / .45 * Math.PI), legs:[[.2 + .8 * air, 1.7 * air], [-.2 + .7 * air, 1.5 * air]], arms:[[-.4 - 1.8 * air, .4], [.5 + 1.5 * air, -.4]]}; },
+  wave:    (t, p) => ({br:S(t * 2 + p) * .6, head:[.5, 0], arms:[[-.4, .3], [2.6, -.55 + .5 * S(t * 9 + p)]]}),
+  give:    () => ({prop:"box", lean:.1, arms:[[-.3, .3], [1.5, -.05]]}),
+  take:    () => ({lean:.08, arms:[[1.4, .2], [1.5, .05]]}),
+  hug:     (t, p) => ({lean:.18 + S(t * 2 + p) * .04, head:[2, 1], arms:[[1.45, .5], [1.3, .7]]}),
+  kiss:    (t, p) => ({lean:.28, rise:1.5, head:[3, 0], legs:[[.2, 0], [-.3, .9 + .2 * S(t * 3 + p)]], arms:[[1.45, .5], [1.3, .7]]}),
+  shy:     (t, p) => ({lean:S(t * 2.4 + p) * .06, head:[0, 2.4], legs:[[.1, 0], [-.25, .6 + .3 * S(t * 5 + p)]], arms:[[-.3, -.6], [-.25, -.7]]}),
+  highfive:(t, p) => { const u = fr(t * 1.4 + p / 6); return {lean:.1, rise:u > .3 && u < .45 ? 3 : 0, arms:[[-.4, .3], [2.4 - (u < .3 ? .9 * (1 - u / .3) : 0), -.2]]}; },
+  dance:   (t, p) => { const s = S(t * 6 + p); return {rise:AB(t * 6 + p) * 4, lean:s * .12, legs:[[.35 + .25 * s, s > 0 ? .3 : 0], [-.35 + .25 * s, s < 0 ? .3 : 0]], arms:[[-2.4 + .6 * s, .6], [2.4 + .6 * s, -.6]]}; },
+  cheer:   (t, p) => { const s = S(t * 7 + p), g = Math.abs(s); return {rise:g * 7, legs:[[.14 + .4 * g, .8 * g], [-.14 + .3 * g, .6 * g]], arms:[[-2.7 + .25 * s, .2], [2.7 - .25 * s, -.2]]}; },
+  // fights
+  guard:   (t, p) => ({rise:AB(t * 7 + p) * 1.5, lean:.1, legs:STANCE, arms:[[1.3, 1.9], [1.0, 2.2]]}),
+  punch:   (t, p) => { const u = fr(t * 2.2 + p / 6), e = u < .25 ? u / .25 : u < .5 ? 1 : 1 - (u - .5) / .5;
+    return {lean:.15 + .12 * e, legs:STANCE, arms:[[1.1, 2.1], [1.55 - .2 * (1 - e), 2.2 * (1 - e)]]}; },
+  stab:    (t, p) => { const u = fr(t * 1.8 + p / 6), e = u < .35 ? u / .35 : 1 - (u - .35) / .65;
+    return {prop:"blade", lean:.05 + .25 * e, legs:STANCE, arms:[[1.0, 1.5], [2.7 - 1.6 * e, .4 * (1 - e)]]}; },
+  // wind up with the thing in hand, let go, and it flies off the way they face (fly: 0..1 along its arc)
+  throw:   (t, p) => { const u = fr(t * 1.1 + p / 6), a = u < .55 ? lerp1(.5, -2.5, u / .55) : u < .7 ? lerp1(-2.5, -4.6, (u - .55) / .15) : -4.6 + (u - .7) / .3 * 1.3;
+    return {prop:u < .62 ? "ball" : "", fly:u < .62 ? -1 : (u - .62) / .38, lean:u < .55 ? -.15 * u / .55 : .3 * (1 - (u - .55)), legs:STANCE, arms:[[1.2, .3], [a, -.2]]}; },
+  shove:   (t, p) => { const u = fr(t * 2 + p / 6), e = u < .2 ? u / .2 : u < .45 ? 1 : 1 - (u - .45) / .55;
+    return {lean:.1 + .3 * e, legs:[[.5, .2], [-.4, 0]], arms:[[1.45, .9 * (1 - e)], [1.6, .9 * (1 - e)]]}; },
+  smother: (t, p) => ({hipY:-34, lean:.55, shake:.2, legs:STANCE, arms:[[1.1, .3], [1.2, .2]]}),
+  flinch:  (t, p) => ({lean:-.18, shake:.4, arms:[[2.6, .9], [2.2, 1.1]]}),
+  // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
+  // f.fall = {t0, dur, kind} times it.
+  down:    (t, p, f) => { const F = f.fall, u = F ? cl01((t - F.t0) / F.dur) : 1, slack = {legs:[[.35, .3], [-.1, .5]], arms:[[.9, .4], [-.5, .6]]};
+    if (F && F.kind === "kneel") { const k = u * (2 - u); return {hipY:lerp1(-40, -26, k), lean:.42 * k, head:[1, 3 * k], legs:[[1.45 * k, 1.45 * k], [0, 1.5 * k]], arms:[[.2, .1], [.1, .2]]}; }
+    if (F && F.kind === "collapse") { const k = cl01(u * 2), v = cl01(u * 2 - 1);
+      return {...slack, hipY:lerp1(-40, -26, k), legs:k < 1 ? [[1.45 * k, 1.45 * k], [0, 1.5 * k]] : slack.legs, rot:Math.PI / 2 * v * v, slide:-4 * v}; }
+    return {...slack, rot:-Math.PI / 2 * u * u, slide:4 * u, rise:u >= 1 && F && t - F.t0 - F.dur < .25 ? S((t - F.t0 - F.dur) / .25 * Math.PI) * 3 : 0}; },
+};
+POSE.attack = POSE.punch;
+const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
 function person(x, f, t){
-  const s = (f.h || 80) / 80, P = f.pose || "stand", ph = f.ph || 0;
-  x.save(); x.translate(f.x, f.y); x.scale((f.dir || 1) * s, s);
-  if (P === "down") { x.rotate(-Math.PI / 2); x.translate(4, 0); }
-  x.lineCap = "round"; x.lineJoin = "round";
-  const br = P === "stand" ? Math.sin(t * 2 + ph) * .7 : 0;
-  let lean = P === "attack" ? .22 : P === "flinch" ? -.18 : P === "walk" ? .06 : 0;
-  const hipY = P === "jump" ? -30 : -40, hip = [0, hipY];
-  const sh = [Math.sin(lean) * 24, hipY - 23 + br], head = [sh[0] + Math.sin(lean) * 8, sh[1] - 12.5];
-  const leg = (a, k) => { // a: swing angle, k: knee bend
-    const kn = [hip[0] + Math.sin(a) * 20, hip[1] + Math.cos(a) * 20];
-    const ft = [kn[0] + Math.sin(a - k) * 20, kn[1] + Math.cos(a - k) * 20];
+  const s = (f.h || 80) / 80, ph = f.ph || 0;
+  const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(t, ph, f)};
+  x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
+  if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
+  x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
+  const hip = [0, q.hipY], sh = [S(q.lean) * 24, q.hipY - 23 + q.br], head = [sh[0] + S(q.lean) * 8 + q.head[0], sh[1] - 12.5 + q.head[1]];
+  // the top of the head in world coordinates, so name tags ride on the head whatever the pose (sitting, mid-leap, lying down)
+  const rs = S(q.rot), rc = Math.cos(q.rot), hb = [head[0] + q.slide, head[1] - 7];
+  f.hx = f.x + (f.dir || 1) * s * (hb[0] * rc - hb[1] * rs); f.hy = f.y - q.rise + s * (hb[0] * rs + hb[1] * rc);
+  const leg = ([a, k]) => {
+    const kn = [hip[0] + S(a) * 20, hip[1] + Math.cos(a) * 20], ft = [kn[0] + S(a - k) * 20, kn[1] + Math.cos(a - k) * 20];
     x.beginPath(); x.moveTo(...hip); x.lineTo(...kn); x.lineTo(...ft); x.stroke();
   };
-  const arm = (a, k, len = 1) => {
-    const el = [sh[0] + Math.sin(a) * 12 * len, sh[1] + Math.cos(a) * 12 * len];
-    const hd = [el[0] + Math.sin(a + k) * 12 * len, el[1] + Math.cos(a + k) * 12 * len];
+  const arm = ([a, k, len = 1]) => {
+    const el = [sh[0] + S(a) * 12 * len, sh[1] + Math.cos(a) * 12 * len], hd = [el[0] + S(a + k) * 12 * len, el[1] + Math.cos(a + k) * 12 * len];
     x.beginPath(); x.moveTo(...sh); x.lineTo(...el); x.lineTo(...hd); x.stroke();
     return hd;
   };
-  x.strokeStyle = x.fillStyle;
-  x.lineWidth = 7.5;
-  if (P === "walk") { const a = Math.sin(ph) * .5; leg(a, Math.max(0, a) * .6); leg(-a, Math.max(0, -a) * .6); }
-  else if (P === "jump") { leg(.9, 1.9); leg(.5, 1.6); }
-  else if (P === "attack") { leg(.45, .1); leg(-.3, 0); }
-  else if (P === "cheer") { leg(.14, 0); leg(-.14, 0); }
-  else { leg(.2, 0); leg(-.2, 0); }
-  // torso
+  x.lineWidth = 7.5; q.legs.forEach(leg);
   x.lineWidth = 13; x.beginPath(); x.moveTo(hip[0], hip[1] - 3); x.lineTo(sh[0], sh[1] + 2); x.stroke();
   // shoulders wider than the head: at small sizes a figure standing still otherwise reads as a post
   x.lineWidth = 8; x.beginPath(); x.moveTo(sh[0] - 5.5, sh[1] + 3); x.lineTo(sh[0] + 5.5, sh[1] + 3); x.stroke();
-  x.lineWidth = 5;
-  let hand;
-  if (P === "walk") { const a = Math.sin(ph) * .5; arm(-a, -.3); hand = arm(a, -.3); }
-  else if (P === "attack") { arm(-.5, -.6); hand = arm(2.3, .5, 1.05); }
-  else if (P === "flinch") { arm(2.6, .9); hand = arm(2.2, 1.1); }
-  else if (P === "cheer") { arm(-2.7, .2); hand = arm(2.7, -.2); }
-  else if (P === "jump") { arm(-2.2, .4); hand = arm(2.0, -.4); }
-  else { arm(-.5, .25); hand = arm(.5, -.25); }
-  if (f.armed) { x.lineWidth = 2.6; x.beginPath(); x.moveTo(hand[0], hand[1]); x.lineTo(hand[0] + 4, hand[1] - 16); x.stroke(); }
+  x.lineWidth = 5; arm(q.arms[0]); const hand = arm(q.arms[1]);
+  if (f.armed || q.prop === "blade") { x.lineWidth = 2.6; x.beginPath(); x.moveTo(hand[0], hand[1]); x.lineTo(hand[0] + 4, hand[1] - 16); x.stroke(); }
+  // props, a little oversized so they still read once the picture is turned into text
+  if (q.prop === "phone") { const fs = x.fillStyle; x.fillStyle = "#fff"; x.fillRect(hand[0] - 2.5, hand[1] - 8, 5.5, 9); x.fillStyle = fs; }   // the screen glows
+  else if (q.prop === "food" || q.prop === "ball") { x.beginPath(); x.arc(hand[0] + 1, hand[1] - 2, 3.8, 0, Math.PI * 2); x.fill(); }
+  else if (q.prop === "box") x.fillRect(hand[0] - 1, hand[1] - 6, 10, 9);
+  if (q.fly >= 0) { const v = q.fly; x.beginPath(); x.arc(sh[0] + 12 + v * 95, sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40, 3.8, 0, Math.PI * 2); x.fill(); }
   // head + hair
   x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
   if (f.hair === "long") { x.beginPath(); x.ellipse(head[0] - 3.2, head[1] + 4, 4.8, 10, .15, 0, Math.PI * 2); x.fill(); }
@@ -303,5 +351,5 @@ function ascii(g, area, d, fd, sw){
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
-  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person}};
+  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, POSES:Object.keys(POSE)}};
 })();
