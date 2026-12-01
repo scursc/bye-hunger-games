@@ -103,6 +103,8 @@ Events are plain strings in `src/s/`. `[A]` to `[D]` stand for tributes, and `[A
 
 Friendship and romance lines live in `GENERIC.bond` in `generic.js`.
 
+**The rule: a line says only what the screen can show.** It may name the arena's painted landmarks, things people find, carry or bring (at the right size for the arena), the people in the scene, and a hazard that's on screen right then. Nobody unseen acts (no giant finger, no "someone wants toast"): a tribute pulls the lever. Every verb is shown: a run goes somewhere, a hit lands on someone, and a victim goes down when the blow lands. A line that can't be shown gets rewritten or cut. Shared lines (`generic.js`, the status lines in `sim.js`) play in every arena, so they name no places at all.
+
 What people act out comes from `RULES` in `src/act.js`, where the first pattern that matches the line wins, so a line with a new kind of action may need a pattern there (a line nothing matches is played as a chat, or as a look around for someone on their own). A weapon or other thing the line names (a bow, a frying pan, a tray) goes into the hands of the people in it in order, starting with `[A]`, or with the killer in a deadly line.
 
 A line can also be directed by hand in `src/d/`, keyed by the exact template text. The direction is a set of steps split by ` > `; every step after the first starts with how much of the line has been typed (0 to 1). Inside a step, clauses split by `;`:
@@ -117,6 +119,9 @@ A line can also be directed by hand in `src/d/`, keyed by the exact template tex
 - `set piece@A[+20] [back]`: puts a set piece from `SETS` in `scene.js` (a bottle cap, a thimble, a tent) on the ground beside someone, behind them with `back`
 - `into B corn lid`: B goes into something and out of sight: a zone's opening (`in` on the zone in `arenas.js`, like the sugar bowl or the mug), `set` (the line's set piece), `down` (a ditch), or off the counter. A victim tumbles, anyone else hops in; `lid` puts a lid on after
 - `at zone` stands them at one of the arena's places, `face l|r` turns them all one way, `close` packs them together, `fall kind` picks how someone goes down
+- `A run to mug` (also `walk`, `carry <thing>`, `push <set piece>`, `ride <thing>`, `climb`, `fly`): A goes somewhere and is seen getting there. The place is a zone, a person (`to B`: right up to them, so a push or a charge connects), `+200`/`-200` (that far the way they face), `up150` (up the side of what they're at), or `off` (out of the shot). `B chase A` runs after someone who's moving in the same step
+- `A throw orb at B`: a strike aimed at someone; a throw flies all the way to them. Strikes play once. A victim goes down when it lands, anyone else flinches. `kill B` drops someone at that step (an accident)
+- `haz paw@A` / `haz toast [bread]` / `haz burner`: one of the arena's hazards acts (Two Inches Tall: Biscuit's paw, the toaster, the stove; also `vac@A`, `cat@A`, `vacgo`, `catgo`, `coat@A` for frosting). Hazards are painted in orange
 
 A line with a direction ignores `RULES`.
 

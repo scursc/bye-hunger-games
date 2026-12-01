@@ -153,11 +153,11 @@ function newGame(S, list, story){
 }
 // A new phase is a time skip: everyone is somewhere new (a wider spot takes more people), and they get on with things a moment apart.
 function scatter(P, key){
-  const zs = P.V.zones, groups = zs.map(() => []), W = zs.reduce((a, z) => a + z.x1 - z.x0 + 40, 0);
+  const zs = P.V.zones.filter(z => !z.only), groups = zs.map(() => []), W = zs.reduce((a, z) => a + z.x1 - z.x0 + 40, 0);
   for (const n of P.G.alive()) { let h = hash(n + key) * W, i = 0; while (i < zs.length - 1 && (h -= zs[i].x1 - zs[i].x0 + 40) > 0) i++; groups[i].push(n); }
   groups.forEach((ns, zi) => { const z = zs[zi]; ns.forEach((n, k) => {
     Object.assign(P.figs.get(n), {x:z.x0 + (k + .5) / ns.length * (z.x1 - z.x0), y:z.y, gy:z.y, zone:z.id, mv:null, pose:"stand", idle:"stand", emote:"",
-      busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, strike:null, toss:null, inside:null, clipY:null, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
+      busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, strike:null, toss:null, inside:null, clipY:null, onVac:null, flinchT:0, once:false, reach:null, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
 }
 // Walking pace in world units a second (a person is 80 tall): people about their business stroll, anyone stepping into or out of a scene hurries, attackers run.
 const PACE = {stroll:90, hurry:140, run:270};
@@ -171,7 +171,7 @@ function walk(P, f, x, y, zone, o = {}){
   m.end = P.t + T; f.gy = f.y; f.mv = m; leg(P, f, m);
   return T;
 }
-const legT = (d, hop, m) => hop ? (.45 + d / 520) * (m.run ? .8 : 1) : Math.max(.25, d / m.pace);
+const legT = (d, hop, m) => hop === "climb" ? .3 + d / 70 : hop ? (.45 + d / 520) * (m.run ? .8 : 1) : Math.max(.25, d / m.pace);
 function leg(P, f, m){
   const [x, y, hop] = m.legs.shift();
   Object.assign(m, {x0:f.x, y0:f.gy, x1:x, y1:y, hop, t0:P.t, dur:legT(Math.hypot(x - f.x, y - f.gy), hop, m)});
@@ -204,8 +204,12 @@ function glide(u, dur){
 // a drop through it (clipped there, so they sink out of sight), or off the counter and out of the picture. Then f.inside: not drawn.
 function stepToss(P, f){
   const k = f.toss, u = clamp((P.t - k.t0) / k.dur, 0, 1), up = .62;
+  if (k.pop) { f.x = lerp(k.x0, k.x1, u); f.y = f.gy = lerp(k.y0, k.y1, u) - Math.sin(u * Math.PI) * 110; f.clipY = null; f.pose = "tumble"; f.spin = u * 4 * k.d;
+    if (u < 1) return; f.toss = null; f.spin = 0; f.y = f.gy = k.y1; f.pose = f.dead ? "down" : "look"; if (f.dead) f.fall = {t0:P.t - 1, dur:.6, kind:"fall"}; return; }
+  if (k.low) { f.x = lerp(k.x0, k.x1, ease(u)); f.y = f.gy = k.y0; f.pose = "tumble"; f.spin = 1.45 * k.d; f.emote = "";   // dragged in along the floor, swallowed from the feet up
+    f.clipY = u > .45 ? lerp(k.y0 + 4, k.y0 - 70, (u - .45) / .55) : null; if (u < 1) return; f.toss = null; f.clipY = null; f.spin = 0; f.inside = true; return; }
   if (u < up) { const v = u / up; f.x = lerp(k.x0, k.x1, ease(v)); f.y = f.gy = lerp(k.y0, k.y1 - k.h, Math.sin(v * Math.PI / 2)); }
-  else { const v = (u - up) / (1 - up); f.x = k.x1 + (k.off ? v * 30 * k.d : 0); f.y = f.gy = lerp(k.y1 - k.h, k.y1 + (k.off ? 420 : 115), v * v); if (k.clip) f.clipY = k.y1; }
+  else { const v = (u - up) / (1 - up); f.x = k.x1 + (k.off ? v * 8 * k.d : 0); f.y = f.gy = lerp(k.y1 - k.h, k.y1 + (k.off ? 420 : 115), v * v); if (k.clip) f.clipY = k.y1; }
   f.pose = k.pose; f.spin = k.pose === "tumble" ? u * 2.4 * k.d : 0; f.emote = "";
   if (u < 1) return;
   f.toss = null; f.clipY = null; f.inside = true;
@@ -214,10 +218,10 @@ function stepToss(P, f){
 function stepFig(P, f){
   if (f.toss) return stepToss(P, f);
   const m = f.mv; if (!m) return;
-  const u = clamp((P.t - m.t0) / m.dur, 0, 1), e = m.hop ? ease(u) : glide(u, m.dur), x = lerp(m.x0, m.x1, e);
+  const u = clamp((P.t - m.t0) / m.dur, 0, 1), cl = m.hop === "climb", e = cl ? u : m.hop ? ease(u) : glide(u, m.dur), x = lerp(m.x0, m.x1, e);
   f.ph = (f.ph || 0) + Math.abs(x - f.x) * (m.run ? .05 : .09); f.x = x;   // the stride follows the ground covered, so feet don't skate
-  f.gy = lerp(m.y0, m.y1, e); f.y = f.gy - (m.hop ? Math.sin(u * Math.PI) * Math.min(70, 24 + Math.abs(m.x1 - m.x0) * .1) : 0);
-  f.pose = m.hop ? (u > .12 && u < .88 ? "jump" : "stand") : m.run ? "dash" : "walk";
+  f.gy = lerp(m.y0, m.y1, e); f.y = f.gy - (m.hop && !cl ? Math.sin(u * Math.PI) * Math.min(70, 24 + Math.abs(m.x1 - m.x0) * .1) : 0);
+  f.pose = cl ? "climb" : m.hop ? (u > .12 && u < .88 ? "jump" : "stand") : m.pose || (m.run ? "dash" : "walk");
   if (u < 1) return;
   f.y = f.gy = m.y1;
   if (m.legs.length) return leg(P, f, m);
@@ -237,16 +241,20 @@ const put = (f, x, z) => Object.assign(f, {x, y:z.y, gy:z.y, zone:z.id, mv:null,
 // Returns the zone, the mode and the shot.
 function stage(P, e, plan){
   const F = n => P.figs.get(n), fs = e.who.filter(n => P.figs.has(n)).map(F), k = fs.length;
-  for (const f of fs) { leaveBg(P, f); if (f.inside || f.toss) { const z = zoneOf(P, f.zone) || P.Z.corn; Object.assign(f, {inside:null, toss:null, clipY:null, y:z.y, gy:z.y}); } }
-  const p0 = k && plan.role[fs[0].id] ? plan.role[fs[0].id].pose : "", gap = /^(hug|kiss)$/.test(p0) ? 24 : plan.close ? 40 : 64;
+  for (const f of fs) { leaveBg(P, f); f.onVac = null; f.flinchT = 0; if (f.inside || f.toss) { const z = zoneOf(P, f.zone) || P.Z.corn; Object.assign(f, {inside:null, toss:null, clipY:null, y:z.y, gy:z.y}); } }
+  const poses = new Set([...Object.values(plan.role).map(r => r.pose), ...(plan.steps || []).flatMap(s => Object.values(s.role).map(r => r.pose)), plan.fight || ""]);
+  const gap0 = poses.has("hug") || poses.has("kiss") || poses.has("catch") ? 24 : plan.close || [...poses].some(q => CONTACT.has(q)) ? 38 : poses.has("throw") || poses.has("shoot") ? 120 : 64;
+  const gap = ["crouch", "climb", "push"].some(q => poses.has(q)) ? Math.max(gap0, 56) : gap0;   // crouchers, climbers and pushers are wide: never stacked into one blob
+  const dynX = plan.at === "vac" ? (P.light.vacX ?? 300) + 230 * (P.vacD || 1) : plan.at === "cat" ? (P.light.catX ?? P.V.w - 60) - 180 : null;
   const now = shot(P, P.cam), seen = f => inShot(now, f.x, f.y);
   // the spot around someone: their zone (a group too big for it gathers at the nearest one wide enough), and its middle
   const spot = f => {
     let z = (plan.at && zoneOf(P, plan.at)) || f && zoneOf(P, f.zone) || P.V.zones[Math.floor(hash(e.text) * P.V.zones.length)];   // a directed line can name its spot
+    if (dynX != null) z = P.V.zones.filter(q => !q.only && q.y === P.Z.corn.y).sort((p, q) => Math.abs((p.x0 + p.x1) / 2 - dynX) - Math.abs((q.x0 + q.x1) / 2 - dynX))[0];   // where the vacuum or the cat is
     const need = (k - 1) * 34, d = q => Math.abs((q.x0 + q.x1) / 2 - (f ? f.x : 0));
     if (f && z.x1 - z.x0 + 40 < need) z = P.V.zones.filter(q => q.x1 - q.x0 + 40 >= need).sort((p, q) => d(p) - d(q))[0] || z;
     const span = k > 1 ? Math.min(z.x1 - z.x0 + 40, (k - 1) * gap) : 0, lo = z.x0 - 20 + span / 2, hi = z.x1 + 20 - span / 2;
-    return {z, span, lo, hi, cx:f && f.zone === z.id && lo <= hi ? clamp(f.x, lo, hi) : (z.x0 + z.x1) / 2};
+    return {z, span, lo, hi, cx:dynX != null && lo <= hi ? clamp(dynX, lo, hi) : f && f.zone === z.id && lo <= hi ? clamp(f.x, lo, hi) : (z.x0 + z.x1) / 2};
   };
   // everyone's place, keeping their left-to-right order
   const order = fs.slice().sort((p, q) => p.x - q.x), slots = s => new Map(order.map((f, i) => [f, k === 1 ? s.cx : s.cx - s.span / 2 + i * s.span / (k - 1)]));
@@ -254,7 +262,7 @@ function stage(P, e, plan){
   let s = null, mode = "cut";
   if (!k) { s = spot(null); mode = "pan"; }
   else if (!fs.some(seen)) {   // around one of them, else at the nearest spot the camera can't see
-    const near = P.V.zones.map(z => ({zone:z.id, x:(z.x0 + z.x1) / 2})).sort((p, q) => Math.abs(p.x - fs[0].x) - Math.abs(q.x - fs[0].x));
+    const near = P.V.zones.filter(z => !z.only).map(z => ({zone:z.id, x:(z.x0 + z.x1) / 2})).sort((p, q) => Math.abs(p.x - fs[0].x) - Math.abs(q.x - fs[0].x));
     for (const f of [...fs, ...near]) { const c = spot(f);
       if (!unseen(c)) c.cx = c.cx < (now.x0 + now.x1) / 2 ? now.x0 - 41 - c.span / 2 : now.x1 + 41 + c.span / 2;
       if (c.cx >= c.lo && c.cx <= c.hi && unseen(c)) { s = c; mode = "pan"; break; } } }
@@ -278,7 +286,9 @@ function stage(P, e, plan){
     f.busy = (f.mv ? f.mv.end : P.t) + 1.5; }
   const vx = e.vict.map(F).filter(Boolean), kx = e.by.map(F).filter(Boolean).map(goal)[0];
   for (const f of fs) { const tx = goal(f), aim = e.by.includes(f.id) && vx.length ? goal(vx[0]) : e.vict.includes(f.id) && kx != null ? kx : cx;
-    if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; if (plan.face) f.faceTo = plan.face; }
+    if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; if (plan.face) f.faceTo = plan.face; if (plan.faceOf && plan.faceOf[f.id]) f.faceTo = plan.faceOf[f.id]; }
+  if (plan.at === "vac") P.vacT = cx - 210 * (P.vacD || 1);   // it drives up beside them and stops
+  if (plan.at === "cat") P.catT = cx + 160;
   return {z, mode, cam:frameFor(P, k ? fs.map(f => ({x:sl.get(f), y:z.y})) : [{x:cx, y:z.y}])};
 }
 // The shot that frames these spots (feet), with room above for an arc or a cheer.
@@ -319,7 +329,7 @@ function nextBeat(P){
     P.log.push(L);
     for (const f of P.figs.values()) if (f.dead) f.gone = true;
     P.loot = P.loot.filter(l => !l.owner); P.sets = [];   // what the fallen dropped goes with them
-    setLight(P); P.phaseT = P.t; scatter(P, ph.id || ph.label);
+    setLight(P); P.phaseT = P.t; scatter(P, ph.id || ph.label); P.light.haz = []; P.vacT = P.catT = null;
     const z = ph.zone === "corn" ? P.Z.corn : P.V.zones[Math.floor(hash(ph.label + G.day) * P.V.zones.length)];
     P.zone = z; P.camT = {x:(z.x0 + z.x1) / 2, y:210, z:1}; P.cam = {...P.camT}; P.pan = null; P.flash = .25;
     return P.beat = {type:"card", t:0, L, dur:L.intro.length / 40 + 1.8};
@@ -337,6 +347,7 @@ function nextBeat(P){
     if (w) { const f = P.figs.get(w); f.pose = "cheer"; P.inv = new Set([w]); frameOn(P, [w], 60); }
     return P.beat = {type:"winner", t:0, L};
   }
+  P.light.haz = []; P.vacT = P.catT = null; P.vacFast = P.vacGo = false;
   const e = b.e, L = {k:"ev", e, clock:G.clock(), n:0, applied:false};
   P.log.push(L);
   e.who.forEach(n => P.inv.add(n));
@@ -361,8 +372,8 @@ function inPlace(P, b){
 // Things lying about (scene.js draws {kind:"loot"}): the Cornucopia's spread at the start, and whatever the fallen drop (owner).
 const PROPS = new Set(["kit", "food", "bag"]);
 function cornLoot(P){
-  const z = P.Z.corn, a = ARMORY[P.S.id] || ARMORY.any, kinds = [...a, "kit", "food", "bag"].slice(0, 8), w = z.x1 - z.x0 + 40;
-  return kinds.map((item, i) => ({kind:"loot", item, x:z.x0 - 20 + (i + .5) / kinds.length * w + rnd(-5, 5), y:z.y, dir:i % 2 ? 1 : -1, tilt:rnd(-.1, .1)}));
+  const z = P.Z.corn, a = ARMORY[P.S.id] || ARMORY.any, kinds = [...a, "kit", "food", "bag"].slice(0, 8), w = (z.x1 - z.x0) * 2.6;   // spread well out, so nobody seems to be standing over the loot
+  return kinds.map((item, i) => ({kind:"loot", item, x:(z.x0 + z.x1) / 2 - w / 2 + (i + .5) / kinds.length * w + rnd(-5, 5), y:z.y, dir:i % 2 ? 1 : -1, tilt:rnd(-.1, .1)}));
 }
 // The nearest thing on the floor within a short walk of f: of these kinds, or any weapon (kinds = null).
 function floorNear(P, f, kinds){
@@ -379,8 +390,8 @@ function applyBeat(P, b){
   const G = P.G, e = b.e, snap = Object.fromEntries(e.who.map(n => [n, {...G.T[n]}]));
   G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity; if (P.rec && P.rec.cur) P.rec.cur.done = true;
   const fk = b.plan ? b.plan.fall : "fall";
-  for (const v of e.vict) { const f = P.figs.get(v); if (f && (f.toss || f.inside || (b.plan && b.plan.steps && b.plan.steps.some(s => s.into.some(i => i.name === v))))) { f.dead = true; f.emote = ""; continue; }
-    if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk};
+  for (const v of e.vict) { const f = P.figs.get(v); if (f && (f.toss || f.inside || intoLater(b, v))) { f.dead = true; f.emote = ""; continue; }
+    if (f) { f.dead = true; f.emote = ""; f.onVac = null; if (!f.fall) { f.pose = "down"; f.mv = null; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk}; }
     if (snap[v].weapon > 0 && f.gear) P.loot.push({kind:"loot", item:f.gear, x:f.x + 22 * (f.dir || 1), y:f.y, dir:f.dir || 1, tilt:rnd(-.15, .15), owner:v}); } }   // it falls out of their hand
   if (e.vict.length) P.flash = .32;
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
@@ -396,34 +407,120 @@ function applyBeat(P, b){
   for (const n of e.who) { const a = snap[n], z = G.T[n]; if (!z || !z.alive) continue; const o = [];
     if (z.kills > a.kills) o.push(["+1 KILL"]); if (z.weapon > a.weapon) o.push(["+" + (P.figs.get(n).gear || "weapon").toUpperCase(), 1]); if (z.kit > a.kit) o.push(["+KIT", 1]); if (z.food > a.food) o.push(["+FOOD", 1]);
     if (z.hp < a.hp) o.push([`-${a.hp - z.hp} HP`]); else if (z.hp > a.hp) o.push([`+${z.hp - a.hp} HP`]);
+    if (z.hp > a.hp && z.kit < a.kit) P.figs.get(n).band = 1;   // patched up: a bandage from now on
     if (o.length) P.fx.push({n, parts:o, text:o.map(p => p[0]).join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
 }
 const ATTACKS = new Set(["punch", "stab", "slash", "thrust", "swing", "shoot", "throw", "shove", "smother"]);
-// Acting out the line (fr = how much of it is typed): killers square up then strike, victims cower then flinch, everyone else does their part.
+// how long after a strike starts it connects (scene.js ONCE plays each strike once): a throw or a shot has to fly there first
+const IMPACT = {punch:.12, stab:.2, slash:.36, thrust:.33, swing:.5, shove:.1, smother:.6, throw:.88, shoot:1.1};
+const LOCO = new Set(["run", "dash", "walk"]);   // never shown standing still: running in place reads as floating
+const CONTACT = new Set(["shove", "smother", "tug", "give", "take", "push", "punch", "stab", "slash", "thrust", "swing", "fallback", "highfive"]);
+const intoLater = (b, n) => !!(b.plan && b.plan.steps && b.plan.steps.some(s => !s.go && s.into.some(i => i.name === n)));   // still to go into something
+function fallNow(P, b, f){
+  if (f.fall || f.toss || f.inside) return; const fk = b.plan ? b.plan.fall : "fall";
+  Object.assign(f, {pose:"down", mv:null, emote:"", onVac:null, fall:{t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk}});
+}
+// A strike connects: this line's victim goes down there and then (unless they're about to go into something); anyone else flinches.
+function land(P, b, by, names){
+  const e = b.e;
+  for (const n of names) { const f = P.figs.get(n); if (!f || f.fall || f.inside || f.toss) continue;
+    if (e.vict.includes(n) && e.by.includes(by) && !intoLater(b, n)) fallNow(P, b, f); else { f.pose = "flinch"; f.flinchT = P.t + .7; } }
+}
+// A strike starts: at whoever it's aimed at (r.at), else a killer's victims. Throws and shots fly the actual distance.
+function strike(P, b, f, r){
+  b.hits = b.hits || []; if (b.hits.some(h => h.by === f.id && h.pose === f.pose)) return;
+  const e = b.e, tgt = r && r.at ? [r.at] : e.by.includes(f.id) ? e.vict.slice() : [], T = tgt.length && P.figs.get(tgt[0]);
+  if (T && (f.pose === "throw" || f.pose === "shoot")) { f.faceTo = f.dir = T.x >= f.x ? 1 : -1; f.reach = Math.max(30, Math.abs(T.x - f.x) - 10) / ((f.h || 80) / 80); }
+  b.hits.push({by:f.id, pose:f.pose, t:P.t + (IMPACT[f.pose] ?? .3), names:tgt});
+}
+// Going somewhere in a line (stage.js moves): to a zone, beside someone, +N the way they face, out of the shot, onto the vacuum.
+// Returns where they'll end up, or null.
+function moveTo(P, b, f, m, i = 0, n = 1, r){
+  const e = b.e, T = m.toName && P.figs.get(m.toName), z = !T && zoneOf(P, m.to), d0 = f.faceTo || f.dir || 1, L = P.light, y0 = f.gy ?? f.y;
+  let x, y = y0, zone = f.zone;
+  if (T) { const tx = goal(T), sd = Math.sign(tx - f.x) || 1; x = tx - sd * (m.how === "chase" ? 40 : (m.how === "push" ? 58 : 34) + i * 30); y = T.mv ? T.mv.ty : T.y; zone = T.mv ? T.mv.tz : T.zone; }
+  else if (z) { x = f.zone === z.id && n === 1 ? clamp(f.x, z.x0, z.x1) : (z.x0 + z.x1) / 2 + (i - (n - 1) / 2) * 58; y = z.y; zone = z.id; }
+  else if (m.to === "vac") { x = (L.vacX ?? 300) + (i - (n - 1) / 2) * 52; y = 280; }
+  else if (m.to === "off") { const sh = shot(P, P.camT); x = d0 > 0 ? sh.x1 + 140 : sh.x0 - 140; }
+  else if (/^[+-]\d+$/.test(m.to)) x = f.x + (+m.to) * d0;
+  else if (/^up\d+$/.test(m.to)) { x = f.x + 14 * d0; y = y0 - +m.to.slice(2); }
+  else return null;
+  x = clamp(x, 10, P.V.w - 10);
+  const how = m.how, run = how === "run" || how === "chase", pace = {run:PACE.run, chase:PACE.run, walk:PACE.hurry, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
+  if (how === "fly") { f.zone = zone; f.mv = {legs:[[x, y, true]], pace, run:true, tx:x, ty:y, tz:zone}; f.mv.end = P.t + legT(Math.abs(x - f.x), true, f.mv); leg(P, f, f.mv); }
+  else if (how === "climb" && Math.abs(y - y0) > 12 && m.to !== "vac") {   // up the side of something: over to it, then hand over hand
+    f.zone = zone; f.gy = y0; f.mv = {legs:[[x, y0, false], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
+    f.mv.end = P.t + legT(Math.abs(x - f.x), false, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
+  else walk(P, f, x, y, zone, {pace, run});
+  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
+  if (m.item && (how === "carry" || how === "ride")) f.strike = m.item;
+  if (how === "push") { const sp = P.sets.find(q => q.line === e && q.piece === m.item), cur = sp && sp.follow && P.figs.get(sp.follow);   // it rolls with whoever is right behind it
+    if (sp && (!cur || Math.abs(sp.x - f.x) < Math.abs(sp.x - cur.x))) { sp.follow = f.id; sp.dx = sp.x - f.x; } }
+  const hitT = T && e.by.includes(f.id) && e.vict.includes(T.id) && !(r && ATTACKS.has(r.pose));   // a charge or a push that runs them down
+  f.onArrive = () => { if (m.to === "vac") f.onVac = f.x - (P.light.vacX ?? f.x); if (hitT) land(P, b, f.id, [T.id]); };
+  if (!f.mv) { const h = f.onArrive; f.onArrive = null; h(); }
+  return {x, y};
+}
+// A hazard does its thing (stage.js haz): a paw over the edge, the toaster, a burner, the vacuum or the cat coming at someone, frosting.
+function hazOn(P, b, h){
+  const f = h.name && P.figs.get(h.name), z = P.zone, x = f ? goal(f) : z ? (z.x0 + z.x1) / 2 : 0, y = f ? (f.mv ? f.mv.ty : f.y) : z ? z.y : 0;
+  if (h.kind === "vac") { const L = P.light, v = L.vacX ?? x; if (Math.abs(v - x) > 560) L.vacX = x - 560 * Math.sign(x - v);   // far off screen: it is already on its way, close enough to arrive during the line
+    P.vacT = x; P.vacFast = true; return; }
+  if (h.kind === "cat") { P.catT = x + 120; return; }
+  if (h.kind === "coat") { if (f) f.coat = 1; return; }
+  if (h.kind === "vacgo") { P.vacGo = true; return; }   // once everyone getting on is on
+  if (h.kind === "catgo") { P.catT = null; P.catW = null; return; }
+  P.light.haz = [...(P.light.haz || []), {kind:h.kind, x, y, t0:P.t, bread:h.bread}];
+}
+// A step starts: who goes into what, who goes down, hazards, and everyone who goes somewhere (the camera follows if they'd leave it).
+// A run (or ride) with nowhere to go still goes somewhere: at the victim for a killer, else on ahead.
+function stepStart(P, b, s){
+  const e = b.e, moved = new Set(), pts = [], ok = f => f && !f.dead && !f.fall && !f.inside && !f.toss;
+  for (const it of s.into) into(P, b, it);
+  for (const n of s.kill) { const f = P.figs.get(n); if (f) fallNow(P, b, f); }
+  for (const h of s.haz) hazOn(P, b, h);
+  for (const m of s.moves) m.names.forEach((n, i) => { const f = P.figs.get(n); if (!ok(f)) return; moved.add(n); if (m.emote) f.emote = m.emote;
+    const d = moveTo(P, b, f, m, i, m.names.length, s.role[n]); if (d && m.to !== "off") pts.push(d); });
+  for (const n of s.fresh || []) { const r = s.role[n], f = P.figs.get(n); if (!r || moved.has(n) || !ok(f) || !(LOCO.has(r.pose) || r.pose === "ride")) continue;
+    const vic = e.by.includes(n) && e.vict.map(v => P.figs.get(v)).find(ok);
+    const d = moveTo(P, b, f, vic ? {how:"run", to:"B", toName:vic.id} : {how:r.pose === "ride" ? "ride" : r.pose === "walk" ? "walk" : "run", to:"+200", item:r.item}, 0, 1, r); if (d) pts.push(d); }
+  if (pts.length) { const sh = shot(P, P.camT); if (pts.some(q => !inShot(sh, q.x, q.y)))
+    panTo(P, frameFor(P, [...e.who.map(n => P.figs.get(n)).filter(f => f && !f.inside).map(f => ({x:f.x, y:f.gy ?? f.y})), ...pts])); }
+}
+// Acting out the line (fr = how much of it is typed). A directed line plays its steps; otherwise killers square up then strike,
+// victims cower, everyone else does their part. A strike lands when the move connects (land), so a victim goes down then.
 function act(P, b, fr){
   const e = b.e, plan = b.plan; if (!plan) return;
   const gb = b.grab; if (gb && !gb.go && !b.L.applied) { gb.go = 1; const f = gb.f, z = zoneOf(P, f.zone); if (z) { walk(P, f, gb.l.x - 10 * (gb.l.x > f.x ? 1 : -1), z.y, z.id, {pace:PACE.hurry}); f.idle = "search"; } }
+  const still = f => !f || f.mv || f.toss || f.inside || f.dead || f.fall || f.flinchT > P.t;
+  const show = (f, pose) => LOCO.has(pose) || pose === "climb" || pose === "ride" ? "look" : pose;   // standing still: never running or climbing in place
   if (plan.steps) {   // a directed line: the step for how far it's typed; once it's over, an attacker squares up again
     const st = plan.steps.filter(s => fr >= s.at).pop() || plan.steps[0];
-    for (const s of plan.steps) if (fr >= s.at) for (const it of s.into) if (!it.go) { it.go = 1; into(P, b, it); }
-    for (const n of e.who) { const f = P.figs.get(n), r = st.role[n]; if (!f || f.mv || f.toss || f.inside || f.dead || !r) continue;
-      f.emote = r.emote; f.strike = r.item || null; f.pose = b.L.applied && e.by.includes(n) && ATTACKS.has(r.pose) ? "guard" : r.pose; } }
-  else for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (!f || f.mv || f.dead || !r) continue;
-    f.emote = r.emote; f.strike = r.item || null;   // a thing the line names is in their hand while it plays
-    // the strike: the move the line names, else what the thing in hand does (the named one, or their own weapon), else a punch
-    if (e.by.includes(n)) f.pose = fr > .45 && !b.L.applied ? plan.fight || ACT.USE[r.item || (P.G.T[n].weapon > 0 ? f.gear : "")] || "punch" : "guard";
-    else if (e.vict.includes(n) && e.by.length) f.pose = fr > .72 ? "flinch" : r.pose;
-    else f.pose = r.pose; }
+    for (const s of plan.steps) if (fr >= s.at && !s.go) { s.go = 1; stepStart(P, b, s); }
+    for (const n of e.who) { const f = P.figs.get(n), r = st.role[n]; if (still(f) || !r) continue;
+      f.emote = r.emote; f.strike = r.item || null; f.once = true;
+      f.pose = show(f, b.L.applied && e.by.includes(n) && ATTACKS.has(r.pose) ? "guard" : r.pose);
+      if (ATTACKS.has(f.pose)) strike(P, b, f, r); } }
+  else {
+    if (!b.loco) { b.loco = 1; stepStart(P, b, {into:[], kill:[], haz:[], moves:[], role:plan.role, fresh:e.who.filter(n => plan.role[n] && !e.by.includes(n))}); }
+    for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (still(f) || !r) continue;
+      f.emote = r.emote; f.strike = r.item || null; f.once = true;   // a thing the line names is in their hand while it plays
+      // the strike: the move the line names, else what the thing in hand does (the named one, or their own weapon), else a punch
+      if (e.by.includes(n)) f.pose = fr > .45 && !b.L.applied ? plan.fight || ACT.USE[r.item || (P.G.T[n].weapon > 0 ? f.gear : "")] || "punch" : "guard";
+      else f.pose = show(f, r.pose);
+      if (ATTACKS.has(f.pose)) strike(P, b, f, r); } }
+  for (const h of b.hits || []) if (!h.done && P.t >= h.t) { h.done = 1; land(P, b, h.by, h.names); }
   // the sponsor waves at the parachute, then holds up what was in it
   if (e.gift && P.G.sponsor) { const f = P.figs.get(P.G.sponsor), k = e.fx.gift[1]; if (f && !f.mv) { f.pose = b.L.applied ? "cheer" : "wave"; f.strike = b.L.applied && k !== "weapon" ? k : null; } }
 }
 // Into something: the zone's opening, the line's set piece, a ditch at their feet, or off the edge (stage.js "into").
+const FLOOR_VAC = 326;   // under the robot vacuum
 function into(P, b, it){
   const f = P.figs.get(it.name); if (!f || f.inside || f.toss) return;
   const d = f.dir || 1, z = zoneOf(P, it.to), set = it.to === "set" && P.sets.find(s => s.line === b.e);
-  const m = z && z.in ? z.in : set ? {x:set.x, y:set.y - ((SCENE.kit.SETTOP || {})[set.piece] ?? 20), w:30} : {x:f.x + 46 * d, y:f.y, w:24};
+  const vx = P.light.vacX ?? 300, m = it.to === "vac" ? {x:vx + 70 * (f.x >= vx ? 1 : -1), y:FLOOR_VAC, w:60, low:1} : z && z.in ? z.in : set ? {x:set.x, y:set.y - ((SCENE.kit.SETTOP || {})[set.piece] ?? 20), w:30} : {x:f.x + 46 * d, y:f.y, w:24};
   f.mv = null; f.zone = z ? z.id : f.zone;
-  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? 40 : 50, t0:P.t, dur:m.off ? 1.1 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid,
+  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? 40 : 50, low:!!m.low, t0:P.t, dur:m.off ? 1.1 : m.low ? .55 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid,
     pose:b.e.vict.includes(f.id) || /flinch|scared|cry/.test(f.pose) ? "tumble" : "jump"};
 }
 /* ---------- life in the background ---------- */
@@ -449,7 +546,7 @@ function wrapUp(P){
   for (const f of P.figs.values()) { const o = f.outro; if (!o) continue;
     if (P.inv.has(f.id) || f.dead) { f.outro = null; continue; }
     if (P.t < o.at || f.mv) continue;
-    f.outro = null; f.faceTo = 0; f.emote = o.emote;
+    f.outro = null; f.faceTo = 0; f.emote = o.emote; f.once = false;
     if (o.pose === "off") { f.strike = null; if (!stroll(P, f)) f.pose = f.idle = "look"; }
     else { if (o.pose !== "brandish" && !LINGER.has(o.pose)) f.strike = null; f.pose = f.idle = o.pose; } }
 }
@@ -467,7 +564,7 @@ function background(P){
   for (const f of P.figs.values()) {
     if (f.dead || f.gone || f.mv || f.toss || f.inside || P.inv.has(f.id) || (f.busy || 0) > P.t) continue;
     if (f.duo) leaveBg(P, f);
-    f.faceTo = 0; f.emote = ""; f.strike = null;
+    f.faceTo = 0; f.emote = ""; f.strike = null; f.once = false;
     const r = Math.random(), [mt, st] = night ? [.7, .85] : [.4, .75];
     if (night && r < .5) { f.pose = f.idle = "sleep"; f.emote = "zz"; f.busy = P.t + rnd(8, 18); }
     else if (r < mt && meetUp(P, f, night)) continue;
@@ -477,7 +574,7 @@ function background(P){
 }
 // A short walk: elsewhere on this spot, or the next one over. Never through the middle of the shot.
 function stroll(P, f){
-  const zs = P.V.zones, i = Math.max(0, zs.findIndex(z => z.id === f.zone));
+  const zs = P.V.zones.filter(z => !z.only), i = Math.max(0, zs.findIndex(z => z.id === f.zone));
   for (let k = 0; k < 4; k++) {
     const z = zs[Math.random() < .3 ? clamp(i + (Math.random() < .5 ? -1 : 1), 0, zs.length - 1) : i], x = rnd(z.x0, z.x1);
     if (Math.abs(x - f.x) < 30 || crosses(P, f.x, x) || crowded(P, x, z.id, f) || (z.id !== f.zone && !room(P, z))) continue;
@@ -519,7 +616,10 @@ function updatePlay(dt){
   if (P.chute) { const u = clamp((P.t - P.chute.t0) / Math.max(.5, P.chute.dur), 0, 1); P.chute.y = lerp(P.chute.y0, P.chute.y1, ease(u)); }
   if (!P.beat) nextBeat(P);
   const b = P.beat; b.t += gd;
-  if (b.type === "boot") { b.L.n = b.t * 60; if (b.t > 2.2) P.beat = null; }
+  if (b.type === "boot") { b.L.n = b.t * 60; if (b.t > 2.2) tour(P); }
+  else if (b.type === "tour") { b.L.n = b.t * 40; const u = clamp(b.t / b.dur, 0, 1), [x0, x1] = b.span;   // left to right across the arena, then back to the Cornucopia
+    P.cam = P.camT = {x:lerp(x0, x1, ease(u)), y:210, z:1}; P.zone = b.zones.reduce((a, z) => Math.abs((z.x0 + z.x1) / 2 - P.cam.x) < Math.abs((a.x0 + a.x1) / 2 - P.cam.x) ? z : a);
+    if (u >= 1) { const z = P.Z.corn; P.cam = P.camT = {x:(z.x0 + z.x1) / 2, y:210, z:1}; P.zone = z; P.cut = P.t; P.beat = null; } }
   else if (b.type === "card") { b.L.n = b.t * 40; P.camT.z = 1 + Math.min(.22, b.t * .05); if (b.t >= b.dur) endBeat(P); }
   else if (b.type === "fallen") { const i = Math.floor(b.t / 1.8); if (i !== b.k && i < b.L.list.length) { b.k = i; P.flash = .35; } b.L.n = Math.min(b.L.list.length, i + 1);
     P.camT.x = P.V.w / 2 + Math.sin(P.t * .12) * P.V.w * .3; if (b.t >= b.dur) endBeat(P); }
@@ -530,12 +630,50 @@ function updatePlay(dt){
       if (!b.L.applied) { b.L.n = tt * CPS; const fr = b.L.n / b.e.text.length;
         act(P, b, fr);
         if (b.L.n >= b.e.text.length) applyBeat(P, b); }
-      else { act(P, b, 1); if (b.t - b.tApply >= b.hold) endBeat(P); }
+      else { act(P, b, 1); const going = b.t - b.tApply < b.hold + 4 && b.e.who.some(n => { const f = P.figs.get(n); return f && f.mv && !f.dead; }) || (P.light.haz || []).some(h => h.kind === "toast" && !h.popped);   // let them get where they were going, and the toast pop
+        if (b.t - b.tApply >= b.hold && !going) endBeat(P); }
     }
   }
   if (b.type !== "winner") { wrapUp(P); background(P); }
+  world(P, gd);
   P.fx = P.fx.filter(q => P.t - q.t0 < 2.4); if (P.sets.length) P.sets = P.sets.filter(s => s.end > P.t);
   record(P);
+}
+// The arena's moving parts. A pose change restarts its clock (f.pt0: strikes play once from there). A pushed set piece rolls along with
+// whoever pushes it. Two Inches Tall: the robot vacuum roams the counter in its event (or drives up to a scene, P.vacT) and anyone on top
+// rides it; Biscuit wanders in its event (or comes at a scene, P.catT); people out of a scene get out of their way; the toaster pops.
+const TOAST = 1.6;   // seconds from the lever going down to the pop (arenas.js tiny draws the same)
+function world(P, gd){
+  const L = P.light;
+  for (const f of P.figs.values()) if (f.pose !== f.lp) { f.lp = f.pose; f.pt0 = P.t; }
+  // the camera keeps up with a scene's people while they travel (not with someone deliberately leaving the shot)
+  const b = P.beat; if (b && b.type === "event" && !P.pan && !P.replay) { const fs = b.e.who.map(n => P.figs.get(n)).filter(f => f && !f.inside && !f.gone && !(f.mv && f.mv.off));
+    if (fs.some(f => f.mv)) { const xs = fs.map(f => f.x), lo = Math.min(...fs.map(f => f.gy ?? f.y)); P.camT.x = clamp((Math.min(...xs) + Math.max(...xs)) / 2, 0, P.V.w); P.camT.y = Math.min(210, 210 + lo - 300); } }   // and up, after a climber
+  for (const q of P.sets) if (q.follow) { const f = P.figs.get(q.follow); if (f) { const nx = f.x + q.dx; q.spin = (q.spin || 0) + (nx - q.x) / 22; q.x = nx; } }
+  if (P.S.id !== "tiny") return;
+  L.clock = P.G.clock();
+  if (L.ev === 0) { if (L.vacX == null) L.vacX = 300;
+    if (P.vacT != null) { const d = P.vacT - L.vacX; L.vacX += Math.sign(d) * Math.min(Math.abs(d), (P.vacFast ? 260 : 150) * gd);
+      if (P.vacGo && ![...P.figs.values()].some(f => f.mv && f.mv.toVac)) { P.vacGo = false; P.vacT = null; P.vacFast = false; } }
+    else { const b = P.beat, xs = b && b.type === "event" ? b.e.who.map(n => P.figs.get(n)).filter(f => f && !f.dead && !f.inside).map(f => f.x) : [];
+      if (xs.some(x => Math.abs(x - L.vacX) < 340 && Math.sign(x - L.vacX) === (P.vacD || 1))) P.vacD = -(P.vacD || 1);   // roams around a scene it isn't in, never through it
+      L.vacX += (P.vacD || 1) * 150 * gd; if (L.vacX > P.V.w - 420) P.vacD = -1; if (L.vacX < 200) P.vacD = 1; } }
+  if (L.ev === 1) { if (L.catX == null) L.catX = P.V.w - 60;
+    if (P.catT == null && (P.catW == null || Math.abs(L.catX - P.catW) < 8)) P.catW = rnd(1400, P.V.w - 300);
+    const d = (P.catT ?? P.catW) - L.catX; L.catStep = Math.abs(d) > 4; L.catX += Math.sign(d) * Math.min(Math.abs(d), (P.catT != null ? 170 : 45) * gd); }   // prowls; comes fast when it's after someone
+  for (const f of P.figs.values()) if (f.onVac != null && (f.mv || f.toss)) f.onVac = null;   // they got off
+  for (const f of P.figs.values()) if (f.onVac != null && !f.dead) { f.x = (L.vacX ?? f.x) + f.onVac; f.y = f.gy = 280; }
+  const hx = L.ev === 0 ? L.vacX : L.ev === 1 ? L.catX + 65 : null;
+  if (hx != null) for (const f of P.figs.values()) {
+    if (f.dead || f.gone || f.inside || f.toss || f.mv || f.onVac != null || P.inv.has(f.id) || Math.abs(f.x - hx) > 190 || (f.gy ?? f.y) < 300) continue;
+    leaveBg(P, f); walk(P, f, clamp(f.x + (f.x >= hx ? 280 : -280), 40, P.V.w - 260), f.gy ?? f.y, f.zone, {pace:PACE.run, run:true}); f.idle = "look"; f.busy = (f.mv ? f.mv.end : P.t) + 1; }
+  for (const h of L.haz || []) if (h.kind === "toast" && !h.popped && P.t - h.t0 >= TOAST) { h.popped = 1; const z = zoneOf(P, "toaster");
+    for (const f of P.figs.values()) if (f.inside && f.zone === "toaster") { f.inside = null; f.toss = {pop:1, x0:z.in.x, y0:z.in.y, x1:z.in.x - 120, y1:z.y, t0:P.t, dur:.95, d:-1}; } }
+}
+// Before the Bloodbath: the arena's intro types while the camera travels the whole arena, naming each landmark it passes (drawPlay1).
+function tour(P){
+  const zones = P.V.zones.filter(z => !z.feast), L = {k:"sys", text:P.G.introText(P.S.intro), n:0}, vw = shot(P, {x:0, y:210, z:1}), w = vw.x1 - vw.x0;
+  P.log.push(L); P.beat = {type:"tour", t:0, L, zones, span:[w / 2, Math.max(w / 2, P.V.w - w / 2)], dur:Math.max(L.text.length / 40 + 1.5, P.V.w / 900)};
 }
 /* ---------- replay ---------- */
 // The arena is recorded frame by frame (copies of everyone) from a little before each line starts; <- plays back the last line that
@@ -543,7 +681,7 @@ function updatePlay(dt){
 const REC = ["figs", "loot", "sets", "chute", "cam", "t", "light", "inv", "fx", "zone", "cut", "beat"];
 function record(P){
   const R = P.rec || (P.rec = {frames:[], marks:[], cur:null});
-  R.frames.push({figs:new Map([...P.figs].map(([n, f]) => [n, {...f}])), loot:P.loot.slice(), sets:P.sets.slice(), chute:P.chute && {...P.chute}, cam:{...P.cam}, t:P.t,
+  R.frames.push({figs:new Map([...P.figs].map(([n, f]) => [n, {...f}])), loot:P.loot.slice(), sets:P.sets.map(q => ({...q})), chute:P.chute && {...P.chute}, cam:{...P.cam}, t:P.t,
     light:{...P.light}, inv:new Set(P.inv), fx:P.fx.slice(), zone:P.zone, cut:P.cut, beat:P.beat && {type:P.beat.type === "event" ? "event" : "-", t:P.beat.t, move:P.beat.move}});
   const from = R.marks.length ? R.marks[0].t0 : P.t - 1;
   while (R.frames.length > 1 && R.frames[0].t < from) R.frames.shift();
@@ -564,6 +702,7 @@ function replay(){
 function skip(){
   const P = PLAY, b = P.beat; if (!b || P.done) return;
   if (b.type === "event" && !b.L.applied) applyBeat(P, b);
+  if (b.type === "tour") { b.L.n = Infinity; const z = P.Z.corn; P.cam = P.camT = {x:(z.x0 + z.x1) / 2, y:210, z:1}; P.zone = z; }
   if (b.type === "event" || b.type === "card") {
     for (const e of P.G.fastForward()) { P.log.push({k:"ev", e, clock:P.G.clock(), n:Infinity, applied:true});
       for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; } } }
@@ -625,10 +764,12 @@ function transcriptRows(g, W){
     else if (L.k === "ev") { let o = 0, lastRow = null;
       wrapAt(g, L, L.e.text, W).forEach((line, j) => { if (j > 0 && o >= L.n) return; lastRow = {k:"ev", L, j, age, cur, text:line.slice(0, Math.max(0, Math.floor(L.n) - o))}; rows.push(lastRow); o += line.length + 1; });
       if (lastRow) lastRow.tail = cur;
-      if (cur && L.applied && L.e.vict.length) rows.push({k:"out", L});
+      if (cur && L.applied && L.e.vict.length) { const v = L.e.vict;   // wrapped, never cut: every name shows
+        for (const line of g.wrap(`${v.join(" AND ").toUpperCase()} ${v.length > 1 ? "ARE" : "IS"} OUT  ·  ${P.G.alive().length} REMAIN`, W - 2)) rows.push({k:"out", text:line}); }
       rows.push({k:"gap"}); }
     else if (L.k === "fallen") { rows.push({k:"sep", text:"The Fallen"});
-      if (!L.list.length) rows.push({k:"sys", text:"No cannons today. Everyone made it through."}); else L.list.slice(0, L.n).forEach(n => rows.push({k:"fallen", n}));
+      if (!L.list.length) rows.push({k:"sys", text:"No cannons today. Everyone made it through."}); else L.list.slice(0, L.n).forEach(n => { const off = W >= 62 ? 32 : 24, fl = g.wrap(P.G.fateText(n), Math.max(10, W - off));
+        rows.push({k:"fallen", n, fate:fl[0] || "", off}); for (const t of fl.slice(1)) rows.push({k:"fate", text:t, off}); });
       rows.push({k:"gap"}); }
     else if (L.k === "winner") { rows.push({k:"sep", text:"Victor"}); for (const line of g.wrap(L.text, W)) rows.push({k:"win", text:line}); rows.push({k:"gap"}, {k:"stand"});
       const order = P.G.NAMES.slice().sort((a, b) => (P.G.T[a].alive ? -1 : P.G.T[a].place) - (P.G.T[b].alive ? -1 : P.G.T[b].place)), half = W >= 60 ? Math.ceil(order.length / 2) : order.length;   // one column when narrow
@@ -655,8 +796,9 @@ function transcript(g, c, r, w, h, t){
       const end = richLine(g, c + 8, y, R.text, col, hi, R.cur && R.L.applied ? new Set(R.L.e.vict) : null);
       if (R.tail && !R.L.applied) cursor(g, end, y, t);
     }
-    else if (R.k === "out") { const v = R.L.e.vict; g.txt(c + 8, y, ` ${v.join(" AND ").toUpperCase()} ${v.length > 1 ? "ARE" : "IS"} OUT  ·  ${G.alive().length} REMAIN `.slice(0, w - 8), "bg", "f5"); }
-    else if (R.k === "fallen") { const T = G.T[R.n]; g.icon(c + 8, y, "skull", "f5"); g.txt(c + 11, y, R.n, "f5"); const wide = w >= 70; g.txt(c + 27, y, wide ? `District ${T.d}` : `D${T.d}`, "f3"); g.txt(c + (wide ? 40 : 32), y, G.fateText(R.n).slice(0, w - (wide ? 42 : 33)), "f3"); }
+    else if (R.k === "out") g.txt(c + 8, y, ` ${R.text} `, "bg", "f5");
+    else if (R.k === "fate") g.txt(c + 8 + R.off, y, R.text, "f3");
+    else if (R.k === "fallen") { const T = G.T[R.n]; g.icon(c + 8, y, "skull", "f5"); g.txt(c + 11, y, R.n, "f5"); const wide = w >= 70; g.txt(c + 27, y, wide ? `District ${T.d}` : `D${T.d}`, "f3"); g.txt(c + 8 + R.off, y, R.fate, "f3"); }
     else if (R.k === "win") richLine(g, c + 8, y, R.text, "f5", "f6");
     else if (R.k === "stand") g.txt(c + 8, y, "FINAL STANDINGS", "f3");
     else if (R.k === "rank") for (const [cc, it] of [[c + 8, R.a], [c + 46, R.b]]) { if (!it) continue; const [k, n] = it, T = G.T[n];
@@ -758,8 +900,9 @@ function drawPlay1(g, f, t){
   g.box(cam.c, cam.r, cam.w, cam.h, "f2", `CAM ${String(zi + 1).padStart(2, "0")}  ${P.zone ? P.zone.name : ""}`, "f4");
   const ml = LY.big ? "Restore" : "Maximize", mx = cam.c + cam.w - ml.length - 9;
   g.rect(mx - 1, cam.r, ml.length + 7, 1, "bg"); keybar(g, cam.r, [["M", ml, toggleBig]], mx);
-  for (const q of P.figs.values()) { const T = G.T[q.id]; q.armed = T.weapon > 0; q.tone = q.dead ? .38 : P.inv.has(q.id) ? 1 : q.id === G.sponsor ? .8 : .58; }
-  const figs = [...P.loot, ...P.sets.filter(s => s.back), ...[...P.figs.values()].filter(q => !q.gone && !q.inside), ...P.sets.filter(s => !s.back)]; if (P.chute) figs.push(P.chute);
+  for (const q of P.figs.values()) { const T = G.T[q.id]; q.armed = T.weapon > 0; q.tone = q.dead ? .38 : P.inv.has(q.id) ? 1 : q.id === G.sponsor ? .8 : .58;
+    if (T.alive) q.hurt = T.hp < 35 ? 3 : T.hp < 60 ? 2 : T.hp < 85 ? 1 : 0; }
+  const figs = [...P.loot, ...P.sets.filter(s => s.back), ...[...P.figs.values()].filter(q => !q.gone && !q.inside).sort((p, q) => P.inv.has(p.id) - P.inv.has(q.id)), ...P.sets.filter(s => !s.back)]; if (P.chute) figs.push(P.chute);
   const R = P.V.render(f, LY.fine, P.cam, P.t, P.light, figs);
   const cx = g.ctx; cx.save(); cx.beginPath(); cx.rect(area.c * g.cw, area.r * g.ch, area.w * g.cw, area.h * g.ch); cx.clip();
   lock(f, R);
@@ -773,6 +916,7 @@ function drawPlay1(g, f, t){
     if (row < area.r || row > area.r + area.h - 1) continue; taken.push({row, col, w}); g.txt(col, row, q.text, q.bad ? "f5" : "f6", "bg");
     let x = col; for (const [s, it] of q.parts) { if (it) g.txt(x, row, s, "it", "bg"); x += s.length + 2; } }
   if (P.t - P.cut < CUT) noise(f, LY.fine, (P.t - P.cut) / CUT);
+  if (b.type === "tour" && P.zone) { const s = ` ${P.zone.name} `; g.txt(Math.round(area.c + (area.w - s.length) / 2), area.r + area.h - 3, s, "bg", "f6"); }   // the landmark in shot
   if (P.replay && Math.floor(now() * 2) % 2 === 0) g.txt(area.c + 1, area.r, " << REPLAY ", "bg", "f6");
   if (b.type === "fallen" && b.L.list.length) { const n = b.L.list[clamp(b.k, 0, b.L.list.length - 1)], w2 = g.bannerW(n, .5), x = Math.round(area.c + (area.w - w2) / 2);
     g.banner(x, 4, n, "f6", "f1", .5); const s = `DISTRICT ${G.T[n].d}  ·  CANNON ${clamp(b.k, 0, 99) + 1} OF ${b.L.list.length}`; g.txt(Math.round(area.c + (area.w - s.length) / 2), 7, s, "f5", "bg"); }

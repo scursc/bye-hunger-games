@@ -8,6 +8,8 @@ const H = 400, PS = 1.5;
 const RAMP = " .:;+ox*%#@", LCOL = ["f0","f1","f2","f3","f4","f5","f6"], LV = [.045,.12,.22,.34,.5,.68,.86];
 const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => v / 16 - .5);
 const gy = v => { const c = Math.max(0, Math.min(255, Math.round(v * 255))); return `rgb(${c},${c},${c})`; };
+// a stage hazard (hot stove, toaster, the cat): painted with its green channel knocked out, which ascii() reads as "draw this in C.hz"
+const hz = v => { const c = Math.max(48, Math.min(255, Math.round(v * 255))); return `rgb(${c},0,${c})`; };
 const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const wave = (x, t) => Math.sin(x * .031 + t * .9) * .5 + Math.sin(x * .077 - t * 1.3 + 1.7) * .3 + Math.sin(x * .013 + t * .4) * .2;
 
@@ -88,7 +90,15 @@ const POSE = {
   // both hands on something, leaning back and pulling (the other one does the same, facing them)
   tug:     (t, p) => { const g = S(t * 4.5 + p); return {lean:-.22 + .12 * g, shake:.15, legs:[[.55, .25], [-.45 + .1 * g, .1]], aim:Math.PI / 2, arms:[[1.45, .15], [1.55, .05]]}; },
   // something big held up overhead, wobbling under it
-  lift:    (t, p) => { const g = S(t * 5 + p); return {lean:.05 * g, rise:AB(t * 2.5 + p), legs:[[.2 + .12 * g, .25], [-.2 + .12 * g, .25]], head:[0, 1], arms:[[2.75 + .08 * g, -.3], [2.9 + .08 * g, -.35]]}; },
+  lift:    (t, p) => { const g = S(t * 5 + p); return {lean:.04 * g, legs:[[.3, .2], [-.3, .2]], head:[0, 1], arms:[[2.75 + .08 * g, -.3], [2.9 + .08 * g, -.35]]}; },
+  // walking with something held up overhead (app.js move "carry"): the stride follows the ground covered
+  carry:   (t, p) => { const a = S(p) * .4; return {lean:.04, legs:[[a, Math.max(0, a) * .6], [-a, Math.max(0, -a) * .6]], head:[0, 1], arms:[[2.75, -.3], [2.9, -.35]]}; },
+  // lying flat and very still, eyes shut (no breathing)
+  playdead:() => ({rot:-Math.PI / 2, slide:4, legs:[[.15, 0], [-.1, 0]], arms:[[.2, 0], [-.2, 0]]}),
+  // tipping over backwards, arms flailing (someone behind them catches: catch)
+  fallback:(t, p) => ({rot:-.85, slide:-3, hipY:-34, shake:.2, legs:[[.5, .4], [.1, .2]], head:[-1, 0], arms:[[2.6 + .3 * S(t * 9 + p), .4], [2.2 - .3 * S(t * 9 + p), .5]]}),
+  // braced, arms out low in front, to take someone's weight
+  catch:   () => ({hipY:-34, lean:.3, legs:[[.6, .7], [-.45, .3]], head:[1, 1], arms:[[1.35, .9], [1.45, .7]]}),
   // leaning into something heavy and pushing it along
   push:    (t, p) => { const g = S(t * 3 + p); return {lean:.6, hipY:-37, legs:[[.55 + .25 * g, .45], [-.5 + .25 * g, .25]], head:[2, 0], aim:Math.PI / 2, arms:[[1.65, .1], [1.55, .1]]}; },
   // sitting low in a tub (a set piece in front hides the legs), arms out on the rim
@@ -108,6 +118,8 @@ const POSE = {
 };
 POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
+// strikes that play once in a scene (cycles a second): app.js times the hit from these (IMPACT)
+const ONCE = {punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
 const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
 
 /* ---------- what people hold ---------- */
@@ -185,7 +197,7 @@ const rr = (x, x0, y0, x1, y1) => x.fillRect(x0, y0, x1 - x0, y1 - y0);
 const ACC = {
   // hats: big shapes that stick out of the head's outline, so each reads by its silhouette
   tophat:    {draw:(x, H) => { rr(x, H[0] - 11, H[1] - 7.5, H[0] + 11, H[1] - 4.5); rr(x, H[0] - 6.8, H[1] - 26, H[0] + 6.8, H[1] - 6); }},
-  cap:       {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 3.6], 7.8, 5.4, 0); gp(x, [H[0] + 2, H[1] - 5], [H[0] + 16, H[1] - 3], [H[0] + 15, H[1] - .4], [H[0] + 2, H[1] - 1.4]); }},
+  cap:       {draw:(x, H) => { ge(x, [H[0] - .4, H[1] - 4.2], 7.8, 5, 0); gp(x, [H[0] + 2, H[1] - 5.4], [H[0] + 11.5, H[1] - 4.4], [H[0] + 11, H[1] - 2.6], [H[0] + 2, H[1] - 2.8]); }},
   partyhat:  {draw:(x, H) => { gp(x, [H[0] - 7.5, H[1] - 4], [H[0] + 3, H[1] - 27], [H[0] + 7.5, H[1] - 4]); ge(x, [H[0] + 3.4, H[1] - 28.5], 3.8, 3.8, 0); }},
   propeller: {draw:(x, H, sh, hip, t) => { ge(x, [H[0], H[1] - 3.6], 7.8, 6.2, 0); gl(x, 1.8, [H[0], H[1] - 9], [H[0], H[1] - 16]);
     const c = Math.cos(t * 13); gp(x, [H[0], H[1] - 16], [H[0] + 13 * c, H[1] - 18.5], [H[0] + 13 * c, H[1] - 14.5]); gp(x, [H[0], H[1] - 16], [H[0] - 13 * c, H[1] - 18.5], [H[0] - 13 * c, H[1] - 14.5]); }},
@@ -213,7 +225,10 @@ const ACC = {
 const accTone = f => { const v = Math.round(255 * ((f.tone == null ? 1 : f.tone) >= .8 ? .42 : .26)); return `rgb(${v},${v},${v})`; };
 function person(x, f, t){
   const s = (f.h || 80) / 80, ph = f.ph || 0;
-  const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(t, ph, f)};
+  // a strike in a scene plays once from when it started (f.pt0), then holds its last frame instead of looping
+  const rate = f.once && f.pt0 != null && ONCE[f.pose], tt = rate ? Math.min(t - f.pt0, .985 / rate) : t;
+  const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(tt, rate ? 0 : ph, f)};
+  if (f.hurt >= 3 && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
   x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
   if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
@@ -247,14 +262,21 @@ function person(x, f, t){
   if (wpn && held !== wpn && (!GEAR[held] || GEAR[held].prop)) hold(x, wpn, back, aimOf(wpn, q.arms[0]), q, back, body);   // a prop in the front hand: the weapon's in the other
   if (q.ground) hold(x, q.ground, [10, -3], Math.PI, q, back, body);
   if (q.fly >= 0) { const v = q.fly;
-    if (q.shot === "arrow") { const ax = hand[0] + 14 + v * 130, ay = hand[1] + v * v * 8; x.fillStyle = x.strokeStyle = ITEM; gl(x, 1.8, [ax - 15, ay], [ax, ay]); gp(x, [ax + 5, ay], [ax - 1, ay - 2.6], [ax - 1, ay + 2.6]); }
-    else hold(x, q.shot || "ball", [sh[0] + 12 + v * 95, sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40], Math.PI, q, back, body); }
+    if (q.shot === "arrow") { const ax = hand[0] + 14 + v * (f.reach || 130), ay = hand[1] + v * v * 8; x.fillStyle = x.strokeStyle = ITEM; gl(x, 1.8, [ax - 15, ay], [ax, ay]); gp(x, [ax + 5, ay], [ax - 1, ay - 2.6], [ax - 1, ay + 2.6]); }
+    else hold(x, q.shot || "ball", [sh[0] + 12 + v * (f.reach || 95), sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40], Math.PI, q, back, body); }
   x.fillStyle = x.strokeStyle = body;
   // head + hair
   x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
-  if (f.hair === "long") { x.beginPath(); x.ellipse(head[0] - 3.2, head[1] + 4, 4.8, 10, .15, 0, Math.PI * 2); x.fill(); }
+  if (f.hair === "long") { x.beginPath(); x.ellipse(head[0] - 4.6, head[1] + 5, 5.8, 12.5, .2, 0, Math.PI * 2); x.fill(); x.beginPath(); x.ellipse(head[0] - .6, head[1] - 4, 7.4, 4.4, 0, 0, Math.PI * 2); x.fill(); }
   else { x.beginPath(); x.ellipse(head[0] - .8, head[1] - 3.6, 7, 4, 0, 0, Math.PI * 2); x.fill(); }
   if (acc && !acc.back) { x.fillStyle = x.strokeStyle = accTone(f); acc.draw(x, head, sh, hip, t + ph); }
+  // what's happened to them (app.js: f.hurt 1-3 from their HP, f.band after a first-aid kit, f.coat = frosting or flour)
+  if (f.coat) { x.fillStyle = x.strokeStyle = body; for (const [dx, dy, r] of [[-4, -7, 4.6], [3, -8, 4], [-7, 0, 3.4], [sh[0] - head[0] - 7, sh[1] - head[1] + 1, 4], [sh[0] - head[0] + 7, sh[1] - head[1] + 2, 3.6]]) ge(x, [head[0] + dx, head[1] + dy], r, r, 0);
+    gl(x, 3, [sh[0] + 6, sh[1] + 2], [sh[0] + 7, sh[1] + 12]); }
+  if (f.hurt || f.band) { const dk = "rgb(55,55,55)"; x.fillStyle = x.strokeStyle = dk;
+    if (f.hurt >= 1) ge(x, [head[0] + 3.4, head[1] - 1], 3.4, 2.8, 0);   // a black eye
+    if (f.hurt >= 2) { gl(x, 2.4, [sh[0] - 3, sh[1] + 5], [sh[0] + 4, sh[1] + 11]); gl(x, 2.2, [hip[0] + 2, hip[1] - 8], [hip[0] - 4, hip[1] - 3]); }   // scrapes
+    if (f.band) { gl(x, 2.6, [head[0] - 7, head[1] - 3.5], [head[0] + 7, head[1] - 1.5]); } }   // a bandage round the head
   x.restore();
 }
 
@@ -287,11 +309,14 @@ const SETS = {
   packet:  (x, X, Y) => rr(x, X - 26, Y - 18, X + 26, Y),
   card:    (x, X, Y) => gp(x, [X - 40, Y - 70], [X + 40, Y - 76], [X + 42, Y - 20], [X - 38, Y - 16]),   // a big card on the wall: a recipe, a nutrition label
 };
+// a grape, a pea, a blueberry, a meatball on the ground, rolling (f.spin: app.js turns it as it's pushed)
+SETS.grape = (x, X, Y, d, t, w, f) => { ge(x, [X, Y - 22], 22, 22, 0); const a = (f && f.spin) || 0, c = x.fillStyle; x.fillStyle = x.strokeStyle = "rgb(40,40,40)";
+  gl(x, 3, [X + Math.cos(a) * 16, Y - 22 + S(a) * 16], [X - Math.cos(a) * 16, Y - 22 - S(a) * 16]); x.fillStyle = x.strokeStyle = c; };
 // a lid dropped on whatever someone went into (app.js: f.w = the opening's half width)
 SETS.lid = (x, X, Y, d, t, w = 30) => { x.beginPath(); x.ellipse(X, Y, w + 4, Math.max(7, w * .2), 0, Math.PI, 0); x.fill(); rr(x, X - 7, Y - Math.max(7, w * .2) - 9, X + 7, Y - Math.max(7, w * .2) + 1); };
 // how tall each set piece stands, for going into it (app.js "into ... set")
 const SETTOP = {cap:12, thimble:34, eggshell:22, spoon:14, teabag:34, shaker:74, cup:42, sponge:10, blanket:14, tent:46, box:16, shell:17, mitt:22, jar:66, crate:40, drop:18, packet:18, coaster:4, puddle:0, trap:4};
-function setPiece(x, f, t){ const d = SETS[f.piece]; if (d) d(x, f.x, f.y, f.dir || 1, t, f.w); }
+function setPiece(x, f, t){ const d = SETS[f.piece]; if (d) d(x, f.x, f.y, f.dir || 1, t, f.w, f); }
 
 // A sponsor's parachute: canopy, lines, crate. f.y = bottom of the crate.
 function chute(x, f){
@@ -479,19 +504,20 @@ const RAMP70 = " .'`^\",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#M
 const lvlOf = v => { if (v < LV[0]) return -1; let k = 0; while (k < 6 && v >= LV[k + 1]) k++; return k; };
 function ascii(g, area, d, fd, sw){
   const w = area.w, h = area.h, n = w * h;
-  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n), IQ = new Uint8Array(n);
+  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n), IQ = new Uint8Array(n), HZ = new Uint8Array(n);
   for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) {
-    let s = 0, tp = 0, f = 0, ft = 0, fw = 0, q = 0, iq = 0;
+    let s = 0, tp = 0, f = 0, ft = 0, fw = 0, q = 0, iq = 0, hc = 0;
     for (let yy = 0; yy < 4; yy++) { const o = ((cy * 4 + yy) * sw + cx * 2) * 4;
-      for (let xx = 0; xx < 2; xx++) { const j = o + xx * 4, v = d[j]; s += v; if (yy < 2) tp += v;
+      for (let xx = 0; xx < 2; xx++) { const j = o + xx * 4, v = d[j]; s += v; if (yy < 2) tp += v; if (d[j + 1] < v - 30) hc++;
         const fa = fd[j + 3], held = fd[j + 1] > fd[j] + 80, bit = 1 << ((yy >> 1) * 2 + xx); f += fa;   // held: ITEM green
         if (!held) { ft += fd[j] * fa; fw += fa; }
         if (fa > 100) { q |= bit; if (held) iq |= bit; } } }
-    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq;
+    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq; HZ[i] = hc >= 3;
   }
   const ctx = g.ctx, cw = g.cw, ch = g.ch, X0 = area.c * cw, Y0 = area.r * ch;
   const rows = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" ")));
-  const rects = LCOL.map(() => []), items = [];   // [x, y, w, h] in px
+  const rows0 = rows, rowsH = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" "))), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [];
+  let rects = rects0;   // [x, y, w, h] in px
   const at = (A, x, y) => A[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
   const edge = (A, x, y) => {
     const gx = at(A, x + 1, y - 1) + 2 * at(A, x + 1, y) + at(A, x + 1, y + 1) - at(A, x - 1, y - 1) - 2 * at(A, x - 1, y) - at(A, x - 1, y + 1);
@@ -504,12 +530,14 @@ function ascii(g, area, d, fd, sw){
     const i = y * w + x, px = X0 + x * cw, py = Y0 + y * ch;
     if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation; what they hold in the item colour
       const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i], iq = IQ[i];
-      if (q === 15 && !iq) rects[lvl].push([px, py, cw, ch]);
-      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : rects[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
+      if (q === 15 && !iq) rects0[lvl].push([px, py, cw, ch]);
+      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : rects0[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
       continue;
     }
+    rects = HZ[i] ? rectsH : rects0; const rows = HZ[i] ? rowsH : rows0;
     if (at(F, x - 1, y) > .3 || at(F, x + 1, y) > .3 || at(F, x, y - 1) > .3 || at(F, x, y + 1) > .3) continue; // dark halo keeps people legible
     const v = Lm[i], lvl = lvlOf(v);
+    if (HZ[i] && lvl >= 2) { rectsH[lvl].push([px, py, cw, ch]); continue; }   // hazards are solid, so they stand out from the scenery
     if (STYLE === "ascii") {
       if (lvl < 0) continue;
       const [m, gx, gyy] = edge(Lm, x, y);
@@ -532,14 +560,14 @@ function ascii(g, area, d, fd, sw){
     else if (m > .7 && v > .14) rows[Math.min(6, lvl + 1)][y][x] = dirCh(gx, gyy);
     else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) rows[lvl][y][x] = RAMP[Math.min(RAMP.length - 1, q)]; }
   }
-  for (let k = 0; k < 7; k++) { if (!rects[k].length) continue; ctx.fillStyle = g.C[LCOL[k]]; for (const [rx, ry, rw, rh] of rects[k]) ctx.fillRect(rx, ry, rw - gap * 0, rh); }
+  for (const [R, col] of [[rects0, k => g.C[LCOL[k]]], [rectsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { if (!R[k].length) continue; ctx.fillStyle = col(k); for (const [rx, ry, rw, rh] of R[k]) ctx.fillRect(rx, ry, rw, rh); }
   ctx.fillStyle = g.C.it; for (const [rx, ry, rw, rh] of items) ctx.fillRect(rx, ry, rw, rh);
   ctx.font = g.font; ctx.textBaseline = "alphabetic";
   const base = Math.round(ch * .8);
-  for (let k = 0; k < 7; k++) { ctx.fillStyle = g.C[LCOL[k]];
-    for (let y = 0; y < h; y++) { const s = rows[k][y].join(""); if (s.trim()) ctx.fillText(s, X0, Y0 + y * ch + base); } }
+  for (const [RW, col] of [[rows0, k => g.C[LCOL[k]]], [rowsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { ctx.fillStyle = col(k);
+    for (let y = 0; y < h; y++) { const s = RW[k][y].join(""); if (s.trim()) ctx.fillText(s, X0, Y0 + y * ch + base); } }
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
-  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, GEAR, ACC, SETS, SETTOP, POSES:Object.keys(POSE)}};
+  kit:{box, vgrad, piece, grain, gy, hz, hash, wave, windowPane, person, GEAR, ACC, SETS, SETTOP, POSES:Object.keys(POSE)}};
 })();

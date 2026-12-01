@@ -90,7 +90,7 @@ any:[
 "[A] and [B] argue about whether a hot dog is a sandwich for a full hour.",
 "[A] lends [B] a hoodie and starts planning how to get it back.",
 "[A] and [B] play twenty questions. The answer is always 'a snack.'",
-"[A] spots [B] across a clearing. They both wave awkwardly and walk away.",
+"[A] spots [B] across the arena. They both wave awkwardly and walk away.",
 "[A] gives [B] directions. They're the wrong directions, but very confident.",
 "[A] and [B] try to start a group chat with no signal. They draw it in the dirt instead.",
 "[A] tells [B] a secret. [B] immediately forgets what it was.",
@@ -108,7 +108,7 @@ any:[
 "[A] offers [B] a granola bar as a distraction. The granola bar was real, though.|B<A",
 "[A] and [B] team up on [C], then high-five about it, which is a little much.|C<AB",
 "[A] shoots [B] with a bow [A:he] found an hour ago. Beginner's luck.|B<A",
-"[A] pushes [B] into a ditch and doesn't even look back.|B<A",
+"[A] shoves [B] to the ground and doesn't even look back.|B<A",
 "[A] takes out [B] while [C] films the whole thing.|B<A",
 "[A] tries to look cool jumping off a ledge in front of everyone.|A=Tried to look cool",
 "[A] eats a mushroom [A:he] found and is very, very confident about it.|A=The mushroom",
@@ -202,7 +202,7 @@ up:[
 },
 love:{
 start:[
-"[A] catches [B] looking [A:his] way. [B] suddenly becomes very interested in a rock.",
+"[A] catches [B] looking [A:his] way. [B] suddenly becomes very interested in [B:his] own shoes.",
 "[A] and [B] reach for the same water bottle. Their hands touch. Neither lets go.",
 "[A] writes [B]'s name in the dirt, panics, and scuffs it out.",
 "[A] laughs at everything [B] says, even the parts that aren't jokes.",
@@ -246,7 +246,7 @@ save:[
 "[C] has [B] cornered until [A] shows up swinging.",
 "[A] yanks [B] out of the way at the last second. [C] grabs nothing but air.",
 "[A] talks [C] down while [B] slips away. [B] owes [A] forever now.",
-"[A] throws a rock at [C] just in time. [B] runs and doesn't look back.",
+"[A] throws a shoe at [C] just in time. [B] runs and doesn't look back.",
 "[A] steps between [B] and [C] and just stares. [C] decides it isn't worth it.",
 "[A] yells [B]'s name, and [B] ducks just as [C] swings."
 ],
@@ -254,12 +254,12 @@ grief:{
 pal:[
 "[A] hears about [B] and doesn't say anything for a long time.",
 "[A] finishes the secret handshake alone, for [B].",
-"[A] carves [B]'s name into the nearest tree. The bromance lives on.",
+"[A] writes [B]'s name on [A:his] hand. The bromance lives on.",
 "[A] saves [B]'s half of the snacks. [A:He] can't bring [A:himself] to eat them.",
 "[A] tells the sky that [B] was the funniest person in the whole arena.",
 "[A] keeps turning to tell [B] something, then remembers.",
 "[A] tells [B]'s favorite joke to nobody and laughs anyway.",
-"[A] leaves [B]'s spot by the fire empty all night.",
+"[A] leaves [B]'s spot empty all night.",
 "[A] wears [B]'s lucky hat for the rest of the Games."
 ],
 love:[
