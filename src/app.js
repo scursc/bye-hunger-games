@@ -21,7 +21,7 @@ const now = () => performance.now() / 1000;
 /* ---------- settings and roster (saved per browser) ---------- */
 const ARENAS = SCN.slice().sort((a, b) => a.order - b.order);
 const OKEY = "bhg.opts.v1";
-const opts = Object.assign({arena:"lava", sponsor:"Jazlaan", speed:1, story:false}, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
+const opts = Object.assign({arena:"lava", sponsor:"Jazlaan", speed:1, story:false, manual:false}, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
 if (qs.get("arena")) opts.arena = qs.get("arena");
 if (!ARENAS.some(s => s.id === opts.arena)) opts.arena = "lava";
 if (![1, 2, 4].includes(opts.speed)) opts.speed = 1;
@@ -91,6 +91,8 @@ function resetStats(){
 function cycleSponsor(d){ const list = ["", ...cast.map(c => c.name)]; let i = list.indexOf(opts.sponsor); if (i < 0) i = 0; opts.sponsor = list[(i + d + list.length) % list.length]; saveOpts(); echo(`sponsor ${opts.sponsor || "nobody"}`); }
 function cycleSpeed(){ opts.speed = opts.speed === 1 ? 2 : opts.speed === 2 ? 4 : 1; saveOpts(); echo(`speed ${opts.speed}x`); }
 function toggleMode(){ if (!arenaObj().story) return; opts.story = !opts.story; saveOpts(); echo(opts.story ? "mode story" : "mode random"); }
+// Auto off: every beat waits for ENTER (or a click on NEXT) before the story moves on.
+function toggleAuto(){ opts.manual = !opts.manual; saveOpts(); (screen === "play" ? note : echo)(opts.manual ? "auto off: ENTER moves the story on" : "auto on"); }
 function startGame(){
   if (HS.editing >= 0) commitEdit(); if (TR) return;
   const S = arenaObj(), story = opts.story && !!S.story;
@@ -226,6 +228,8 @@ function applyBeat(P, b){
     if (z.hp < a.hp) o.push(`-${a.hp - z.hp} HP`); else if (z.hp > a.hp) o.push(`+${z.hp - a.hp} HP`);
     if (o.length) P.fx.push({n, text:o.join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
 }
+// A finished beat moves on by itself, or (auto off) waits for ENTER.
+const endBeat = P => { if (opts.manual) P.beat.wait = true; else P.beat = null; };
 function updatePlay(dt){
   const P = PLAY; if (!P) return;
   P.flash = Math.max(0, P.flash - dt * 1.4);
@@ -238,16 +242,16 @@ function updatePlay(dt){
   if (!P.beat) nextBeat(P);
   const b = P.beat; b.t += gd;
   if (b.type === "boot") { b.L.n = b.t * 60; if (b.t > 2.2) P.beat = null; }
-  else if (b.type === "card") { b.L.n = b.t * 40; P.camT.z = 1 + Math.min(.22, b.t * .05); if (b.t >= b.dur) P.beat = null; }
+  else if (b.type === "card") { b.L.n = b.t * 40; P.camT.z = 1 + Math.min(.22, b.t * .05); if (b.t >= b.dur) endBeat(P); }
   else if (b.type === "fallen") { const i = Math.floor(b.t / 1.8); if (i !== b.k && i < b.L.list.length) { b.k = i; P.flash = .35; } b.L.n = Math.min(b.L.list.length, i + 1);
-    P.camT.x = P.V.w / 2 + Math.sin(P.t * .12) * P.V.w * .3; if (b.t >= b.dur) P.beat = null; }
+    P.camT.x = P.V.w / 2 + Math.sin(P.t * .12) * P.V.w * .3; if (b.t >= b.dur) endBeat(P); }
   else if (b.type === "event") {
     const tt = b.t - b.move;
     if (tt >= 0) {
       if (!b.L.applied) { b.L.n = tt * CPS; const fr = b.L.n / b.e.text.length;
         if (b.e.vict.length) { for (const n of b.e.by) { const f = P.figs.get(n); if (f && !f.mv && fr > .55) f.pose = "attack"; } for (const n of b.e.vict) { const f = P.figs.get(n); if (f && !f.mv && fr > .72) f.pose = "flinch"; } }
         if (b.L.n >= b.e.text.length) applyBeat(P, b); }
-      else if (b.t - b.tApply >= b.hold) P.beat = null;
+      else if (b.t - b.tApply >= b.hold) endBeat(P);
     }
   }
   // bystanders shuffle about now and then
@@ -265,6 +269,13 @@ function skip(){
       for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; } } }
   }
   P.beat = null; P.chute = null; note("skipped ahead");
+}
+// ENTER: finish the line being typed, or move on once it's done (the only way forward with auto off).
+function proceed(){
+  const P = PLAY, b = P && P.beat; if (!b || P.done) return;
+  P.paused = false;
+  if (b.type === "event") { if (b.L.applied) P.beat = null; else applyBeat(P, b); }
+  else if (b.type === "card" || b.type === "fallen") { if (b.t < b.dur) b.t = b.dur; else P.beat = null; }
 }
 function gift(kind){
   const P = PLAY, G = P.G;
@@ -324,6 +335,7 @@ function transcriptRows(g, W){
       for (let k = 0; k < half; k++) rows.push({k:"rank", a:[k, order[k]], b:order[k + half] ? [k + half, order[k + half]] : null});
       rows.push({k:"gap"}, {k:"end"}); }
   });
+  if (P.beat && P.beat.wait) rows.push({k:"next"});   // auto off: waiting for ENTER
   return rows;
 }
 function transcript(g, c, r, w, h, t){
@@ -351,6 +363,7 @@ function transcript(g, c, r, w, h, t){
       g.txt(cc, y, String(k + 1).padStart(2), k === 0 ? "f6" : "f3"); g.txt(cc + 3, y, n, k === 0 ? "f6" : T.alive ? "f5" : "f4"); g.txt(cc + 18, y, `D${T.d}`, "f2");
       if (T.kills) { g.icon(cc + 22, y, "star", "f4"); g.txt(cc + 24, y, String(T.kills), "f4"); } }
     else if (R.k === "end") { let x = c + 8; x += btn(g, x, y, "[ENTER] BACK HOME", leaveGame); btn(g, x + 2, y, "[R] RUN IT BACK", rematch); }
+    else if (R.k === "next") cursor(g, c + 7 + btn(g, c + 8, y, "[ENTER] NEXT", proceed), y, t);
   });
 }
 function tags(g, R, area){
@@ -450,7 +463,7 @@ function drawPlay(g, f, t){
   if (G.sponsor) { g.txt(fx + 13, fy, `sponsoring ${G.sponsor}`, "f3"); g.icon(fx + 39, fy, "chute", G.credits ? "f4" : "f1"); g.txt(fx + 41, fy, `${G.credits} left`, "f3"); }
   else g.txt(fx + 13, fy, P.story ? "story replay" : "no sponsor", "f2");
   const lab = G.powerLabels(), canGift = !!G.sponsor && G.credits > 0 && !P.done && G.T[G.sponsor].alive;
-  keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], "|",
+  keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], "|",
     ["K", "Kit", () => gift("kit"), canGift], ["W", "Weapon", () => gift("weapon"), canGift], ["F", "Food", () => gift("food"), canGift], "|",
     ["7", lab[0].slice(0, 16), () => power("0"), G.canPower("0")], ["8", lab[1].slice(0, 16), () => power("1"), G.canPower("1")], ["9", "Feast", () => power("feast"), G.canPower("feast")], "|",
     ["ESC", "Home", () => { if (P.done || P.leaveAt > now()) leaveGame(); else { P.leaveAt = now() + 2.5; note("press ESC again to leave"); } }]]);
@@ -514,6 +527,7 @@ function drawHome(g, f, t){
   g.icon(29, fr, "right", over(29, fr, 2) ? "f6" : "f3"); hit(29, fr, 2, 1, () => cycleSponsor(1));
   g.txt(34, fr, "MODE", "f2"); g.txt(39, fr, story ? "ORIGINAL STORY" : "RANDOM GAMES", S.story ? (over(39, fr, 14) ? "f6" : "f4") : "f3"); if (S.story) hit(39, fr, 14, 1, toggleMode);
   g.txt(56, fr, "SPEED", "f2"); g.txt(62, fr, `${opts.speed}x`, over(62, fr, 2) ? "f6" : "f4"); hit(62, fr, 2, 1, cycleSpeed);
+  g.txt(67, fr, "AUTO", "f2"); g.txt(72, fr, opts.manual ? "OFF" : "ON", over(72, fr, 3) ? "f6" : "f4"); hit(72, fr, 3, 1, toggleAuto);
   g.txt(3, fr + 1, story ? "replays the original finals-week story with the original 24 tributes" : sp !== "nobody" ? `${sp} gets 3 parachutes: K kit, W weapon, F food` : "no sponsor: nobody gets parachutes", "f2");
   const pw = g.bannerW("PLAY", .5) + 8, px = cols - pw - 4, hp = over(px, fr, pw, 3);
   g.rect(px, fr, pw, 3, hp ? "f6" : ((t * 1.4) | 0) % 2 ? "f4" : "f5");
@@ -545,7 +559,7 @@ addEventListener("keydown", e => {
     if (k === "Enter") { e.preventDefault(); if (HS.focus !== "cast") startGame(); else if (HS.col === 1) startEdit(HS.row);
       else { HS.adj = true; echo(`edit ${cast[HS.row].name}.${["district", "name", "pronouns", ...STAT][HS.col]} · arrows change it · ENTER when done`); } return; }
     if (k === "Delete" || (k === "Backspace" && HS.focus === "cast")) return removeTribute(HS.row);
-    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "p") startGame();
+    if (lk === "n") { e.preventDefault(); addTribute(); } else if (lk === "s") shuffleStats(); else if (lk === "t") shuffleTeams(); else if (lk === "r") resetStats(); else if (lk === "a") toggleAuto(); else if (lk === "p") startGame();
     return;
   }
   const P = PLAY; if (!P) return;
@@ -557,6 +571,8 @@ addEventListener("keydown", e => {
   else if (lk === "k" || lk === "w" || lk === "f") gift({k:"kit", w:"weapon", f:"food"}[lk]);
   else if (k === "7" || k === "8") power(String(+k - 7));
   else if (k === "9") power("feast");
+  else if (k === "Enter" || k === "ArrowRight") { e.preventDefault(); proceed(); }
+  else if (lk === "a") toggleAuto();
   else if (k === "PageUp" || k === "PageDown") scrollT(k === "PageUp" ? -10 : 10);
   else if (k === "Escape") { if (P.leaveAt > now()) leaveGame(); else { P.leaveAt = now() + 2.5; note("press ESC again to leave"); } }
 });
@@ -619,5 +635,5 @@ function frame(ms){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__bhg = {get screen(){ return screen; }, get M(){ return M; }, get P(){ return PLAY; }, get TR(){ return TR; }, start:startGame, opts, cast:() => cast, ready:true};
+window.__bhg = {get screen(){ return screen; }, get M(){ return M; }, get P(){ return PLAY; }, get TR(){ return TR; }, get hits(){ return hits; }, start:startGame, opts, cast:() => cast, ready:true};
 })();
