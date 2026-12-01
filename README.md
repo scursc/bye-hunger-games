@@ -9,9 +9,10 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 ## What's in it
 
 - **10 arenas**, each with its own painted scene and its own events: Two Inches Tall, The Floor Is Lava, Dinosaur Island, The Group Chat, Haunted Mansion, Pirate Seas, Finals Week, Thanksgiving Dinner, Warehouse Store Saturday and The DMV.
+- **Hardly a repeat.** Every arena has about 140 lines of its own on top of about 140 shared ones, and a game uses every line that fits before it brings one back.
 - **Your own tributes.** Rename them, sort them into districts (teams), set he or she, and give them stats: STR wins fights, WIT dodges accidents, LUCK finds gear. Teammates rarely turn on each other.
 - **Friendships and romances** that grow over a game. Close friends and couples protect each other, grieve when one of them falls and sometimes take revenge. If the last two can't bring themselves to fight, one of them steps aside.
-- **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart). Whatever they're holding (a weapon, a phone, food) shows up in teal, the one colour that isn't amber.
+- **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart). Whatever they're holding shows up in red, the one colour that isn't amber, and every weapon has its own look and its own move: knives stab, swords and axes slash, spears thrust, bows shoot, and bats, pans, trays, oars and bags swing.
 - **You watch it happen.** Nobody gets marched to the middle of the screen: the camera pans across the arena to wherever the next thing is already going on. When that can't work (someone in it is on screen and the rest are far away), the feed cuts to another camera through a burst of static.
 - **The arena is alive.** Everyone else gets on with their day: they wander about, pair up with friends to chat, joke, dance, play catch, share a snack or start an argument, and at night most of them fall asleep. They step aside to keep the middle of the shot clear.
 - **A slow start.** The Bloodbath is a scramble for supplies before it's a fight, and Day 1 is for settling in. The arena gets meaner from Day 3.
@@ -74,9 +75,9 @@ Plain JavaScript with no dependencies, loaded as classic scripts because ES modu
 | `src/sim.js` | The simulation: phases, events, deaths, stats, sponsors, friendships. No DOM |
 | `src/s/*.js` | The event text: one file per arena, plus `generic.js` shared by all of them |
 | `src/cast.js` | The default tributes and the saved roster |
-| `src/act.js` | Reads each event and decides what everyone in it acts out, and the pop-up beside their name |
+| `src/act.js` | Reads each event and decides what everyone in it acts out (`RULES`), what they hold (`ITEMS`) and the pop-up beside their name |
 | `src/tty.js` | Text, boxes, bars, banners and pixel icons on the character grid |
-| `src/scene.js`, `src/arenas.js` | The arena paintings, read back as text, and the people in them (every pose is in `POSE` in `scene.js`) |
+| `src/scene.js`, `src/arenas.js` | The arena paintings, read back as text, and the people in them (every pose is in `POSE` and every held thing in `GEAR`, in `scene.js`) |
 | `src/crt.js` | The curved CRT glass the picture is shown through |
 | `src/app.js` | The home and play screens, the camera (pans, framing), staging and walking, background life, and the controls |
 
@@ -93,5 +94,7 @@ Events are plain strings in `src/s/`. `[A]` to `[D]` stand for tributes, and `[A
 ```
 
 Friendship and romance lines live in `GENERIC.bond` in `generic.js`.
+
+What people act out comes from `RULES` in `src/act.js`, where the first pattern that matches the line wins, so a line with a new kind of action may need a pattern there (a line nothing matches is played as a chat, or as a look around for someone on their own). A weapon or other thing the line names (a bow, a frying pan, a tray) goes into the hands of the people in it in order, starting with `[A]`, or with the killer in a deadly line.
 
 To add an arena, make a `src/s/<id>.js` and give it a `<script>` tag in `index.html`, paint it in `src/arenas.js` with `SCENE.add`, and add its two Gamemaker button labels to `POWER` in `src/sim.js`.

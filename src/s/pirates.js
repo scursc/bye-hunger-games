@@ -20,7 +20,23 @@ bb:[
 "[A], [B], and [C] lower a lifeboat and then can't decide where to row.",
 "[A] makes [B] walk the plank.|B<A",
 "[A] swings from a rope and knocks [B] overboard.|B<A",
-"[A] trips over a coil of rope and goes straight over the side.|A=Fell overboard"
+"[A] trips over a coil of rope and goes straight over the side.|A=Fell overboard",
+"[A] grabs a cutlass and a three-cornered hat and is now unbearable.",
+"[A] grabs a harpoon and looks at the kraken. The kraken looks back.",
+"[A] grabs the ship's wheel and won't let go.",
+"[A] grabs an oar and starts rowing the ship. Alone. It's a big ship.",
+"[A] and [B] both put on eyepatches and immediately walk into each other.",
+"[A] teaches the parrot to yell 'run.' [B] runs.",
+"[A] and [B] climb into the same barrel. It's a tight barrel.",
+"[A] hands [B] a spyglass. [B] looks through the wrong end and screams.",
+"[A], [B], and [C] grab a cannon and point it in three different directions.",
+"[A], [B], and [C] climb the rigging and argue about who gets to be lookout.",
+"[A] leads [B] and [C] below deck. It's pitch black and something squeaks.",
+"[A], [B], [C], and [D] try to lift the anchor together. The anchor wins.",
+"[A] slashes [B] with a cutlass on the gangplank.|B<A",
+"[A] harpoons [B] off the rigging.|B<A",
+"[A] whacks [B] overboard with an oar.|B<A",
+"[A] swings on a rope like in the movies. The rope isn't tied to anything.|A=Untied rope"
 ],
 any:[
 "[A] practices [A:his] pirate voice. It's not good.",
@@ -49,7 +65,37 @@ any:[
 "[A] eats a whole jar of very old pickled something.|A=Very old pickles",
 "[A] gets scurvy in record time. Nobody packed fruit.|A=Scurvy",
 "[A] gets tangled in the anchor chain right as it drops.|A=Anchor chain",
-"[A] cuts the rope bridge while [B] is halfway across.|B<A"
+"[A] cuts the rope bridge while [B] is halfway across.|B<A",
+"[A] teaches the parrot to say please and thank you. The parrot refuses.",
+"[A] spends hours in the crow's nest yelling 'land ho' at clouds.",
+"[A] writes a message in a bottle. It's a one-star review of the ship.",
+"[A] tries to navigate by the stars and navigates by the ship's lantern instead.",
+"[A] folds the treasure map into a hat. It's a good hat.",
+"[A] polishes a cannon until [A:he] can see [A:his] face in it.",
+"[A] and [B] argue about whether the kraken is a good boy.",
+"[A] teaches [B] a sea shanty. [B] only ever learns the chorus.",
+"[A] and [B] try to catch fish with a cutlass.",
+"[A] plays cards with [B] for gold coins. They're both cheating. They both lose.",
+"[A] and [B] row to the island, pick one coconut, and row back.",
+"[A] gives [B] a pep talk at the front of the ship, wind in their hair.",
+"[A] and [B] take turns being captain. It changes every four minutes.",
+"[A], [B], and [C] build a raft out of barrels and make it about twenty feet.",
+"[A] gives [B] and [C] pirate names. They're all named after snacks.",
+"[A], [B], and [C] fire a cannon at the island and hit the palm tree. They feel terrible.",
+"[A], [B], and [C] form a crew and argue over who gets to say 'arr' first.",
+"[A], [B], [C], and [D] hold a vote for captain. Everyone votes for the parrot.",
+"[A], [B], [C], and [D] dance a jig on the deck. The kraken claps.",
+"[A], [B], [C], and [D] dig on the island all day and find the bottom of the hole.",
+"[A] runs [B] through with a cutlass in a proper duel.|B<A",
+"[A] fires a cannon and actually hits something. It was [B].|B<A",
+"[A] tells the kraken that [B] is the captain.|B<A",
+"[A] and [B] maroon [C] on the island with the one palm tree.|C<AB",
+"[A] skewers [B] with a harpoon from the crow's nest.|B<A",
+"[A] knocks [B] overboard while [C] is busy with the parrot.|B<A",
+"[A] climbs to the top of the mast and lets go to wave.|A=Waved from the mast",
+"[A] goes to pet the kraken. It's not that kind of golden retriever.|A=Petted the kraken",
+"[A] drinks seawater because [A:he] was really, really thirsty.|A=Drank the seawater",
+"[A] sits on a cannon right as it fires.|A=Sat on the cannon"
 ],
 night:[
 "[A] sleeps in a hammock below deck.",
@@ -58,7 +104,19 @@ night:[
 "[A] sings a sea shanty to stay awake.",
 "[A] and [B] split the night watch and play cards by lantern light.",
 "[A] sleepwalks right off the edge of the deck.|A=Sleepwalked overboard",
-"[A] sneaks up on [B]'s hammock and tips [B:him] overboard.|B<A"
+"[A] sneaks up on [B]'s hammock and tips [B:him] overboard.|B<A",
+"[A] sleeps in the crow's nest, rocking like a baby in a cradle.",
+"[A] listens to the parrot talk in its sleep. It says [A:his] name.",
+"[A] counts stars until [A:he] loses count, then starts over.",
+"[A] and [B] share a hammock. It flips over twice.",
+"[A] tries to sleep while [B] snores like a foghorn.",
+"[A] and [B] tell stories about the kraken until they're both scared of the kraken.",
+"[A], [B], and [C] roll dice by lantern light and lose all their chocolate coins.",
+"[A], [B], and [C] sleep in a lifeboat that's still tied to the ship. Probably.",
+"[A], [B], [C], and [D] sing a lullaby to the kraken so it'll stop bumping the ship.",
+"[A] cuts down [B]'s hammock in the dark.|B<A",
+"[A] sneaks into the captain's quarters and takes out [B].|B<A",
+"[A] gets up in the night and walks straight off the end of the plank.|A=Walked the plank in the dark"
 ],
 feast:{intro:"A treasure chest washes up on the island beach. Everyone on the ship sees it at once.",ev:[
 "[A] rows a lifeboat to shore and grabs a handful of gold.",
@@ -66,7 +124,13 @@ feast:{intro:"A treasure chest washes up on the island beach. Everyone on the sh
 "[A] opens the chest and finds a smaller chest inside.",
 "[A] fights [B] for the chest in the shallows.|B<A",
 "[A] grabs so much gold [A:he] sinks.|A=Too much gold",
-"[A] trips [B] on the way back to the boat.|B<A"
+"[A] trips [B] on the way back to the boat.|B<A",
+"[A] digs up a key in the sand. It's the key to a different chest.",
+"[A] and [B] carry the chest back between them, singing.",
+"[A] tosses [B] a gold coin. [B] bites it. It's chocolate.",
+"[A], [B], and [C] row to shore in a lifeboat built for one.",
+"[A] clubs [B] with a shovel and drags the chest away.|B<A",
+"[A] reaches into the chest, and a crab reaches back.|A=The crab in the chest"
 ]},
 arenas:[
 {intro:"The kraken attacks the ship.",ev:[
@@ -75,7 +139,13 @@ arenas:[
 "[A] climbs the mast as high as it goes.",
 "A tentacle grabs [A] and drags [A:him] under.|A=Kraken",
 "[A] shoves [B] toward the kraken as an offering.|B<A",
-"[A] tries to negotiate with the kraken.|A=Negotiated with the kraken"
+"[A] tries to negotiate with the kraken.|A=Negotiated with the kraken",
+"[A] throws a ball for the kraken. It brings it back.",
+"[A] and [B] hold on to the anchor chain until the kraken loses interest.",
+"[A] stabs a tentacle with a fork. [B] is impressed.",
+"[A], [B], and [C] hide in one barrel. It's a very full barrel.",
+"[A] offers [B] to the kraken to buy some time.|B<A",
+"[A] tries to ride the kraken.|A=Kraken"
 ]},
 {intro:"A storm rolls in and the ship starts to pitch.",ev:[
 "[A] ties [A:himself] to the mast.",
@@ -83,7 +153,13 @@ arenas:[
 "[A] gets thrown into the captain's quarters and decides to stay there.",
 "A wave sweeps [A] off the deck.|A=Swept overboard",
 "[A] lets go of the rope [B] was holding.|B<A",
-"[A] gets hit by the swinging boom.|A=Hit by the boom"
+"[A] gets hit by the swinging boom.|A=Hit by the boom",
+"[A] lashes [A:himself] to the wheel and steers into the storm, screaming.",
+"[A] and [B] hold on to the same rope and swing across the deck together.",
+"[A] catches [B] right before [B] goes over the side.",
+"[A], [B], and [C] bail water out of the hold with their shoes.",
+"[A] lets the boom swing straight into [B].|B<A",
+"[A] tries to take down the sail in the middle of the storm.|A=The sail"
 ]}
 ],
 });

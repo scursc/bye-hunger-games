@@ -15,7 +15,7 @@ const wave = (x, t) => Math.sin(x * .031 + t * .9) * .5 + Math.sin(x * .077 - t 
 // A pose is a function of time: {lean, hipY, rise, rot, slide, shake, br, head:[dx,dy], legs:[[a,k],[a,k]], arms:[[a,k,len],[a,k,len]]}.
 // Angles: 0 hangs straight down, + swings the way they face, PI points up. k bends the knee or elbow. Arm 2 is the front hand.
 const S = Math.sin, AB = v => Math.abs(S(v)), cl01 = v => Math.max(0, Math.min(1, v)), fr = v => v - Math.floor(v);
-const lerp1 = (a, b, u) => a + (b - a) * u, STANCE = [[.45, .15], [-.35, 0]];
+const lerp1 = (a, b, u) => a + (b - a) * u, ss = v => v * v * (3 - 2 * v), STANCE = [[.45, .15], [-.35, 0]];
 const POSE = {
   stand:   (t, p) => ({br:S(t * 2 + p) * .7}),
   walk:    (t, p) => { const a = S(p) * .5; return {lean:.06, legs:[[a, Math.max(0, a) * .6], [-a, Math.max(0, -a) * .6]], arms:[[-a, -.3], [a, -.3]]}; },
@@ -42,6 +42,13 @@ const POSE = {
     return {rise:air * 22, hipY:air ? -40 : -40 + 4 * S((u - .55) / .45 * Math.PI), legs:[[.2 + .8 * air, 1.7 * air], [-.2 + .7 * air, 1.5 * air]], arms:[[-.4 - 1.8 * air, .4], [.5 + 1.5 * air, -.4]]}; },
   wave:    (t, p) => ({br:S(t * 2 + p) * .6, head:[.5, 0], arms:[[-.4, .3], [2.6, -.55 + .5 * S(t * 9 + p)]]}),
   give:    () => ({prop:"box", lean:.1, arms:[[-.3, .3], [1.5, -.05]]}),
+  // holding up something they've just got
+  brandish:(t, p) => { const b = S(t * 3 + p); return {lean:-.06, rise:AB(t * 3 + p) * 1.2, head:[.6, -.6], aim:2.75 + .1 * b, arms:[[-.45, .5], [2.35 + .12 * b, -.35]]}; },
+  // a drink: up to the mouth, a long sip, back down
+  sip:     (t, p) => { const u = fr(t * .45 + p / 6), g = u < .3 ? ss(u / .3) : u < .65 ? 1 : 1 - ss((u - .65) / .35);
+    return {prop:"drink", aim:Math.PI + 1.15 * g, head:[-.8 * g, -.8 * g], lean:-.05 * g, br:S(t * 2 + p) * .5, arms:[[-.3, .3], [lerp1(.4, 1.6, g), lerp1(1.2, 2.1, g)]]}; },
+  // patching themselves up: on one knee, the kit on the floor, one hand wrapping the other arm
+  heal:    (t, p) => { const w = t * 6 + p; return {prop:"", ground:"kit", hipY:-26, lean:.3, head:[1, 2], legs:[[1.45, 1.45], [0, 1.5]], arms:[[1.25, .35], [.9 + .3 * S(w), 1 + .45 * Math.cos(w)]]}; },
   take:    () => ({lean:.08, arms:[[1.4, .2], [1.5, .05]]}),
   hug:     (t, p) => ({lean:.18 + S(t * 2 + p) * .04, head:[2, 1], arms:[[1.45, .5], [1.3, .7]]}),
   kiss:    (t, p) => ({lean:.28, rise:1.5, head:[3, 0], legs:[[.2, 0], [-.3, .9 + .2 * S(t * 3 + p)]], arms:[[1.45, .5], [1.3, .7]]}),
@@ -53,11 +60,26 @@ const POSE = {
   guard:   (t, p) => ({rise:AB(t * 7 + p) * 1.5, lean:.1, legs:STANCE, arms:[[1.3, 1.9], [1.0, 2.2]]}),
   punch:   (t, p) => { const u = fr(t * 2.2 + p / 6), e = u < .25 ? u / .25 : u < .5 ? 1 : 1 - (u - .5) / .5;
     return {lean:.15 + .12 * e, legs:STANCE, arms:[[1.1, 2.1], [1.55 - .2 * (1 - e), 2.2 * (1 - e)]]}; },
-  stab:    (t, p) => { const u = fr(t * 1.8 + p / 6), e = u < .35 ? u / .35 : 1 - (u - .35) / .65;
-    return {prop:"blade", lean:.05 + .25 * e, legs:STANCE, arms:[[1.0, 1.5], [2.7 - 1.6 * e, .4 * (1 - e)]]}; },
+  // With a weapon. use: what the move needs if they hold nothing that fits (see GEAR kind); aim: which way it points, in arm angles.
+  stab:    (t, p) => { const u = fr(t * 1.8 + p / 6), e = u < .35 ? u / .35 : 1 - (u - .35) / .65, a = 2.7 - 1.6 * e, k = .4 * (1 - e);
+    return {use:"knife", aim:a + k - .25, lean:.05 + .25 * e, legs:STANCE, arms:[[1.0, 1.5], [a, k]]}; },
+  // a blade raised behind the head, brought down hard
+  slash:   (t, p) => { const u = fr(t * 1.4 + p / 6), a = u < .45 ? lerp1(1.2, 3.4, ss(u / .45)) : u < .57 ? lerp1(3.4, .55, (u - .45) / .12) : lerp1(.55, 1.2, ss((u - .57) / .43));
+    return {use:"sword", aim:a + .35, lean:u < .45 ? -.1 * ss(u / .45) : u < .57 ? lerp1(-.1, .32, (u - .45) / .12) : .32 * (1 - ss((u - .57) / .43)), legs:STANCE, arms:[[.9, 1.6], [a, -.2]]}; },
+  // a spear in both hands: pull back, lunge, hold, draw back in
+  thrust:  (t, p) => { const u = fr(t * 1.5 + p / 6), e = u < .42 ? -.25 * ss(u / .42) : u < .54 ? -.25 + 1.25 * (u - .42) / .12 : u < .78 ? 1 : 1 - ss((u - .78) / .22);
+    return {use:"spear", aim:1.5, lean:-.05 + .41 * e, legs:[[.5 + .3 * e, .15 * (1 - e)], [-.4 - .15 * e, 0]], arms:[[lerp1(-.9, .3, e), lerp1(2.3, 1.9, e)], [lerp1(-.2, 1.45, e), lerp1(1.7, .1, e)]]}; },
+  // something heavy, two-handed, over the head and down (bonk), with a bounce
+  swing:   (t, p) => { const u = fr(t * 1.1 + p / 6), v = (u - .6) / .4,
+      a = u < .5 ? lerp1(1, 3.5, ss(u / .5)) : u < .6 ? lerp1(3.5, .85, (u - .5) / .1) : .85 + .3 * S(v * Math.PI) * (1 - v) + .15 * ss(cl01((u - .8) / .2));
+    return {use:"club", aim:a + .3, lean:u < .5 ? -.12 * ss(u / .5) : u < .6 ? lerp1(-.12, .3, (u - .5) / .1) : .3 * (1 - ss(v)), legs:STANCE, arms:[[a - .3, .25], [a, -.1]]}; },
+  // a bow: draw to the cheek, hold, loose; the arrow flies off flat (shot:"arrow", fly 0..1)
+  shoot:   (t, p) => { const u = fr(t * .9 + p / 6), loose = u >= .68, d = ss(cl01((u - .08) / .4)), back = (u - .76) / .24;
+    return {use:"bow", aim:Math.PI, drawn:u > .05 && !loose, shot:"arrow", fly:loose ? (u - .68) / .32 : -1, lean:-.04, legs:[[.42, .08], [-.32, 0]],
+      arms:[u < .76 ? (loose ? [1.8, 2.9] : [lerp1(1.55, 1.9, d), lerp1(.05, 2.6, d)]) : [lerp1(1.8, 1.55, ss(back)), lerp1(2.9, .05, ss(back))], [1.57, 0]]}; },
   // wind up with the thing in hand, let go, and it flies off the way they face (fly: 0..1 along its arc)
-  throw:   (t, p) => { const u = fr(t * 1.1 + p / 6), a = u < .55 ? lerp1(.5, -2.5, u / .55) : u < .7 ? lerp1(-2.5, -4.6, (u - .55) / .15) : -4.6 + (u - .7) / .3 * 1.3;
-    return {prop:u < .62 ? "ball" : "", fly:u < .62 ? -1 : (u - .62) / .38, lean:u < .55 ? -.15 * u / .55 : .3 * (1 - (u - .55)), legs:STANCE, arms:[[1.2, .3], [a, -.2]]}; },
+  throw:   (t, p, f) => { const u = fr(t * 1.1 + p / 6), a = u < .55 ? lerp1(.5, -2.5, u / .55) : u < .7 ? lerp1(-2.5, -4.6, (u - .55) / .15) : -4.6 + (u - .7) / .3 * 1.3, it = f && f.strike === "pillow" ? "pillow" : "ball";
+    return {prop:u < .62 ? it : "", shot:it, fly:u < .62 ? -1 : (u - .62) / .38, lean:u < .55 ? -.15 * u / .55 : .3 * (1 - (u - .55)), legs:STANCE, arms:[[1.2, .3], [a, -.2]]}; },
   shove:   (t, p) => { const u = fr(t * 2 + p / 6), e = u < .2 ? u / .2 : u < .45 ? 1 : 1 - (u - .45) / .55;
     return {lean:.1 + .3 * e, legs:[[.5, .2], [-.4, 0]], arms:[[1.45, .9 * (1 - e)], [1.6, .9 * (1 - e)]]}; },
   smother: (t, p) => ({hipY:-34, lean:.55, shake:.2, legs:STANCE, arms:[[1.1, .3], [1.2, .2]]}),
@@ -73,6 +95,45 @@ const POSE = {
 POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
 const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
+
+/* ---------- what people hold ---------- */
+// Each look is drawn from the hand outward: pt(u, v) = u along it from the grip, v across it (v > 0 faces forward when it points up).
+// Oversized and blunt on purpose: it has to survive being turned into text. Keys match ACT.USE (the move each weapon makes).
+// kind: weapons of a kind stand in for each other in a move (a sword can stab). carry: its angle to the forearm when just held,
+// "up" = stands upright beside them. prop: a thing, not a weapon: it's held upright, and a weapon moves to the other hand.
+const gl = (x, w, ...p) => { x.lineWidth = w; x.beginPath(); x.moveTo(...p[0]); for (let i = 1; i < p.length; i++) x.lineTo(...p[i]); x.stroke(); };
+const gp = (x, ...p) => { x.beginPath(); x.moveTo(...p[0]); for (let i = 1; i < p.length; i++) x.lineTo(...p[i]); x.closePath(); x.fill(); };
+const ge = (x, c, ru, rv, rot) => { x.beginPath(); x.ellipse(c[0], c[1], ru, rv, rot, 0, Math.PI * 2); x.fill(); };
+const gr = (x, pt, u0, v0, u1, v1) => gp(x, pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1));
+const GEAR = {
+  knife:  {kind:"blade", carry:.9, draw:(x, pt) => { gl(x, 3.6, pt(-4, 0), pt(2, 0)); gp(x, pt(2, -2.3), pt(15, 0), pt(2, 2.3)); }},
+  sword:  {kind:"blade", carry:.5, draw:(x, pt) => { gl(x, 3.2, pt(-5, 0), pt(1, 0)); gl(x, 2.6, pt(1.5, -5.5), pt(1.5, 5.5)); gp(x, pt(2, -1.8), pt(28, -1.4), pt(33, 0), pt(28, 1.4), pt(2, 1.8)); }},
+  axe:    {kind:"blade", carry:.4, draw:(x, pt) => { gl(x, 2.8, pt(-4, 0), pt(27, 0)); gp(x, pt(18, 0), pt(15, 10), pt(28, 11.5), pt(26, 0)); gp(x, pt(20, 0), pt(21, -3.5), pt(24, -3.5), pt(25, 0)); }},
+  spear:  {kind:"pole", carry:"up", draw:(x, pt) => { gl(x, 2.4, pt(-20, 0), pt(32, 0)); gp(x, pt(30, -3.8), pt(44, 0), pt(30, 3.8)); }},
+  club:   {kind:"blunt", carry:.3, draw:(x, pt) => gp(x, pt(-3, -1.7), pt(28, -4.2), pt(32, -2.5), pt(32, 2.5), pt(28, 4.2), pt(-3, 1.7))},
+  pan:    {kind:"blunt", carry:.5, draw:(x, pt, r) => { gl(x, 2.8, pt(-2, 0), pt(11, 0)); ge(x, pt(19, 0), 8.5, 7.5, r); }},
+  tray:   {kind:"blunt", carry:0, draw:(x, pt, r) => { const c = pt(12, 0); x.lineWidth = 3.4; x.beginPath(); x.ellipse(c[0], c[1], 11, 11, r, 0, Math.PI * 2); x.stroke(); }},
+  paddle: {kind:"blunt", carry:"up", draw:(x, pt, r) => { gl(x, 2.4, pt(-12, 0), pt(24, 0)); ge(x, pt(31, 0), 9, 5, r); }},
+  bag:    {kind:"blunt", carry:0, draw:(x, pt) => { gl(x, 1.6, pt(0, 0), pt(6, -5.5)); gl(x, 1.6, pt(0, 0), pt(6, 5.5)); gr(x, pt, 6, -7, 19, 7); }},
+  // the string runs to the drawing hand while it's pulled back, with an arrow on it
+  bow:    {kind:"bow", carry:"up", draw:(x, pt, r, q, back) => { const t1 = pt(23, -7), t2 = pt(-23, -7), nock = q.drawn ? back : pt(0, -7);
+    x.lineWidth = 2.8; x.beginPath(); x.moveTo(...t1); x.quadraticCurveTo(...pt(0, 10), ...t2); x.stroke(); gl(x, 1.2, t1, nock, t2);
+    if (q.drawn) { gl(x, 1.6, back, pt(0, 12)); gp(x, pt(-2.4, 11), pt(0, 16), pt(2.4, 11)); } }},
+  phone:  {prop:1, draw:(x, pt) => gr(x, pt, -1, -2.8, 8, 2.8)},
+  food:   {prop:1, draw:(x, pt, r) => { gl(x, 2, pt(1, 0), pt(-3, -2.6)); ge(x, pt(-3.6, -3.4), 1.9, 1.9, 0); ge(x, pt(5.5, 1.8), 5.4, 3.9, r + .5); }},   // a drumstick
+  ball:   {prop:1, draw:(x, pt) => ge(x, pt(2, 1), 3.9, 3.9, 0)},
+  box:    {prop:1, draw:(x, pt) => { gr(x, pt, -3, -1, 6, 9); ge(x, pt(7.6, 2.6), 2, 2, 0); ge(x, pt(7.6, 5.4), 2, 2, 0); }},   // a present, bow on top
+  kit:    {prop:1, draw:(x, pt, r, q, back, body) => { gr(x, pt, -3, -2, 8, 11); x.fillStyle = body; gr(x, pt, 1.2, 1.5, 3.8, 7.5); gr(x, pt, -.5, 3.2, 5.5, 5.8); }},   // a cross in their own colour
+  drink:  {prop:1, draw:(x, pt) => { gr(x, pt, -4, -2.7, 6, 2.7); gr(x, pt, 6, -1.3, 10, 1.3); }},
+  pillow: {prop:1, draw:(x, pt, r) => ge(x, pt(1, 3), 5.5, 9.5, r)},
+};
+const STOW = new Set(["sleep", "down", "cry", "hug", "kiss", "climb", "heal"]);   // poses where nothing's in hand (both hands busy, or lying down)
+// Draw look k with its grip at h, pointing at angle ang (arm angles: 0 down, PI/2 the way they face, PI up).
+function hold(x, k, h, ang, q, back, body){
+  const g = GEAR[k]; if (!g) return;
+  const d = [S(ang), Math.cos(ang)], pt = (u, v) => [h[0] + d[0] * u - d[1] * v, h[1] + d[1] * u + d[0] * v];
+  x.fillStyle = x.strokeStyle = ITEM; g.draw(x, pt, Math.atan2(d[1], d[0]), q, back, body);
+}
 function person(x, f, t){
   const s = (f.h || 80) / 80, ph = f.ph || 0;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(t, ph, f)};
@@ -96,14 +157,18 @@ function person(x, f, t){
   x.lineWidth = 13; x.beginPath(); x.moveTo(hip[0], hip[1] - 3); x.lineTo(sh[0], sh[1] + 2); x.stroke();
   // shoulders wider than the head: at small sizes a figure standing still otherwise reads as a post
   x.lineWidth = 8; x.beginPath(); x.moveTo(sh[0] - 5.5, sh[1] + 3); x.lineTo(sh[0] + 5.5, sh[1] + 3); x.stroke();
-  x.lineWidth = 5; arm(q.arms[0]); const hand = arm(q.arms[1]);
-  // what they hold (a weapon, props a little oversized so they still read once the picture is turned into text), in ITEM
-  const body = x.fillStyle; x.fillStyle = x.strokeStyle = ITEM;
-  if (f.armed || q.prop === "blade") { x.lineWidth = 2.6; x.beginPath(); x.moveTo(hand[0], hand[1]); x.lineTo(hand[0] + 4, hand[1] - 16); x.stroke(); }
-  if (q.prop === "phone") x.fillRect(hand[0] - 2.5, hand[1] - 8, 5.5, 9);
-  else if (q.prop === "food" || q.prop === "ball") { x.beginPath(); x.arc(hand[0] + 1, hand[1] - 2, 3.8, 0, Math.PI * 2); x.fill(); }
-  else if (q.prop === "box") x.fillRect(hand[0] - 1, hand[1] - 6, 10, 9);
-  if (q.fly >= 0) { const v = q.fly; x.beginPath(); x.arc(sh[0] + 12 + v * 95, sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40, 3.8, 0, Math.PI * 2); x.fill(); }
+  x.lineWidth = 5; const back = arm(q.arms[0]), hand = arm(q.arms[1]);
+  // In the front hand: the pose's own thing (phone, food), else the thing of the moment (f.strike), else their weapon (f.gear),
+  // or for a weapon move, their weapon if it's the right kind, else what the move needs (q.use).
+  const body = x.fillStyle, wpn = f.armed && !STOW.has(f.pose) ? f.gear || "knife" : "", fits = GEAR[wpn] && GEAR[q.use] && GEAR[wpn].kind === GEAR[q.use].kind;
+  const held = q.prop !== undefined ? q.prop : STOW.has(f.pose) ? "" : f.strike || (q.use ? (fits ? wpn : q.use) : wpn);
+  const aimOf = (k, a) => { const g = GEAR[k]; return !g || g.prop ? Math.PI : g.carry === "up" ? Math.PI - .12 : a[0] + a[1] + g.carry; };
+  if (held) hold(x, held, hand, q.aim ?? aimOf(held, q.arms[1]), q, back, body);
+  if (wpn && held !== wpn && (!GEAR[held] || GEAR[held].prop)) hold(x, wpn, back, aimOf(wpn, q.arms[0]), q, back, body);   // a prop in the front hand: the weapon's in the other
+  if (q.ground) hold(x, q.ground, [10, -3], Math.PI, q, back, body);
+  if (q.fly >= 0) { const v = q.fly;
+    if (q.shot === "arrow") { const ax = hand[0] + 14 + v * 130, ay = hand[1] + v * v * 8; x.fillStyle = x.strokeStyle = ITEM; gl(x, 1.8, [ax - 15, ay], [ax, ay]); gp(x, [ax + 5, ay], [ax - 1, ay - 2.6], [ax - 1, ay + 2.6]); }
+    else hold(x, q.shot || "ball", [sh[0] + 12 + v * 95, sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40], Math.PI, q, back, body); }
   x.fillStyle = x.strokeStyle = body;
   // head + hair
   x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
@@ -359,5 +424,5 @@ function ascii(g, area, d, fd, sw){
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
-  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, POSES:Object.keys(POSE)}};
+  kit:{box, vgrad, piece, grain, gy, hash, wave, windowPane, person, GEAR, POSES:Object.keys(POSE)}};
 })();

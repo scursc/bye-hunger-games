@@ -20,7 +20,23 @@ bb:[
 "[A], [B], and [C] form a cart convoy.",
 "[A] rams [B] with a fully loaded flatbed cart.|B<A",
 "[A] knocks a tower of paper towels onto [B].|B<A",
-"[A] gets trampled in the rush for carts.|A=The cart rush"
+"[A] gets trampled in the rush for carts.|A=The cart rush",
+"[A] grabs a cart and a 30-pack of paper towels to wear as armor.",
+"[A] grabs a baseball bat from sporting goods and a jumbo jar of pickles.",
+"[A] sprints for the rotisserie chickens and gets there first. It's still warm.",
+"[A] grabs a frying pan from the kitchen aisle and wears the box as a helmet.",
+"[A] and [B] crash their carts into each other and pretend it was on purpose.",
+"[A] asks [B] where aisle 12 is. [B] works here now, apparently.",
+"[A] and [B] split a hot dog combo and a plan.",
+"[A] hides inside a giant cardboard box. [B] almost takes it to checkout.",
+"[A], [B], and [C] climb into a display trampoline and bounce out of the bloodbath.",
+"[A] pushes [B] and [C] in a flatbed cart at top speed.",
+"[A], [B], and [C] grab sample cups and toast to surviving the first ten minutes.",
+"[A], [B], [C], and [D] push one cart together and argue about steering at every aisle.",
+"[A] whacks [B] with a frozen salmon from the freezer aisle.|B<A",
+"[A] pokes [B] with a garden rake from the seasonal aisle. It's a strong poke.|B<A",
+"[A] knocks [B] off the pallet with a forty-pound bag of dog food.|B<A",
+"[A] gets run over by [A:his] own runaway cart.|A=Own runaway cart"
 ],
 any:[
 "[A] eats eleven free samples and calls it lunch.",
@@ -49,7 +65,37 @@ any:[
 "[A] gets lost in the parking lot looking for [A:his] car and is never found.|A=Lost in the parking lot",
 "[A] tries the spicy sample. It's a lot spicier than advertised.|A=The spicy sample",
 "[A] can't find [A:his] membership card at the exit, and security takes [A:him] away.|A=No membership card",
-"[A] tries to carry a 50-pound bag of rice up a ladder.|A=50-pound bag of rice"
+"[A] tries to carry a 50-pound bag of rice up a ladder.|A=50-pound bag of rice",
+"[A] tests every pillow in the bedding aisle and finds the one.",
+"[A] buys a jar of mayonnaise the size of a fire hydrant and doesn't know why.",
+"[A] watches the tire center guys work for an hour like it's a sport.",
+"[A] tries on an inflatable dinosaur costume from the seasonal aisle.",
+"[A] finds the free coffee samples and drinks eleven.",
+"[A] gets a cheese sample, puts on a disguise, and gets another cheese sample.",
+"[A] and [B] sit in the display hot tub and pretend it's on.",
+"[A] dares [B] to eat a whole sample tray. [B] does it without blinking.",
+"[A] and [B] build a castle out of empty boxes.",
+"[A] gives [B] a ride on the bottom rack of a cart.",
+"[A] and [B] play catch with a 12-pack of toilet paper.",
+"[A] talks [B] into splitting a membership. They spend an hour arguing over the receipt.",
+"[A] and [B] try out the display treadmills and get nowhere together.",
+"[A], [B], and [C] watch the sample lady make a single dumpling for twenty minutes.",
+"[A] organizes [B] and [C] into a sample-station heist, complete with a map.",
+"[A], [B], and [C] test-drive the display golf carts. They're bolted down.",
+"[A], [B], and [C] eat a whole sheet cake from the bakery and call it a team meeting.",
+"[A], [B], [C], and [D] set up camp in the display tents and call it a neighborhood.",
+"[A], [B], [C], and [D] play hide-and-seek in the paper towel aisle. It takes hours.",
+"[A], [B], [C], and [D] share a single churro four ways.",
+"[A] bonks [B] with a cast-iron skillet from the kitchen aisle.|B<A",
+"[A] rams [B] with a flatbed cart full of bottled water.|B<A",
+"[A] drops a pallet of paper towels on [B] from the top shelf.|B<A",
+"[A] and [B] trap [C] in the walk-in cooler.|C<AB",
+"[A] chops [B] with an axe from the outdoor equipment section.|B<A",
+"[A] takes out [B] while [C] guards the sample station.|B<A",
+"[A] naps in a display chest freezer. It closes.|A=Display chest freezer",
+"[A] tries to ride a pallet jack down the main aisle.|A=Pallet jack",
+"[A] samples every flavor of hot sauce.|A=Every hot sauce sample",
+"[A] gets crushed in the rush for a sale on TVs.|A=TV sale"
 ],
 night:[
 "[A] hides in a display tent after closing.",
@@ -58,7 +104,19 @@ night:[
 "[A] reads the back of a bulk cereal box like a bedtime story.",
 "[A] and [B] take turns keeping watch from the top shelf.",
 "[A] gets locked in the walk-in freezer overnight.|A=Walk-in freezer",
-"[A] sneaks up on [B] in the dark mattress section.|B<A"
+"[A] sneaks up on [B] in the dark mattress section.|B<A",
+"[A] sleeps in a display bed with fourteen decorative pillows.",
+"[A] eats a churro by the glow of the freezer aisle.",
+"[A] counts the forklifts in the dark. There are more than there were this morning.",
+"[A] and [B] sleep in a display tent and hear a forklift drive past. Nobody's driving it.",
+"[A] and [B] build a pillow fort in the bedding aisle.",
+"[A] and [B] whisper prices to each other until they fall asleep.",
+"[A], [B], and [C] sleep in a display bunk bed and fight over the top bunk.",
+"[A] pushes [B] and [C] around the dark store in a cart until they fall asleep.",
+"[A], [B], [C], and [D] throw a midnight snack party in the bakery section.",
+"[A] drives a forklift through the mattress section looking for [B], and finds [B].|B<A",
+"[A] stacks a tower of cereal boxes over [B]'s tent and gives it a push.|B<A",
+"[A] climbs the shelves in the dark looking for a better spot.|A=Climbed the shelves in the dark"
 ],
 feast:{intro:"Every sample station restocks at once: dumplings, cheese, and the good chicken bake.",ev:[
 "[A] gets one of everything and goes back for seconds.",
@@ -66,7 +124,13 @@ feast:{intro:"Every sample station restocks at once: dumplings, cheese, and the 
 "[A] pretends to be thinking about buying the dumplings to get a fourth sample.",
 "[A] takes the last dumpling. [B] is not okay with that.|A<B",
 "[A] trips [B] in the race to the cheese station.|B<A",
-"[A] eats every sample at every station in four minutes.|A=Every sample at once"
+"[A] eats every sample at every station in four minutes.|A=Every sample at once",
+"[A] eats a sample, changes [A:his] hoodie, and comes back for another.",
+"[A] and [B] rate every sample out of ten. The chicken bake wins.",
+"[A] distracts the sample lady while [B] takes a whole tray.",
+"[A], [B], and [C] line up at the dumpling station three times each.",
+"[A] smacks [B] with a sample tray and takes the dumplings.|B<A",
+"[A] tries one sample of the new energy drink. Then all of them.|A=Every energy drink sample"
 ]},
 arenas:[
 {intro:"A forklift starts driving itself up and down the aisles.",ev:[
@@ -75,7 +139,13 @@ arenas:[
 "[A] jumps into a cart and pushes off just in time.",
 "The forklift catches [A] in aisle 14.|A=Forklift",
 "[A] pushes [B] into the forklift's path.|B<A",
-"[A] tries to drive the forklift and makes everything worse.|A=Drove the forklift"
+"[A] tries to drive the forklift and makes everything worse.|A=Drove the forklift",
+"[A] hides in a display shed and watches the forklift go by.",
+"[A] and [B] ride a flatbed cart away at top speed.",
+"[A] climbs the shelving and pulls [B] up after [A:him].",
+"[A], [B], and [C] hide inside a pile of patio cushions.",
+"[A] waves the forklift toward [B].|B<A",
+"[A] tries to outrun the forklift down the longest aisle in the store.|A=Forklift"
 ]},
 {intro:"The intercom announces the store is closing in ten minutes.",ev:[
 "[A] gets in the fastest checkout line. It isn't the fastest.",
@@ -83,7 +153,13 @@ arenas:[
 "[A] abandons [A:his] whole cart and walks out with one churro.",
 "[A] gets swept out the doors by the closing-time crowd.|A=Swept out at closing",
 "[A] cuts [B] in line. [B] gets closed out forever.|B<A",
-"[A] goes back for one more sample.|A=One more sample"
+"[A] goes back for one more sample.|A=One more sample",
+"[A] buys one hot dog and walks out a winner.",
+"[A] and [B] hide in the display hot tub until the doors lock.",
+"[A] lets [B] go first at checkout. It's the nicest thing anyone's done all day.",
+"[A], [B], and [C] race their carts to the only open register.",
+"[A] tells the security guard that [B] has no receipt.|B<A",
+"[A] gets stuck behind someone paying in coins.|A=Paying in coins"
 ]}
 ],
 });

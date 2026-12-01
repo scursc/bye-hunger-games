@@ -18,7 +18,22 @@ bb:[
 "[A] grabs the first weapon [A:he] sees and uses it on [B].|B<A",
 "[A] trips on an untied shoelace and gets trampled in the rush.|A=Trampled in the rush",
 "[A], [B], and [C] gang up on [D].|D<ABC",
-"[A] and [B] go for the same bag. Only [A] walks away.|B<A"
+"[A] and [B] go for the same bag. Only [A] walks away.|B<A",
+"[A] grabs a backpack, unzips it, and finds a smaller backpack.",
+"[A] does a full lap of {corn} and leaves with a single spoon.",
+"[A] grabs a water bottle and a sheet of stickers. Priorities.",
+"[A] freezes like a deer in headlights for the entire bloodbath and somehow survives it.",
+"[A] and [B] grab opposite ends of the same tarp and run in different directions.",
+"[A] trips over [B]. They both pretend it didn't happen.",
+"[A] tosses [B] a granola bar from across {corn}. Teamwork, sort of.",
+"[A] and [B] hide behind the same crate and make awkward small talk.",
+"[A], [B], and [C] all grab the same sleeping bag and agree to take turns.",
+"[A] yells 'everybody calm down!' at [B] and [C]. Nobody calms down.",
+"[A], [B], and [C] run the same direction and decide that makes them a team.",
+"[A], [B], [C], and [D] collide in the middle of {corn} and all apologize at once.",
+"[A] grabs a spear and gets [B] before the gong stops echoing.|B<A",
+"[A] and [B] take out [C], then slowly turn to look at each other.|C<AB",
+"[A] grabs a bag that's way heavier than it looks and goes down with it.|A=Heavier than it looked"
 ],
 any:[
 "[A] texts [A:his] mom that everything is fine. Everything is not fine.",
@@ -64,7 +79,41 @@ any:[
 "[A] stays awake for forty hours straight and simply powers off.|A=Powered off",
 "[A] challenges [B] to a duel. [B] accepts and does not lose.|A<B",
 "[A] and [B] argue about who's the main character. [A] settles it.|B<A",
-"[A] and [B] both go for the same weapon. [B] gets there first.|A<B"
+"[A] and [B] both go for the same weapon. [B] gets there first.|A<B",
+"[A] rehearses [A:his] victory interview. It's mostly thanking [A:his] mom.",
+"[A] tries to start a fire and makes a lot of smoke and a few enemies.",
+"[A] rereads [A:his] own texts from last year and cringes for an hour.",
+"[A] names every bird [A:he] sees after one of [A:his] professors.",
+"[A] does a full skincare routine with one wet wipe and a lot of hope.",
+"[A] and [B] rank everyone left by how scary they are. They both put themselves last.",
+"[A] teaches [B] a card trick. [B] figures it out immediately and ruins it.",
+"[A] and [B] argue about whether a hot dog is a sandwich for a full hour.",
+"[A] lends [B] a hoodie and starts planning how to get it back.",
+"[A] and [B] play twenty questions. The answer is always 'a snack.'",
+"[A] spots [B] across a clearing. They both wave awkwardly and walk away.",
+"[A] gives [B] directions. They're the wrong directions, but very confident.",
+"[A] and [B] try to start a group chat with no signal. They draw it in the dirt instead.",
+"[A] tells [B] a secret. [B] immediately forgets what it was.",
+"[A], [B], and [C] hold a team meeting. The only item on the agenda is snacks.",
+"[A] explains [A:his] master plan to [B] and [C]. The plan is 'hide.'",
+"[A], [B], and [C] vote on who keeps watch. Everybody votes for someone else.",
+"[A] referees an argument between [B] and [C] about whose turn it is to get water. Everybody loses.",
+"[A], [B], and [C] try a trust fall. It does not go well for [C]'s back.",
+"[A] starts a rumor about [B]. [C] spreads it to everyone. [B] hears it last.",
+"[A], [B], [C], and [D] play an extremely heated game of cards with a deck that's missing all the hearts.",
+"[A], [B], [C], and [D] form a supergroup and break up within the hour over creative differences.",
+"[A], [B], [C], and [D] have a dance-off. Nobody wins. Everyone loses dignity.",
+"[A], [B], [C], and [D] try to agree on a plan and settle for agreeing to stop talking.",
+"[A] wins a staring contest against [B]. [B] blinks at the worst possible time.|B<A",
+"[A] offers [B] a granola bar as a distraction. The granola bar was real, though.|B<A",
+"[A] and [B] team up on [C], then high-five about it. A little much.|C<AB",
+"[A] shoots [B] with a bow [A:he] found an hour ago. Beginner's luck.|B<A",
+"[A] pushes [B] into a ditch and doesn't even look back.|B<A",
+"[A] takes out [B] while [C] films the whole thing.|B<A",
+"[A] tries to look cool jumping off a ledge in front of everyone.|A=Tried to look cool",
+"[A] eats a mushroom [A:he] found and is very, very confident about it.|A=The mushroom",
+"[A] goes back for [A:his] water bottle. Bad call.|A=Went back for the water bottle",
+"[A] takes a selfie with something dangerous in the background. It gets a lot closer.|A=Background of a selfie"
 ],
 night:[
 "[A] scrolls on [A:his] phone until 4 AM.",
@@ -79,7 +128,21 @@ night:[
 "[A] journals about the day. It's mostly lowercase.",
 "[A] sneaks into [B]'s hiding spot in the middle of the night.|B<A",
 "[A] and [B] take turns keeping watch. [A] uses [A:his] turn to take out [B].|B<A",
-"[A] goes looking for a snack at 3 AM and doesn't come back.|A=3 AM snack run"
+"[A] goes looking for a snack at 3 AM and doesn't come back.|A=3 AM snack run",
+"[A] whispers 'goodnight' to nobody in particular.",
+"[A] lies awake doing math on how many people are left.",
+"[A] counts sheep, then counts tributes, then stops counting.",
+"[A] and [B] stargaze and invent their own constellations. Most of them are snacks.",
+"[A] tells [B] a scary story. [A] is the one who can't sleep.",
+"[A] wakes [B] up to ask if [B:he]'s awake.",
+"[A] and [B] whisper-argue about who snores. It's both of them.",
+"[A], [B], and [C] huddle for warmth and pretend it isn't weird.",
+"[A], [B], and [C] lie in a row and take turns saying goodnight until it gets weird.",
+"[A], [B], [C], and [D] sleep in a pile like puppies. Nobody brings it up in the morning.",
+"[A] sneaks up on [B] with a pillow. [B] never wakes up.|B<A",
+"[A] volunteers to take the first watch. [B] doesn't make it to the second.|B<A",
+"[A] and [B] whisper all night about taking out [C]. They do it at dawn.|C<AB",
+"[A] gets up to pee in the dark and walks the wrong way.|A=Walked the wrong way in the dark"
 ],
 // Friendship and romance between two tributes; sim.js keeps track of who is close to whom.
 // pal.bb: alliances in the Bloodbath. pal/love.start: two tributes click. up: a pair gets closer. love.fromPal: friends become more.
@@ -108,7 +171,12 @@ start:[
 "[A] and [B] start a two-person podcast. Episode one: 'Is This Legal?'",
 "[A] shares [A:his] snacks with [B], no questions asked. [B] will remember this.",
 "[A] and [B] get stuck in the same hiding spot for an hour and come out best friends.",
-"[A] calls [B] 'bro' for the first time. [B] says it back. It's happening."
+"[A] calls [B] 'bro' for the first time. [B] says it back. It's happening.",
+"[A] and [B] discover they both put ketchup on eggs. The bond is unbreakable.",
+"[A] laughs at [B]'s joke a full minute late. [B] has never felt more seen.",
+"[A] and [B] pick the same hiding spot twice in one day and take it as a sign.",
+"[A] and [B] get chased by the same thing and decide that makes them a team.",
+"[A] gives [B] the good half of a sandwich. Real ones give the good half."
 ],
 up:[
 "[A] and [B] invent a secret handshake that takes forty-five seconds to finish.",
@@ -124,7 +192,12 @@ up:[
 "[A] gives [B] [A:his] hoodie for the night, then insists [A:he] was too warm anyway.",
 "[A] and [B] argue for an hour about the best pizza place back home. It only brings them closer.",
 "[A] covers for [B] during a close call. [B] owes [A] big now.",
-"[A] and [B] have a bro-to-bro talk about their feelings. It goes great."
+"[A] and [B] have a bro-to-bro talk about their feelings. It goes great.",
+"[A] and [B] start finishing each other's sentences. It's annoying for everyone else.",
+"[A] lets [B] have the comfy spot without even arguing about it.",
+"[A] and [B] add a second secret handshake, for emergencies.",
+"[A] keeps watch all night so [B] can finally sleep.",
+"[A] and [B] promise to split the prize money. There is no prize money."
 ]
 },
 love:{
@@ -138,7 +211,10 @@ start:[
 "[A] tells [B] [B:he] has nice eyes, then sprints away before [B] can answer.",
 "[A] saves the good snack for [B]. [B] notices. Everyone notices.",
 "[A] and [B] get stuck in a tiny hiding spot together. Nobody is complaining.",
-"[A] asks [B] what [B:his] major is. They talk for three hours."
+"[A] asks [B] what [B:his] major is. They talk for three hours.",
+"[A] lets [B] have the last bite. [A] has never done that for anyone.",
+"[A] hears [B] laugh and can't stop thinking about it for the rest of the day.",
+"[A] and [B] get stuck sharing a very small hiding spot. Neither of them minds."
 ],
 fromPal:[
 "[A] realizes [A:he] might like [B] as more than a friend. Terrible timing.",
@@ -158,7 +234,10 @@ up:[
 "[A] makes [B] a ring out of a twist tie. [B] wears it like it's a diamond.",
 "[A] and [B] slow dance to a song only they can hear.",
 "[A] and [B] argue about who fell first. It was [A].",
-"[A] promises to take [B] to taco night if they both make it out."
+"[A] promises to take [B] to taco night if they both make it out.",
+"[A] and [B] watch the sunset and say nothing, which says a lot.",
+"[A] and [B] share one pair of earbuds and one song, on repeat.",
+"[A] falls asleep on [B]'s shoulder. [B] doesn't move for three hours."
 ]
 },
 save:[
@@ -166,7 +245,10 @@ save:[
 "[A] tackles [C] off of [B] and yells at [B] to run.",
 "[C] has [B] cornered until [A] shows up swinging.",
 "[A] yanks [B] out of the way at the last second. [C] grabs nothing but air.",
-"[A] talks [C] down while [B] slips away. [B] owes [A] forever now."
+"[A] talks [C] down while [B] slips away. [B] owes [A] forever now.",
+"[A] throws a rock at [C] just in time. [B] runs and doesn't look back.",
+"[A] steps between [B] and [C] and just stares. [C] decides it isn't worth it.",
+"[A] yells [B]'s name, and [B] ducks just as [C] swings."
 ],
 grief:{
 pal:[
@@ -175,7 +257,10 @@ pal:[
 "[A] carves [B]'s name into the nearest tree. The bromance lives on.",
 "[A] saves [B]'s half of the snacks. [A:He] can't bring [A:himself] to eat them.",
 "[A] tells the sky that [B] was the funniest person in the whole arena.",
-"[A] keeps turning to tell [B] something, then remembers."
+"[A] keeps turning to tell [B] something, then remembers.",
+"[A] tells [B]'s favorite joke to nobody and laughs anyway.",
+"[A] leaves [B]'s spot by the fire empty all night.",
+"[A] wears [B]'s lucky hat for the rest of the Games."
 ],
 love:[
 "[A] screams [B]'s name until [A:his] voice gives out.",
@@ -183,14 +268,19 @@ love:[
 "[A] whispers goodnight to [B] anyway.",
 "[A] promises [B] [A:he]'ll win this. For both of them.",
 "[A] can't stop replaying the last thing [A:he] said to [B].",
-"[A] finds the napkin [B] doodled on and folds it into [A:his] pocket."
+"[A] finds the napkin [B] doodled on and folds it into [A:his] pocket.",
+"[A] keeps something of [B]'s in [A:his] pocket and holds on to it all day.",
+"[A] watches the sky long after [B]'s face is gone from it.",
+"[A] talks to [B] like [B] is still there. It helps a little."
 ]
 },
 revenge:[
 "[A] finally catches up with [B]. This one's for [C].",
 "[B] took [C] from [A]. [A] returns the favor.",
 "[A] says [C]'s name right before taking out [B].",
-"[A] doesn't say a word to [B]. [A:He] doesn't need to. This is for [C]."
+"[A] doesn't say a word to [B]. [A:He] doesn't need to. This is for [C].",
+"[A] finds [B] and tells [B:him] exactly who [C] was. Then it's over.",
+"[A] has been waiting for [B] all day. [C] would have done the same."
 ],
 last:{
 pal:[

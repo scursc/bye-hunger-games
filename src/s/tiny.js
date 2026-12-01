@@ -22,7 +22,23 @@ bb:[
 "[A] knocks a sugar cube off the bowl onto [B].|B<A",
 "[A] pokes [B] with a toothpick. At this size, it counts.|B<A",
 "[A] slips on spilled sugar and goes over the edge of the counter.|A=Fell off the counter",
-"[A] launches a grape at [B]. Direct hit.|B<A"
+"[A] launches a grape at [B]. Direct hit.|B<A",
+"[A] grabs a sewing needle and holds it like a lance.",
+"[A] hides inside a measuring spoon.",
+"[A] grabs a single sprinkle and runs. It's heavier than it looks.",
+"[A] climbs into a tea bag and pulls the string shut.",
+"[A] and [B] carry a single cracker between them like a door.",
+"[A] tosses [B] a raisin. [B] staggers under the weight.",
+"[A] and [B] hide in the same empty thimble. There's room for one.",
+"[A] grabs a toothpick. [B] grabs a toothpick. They decide not to find out.",
+"[A], [B], and [C] slide down a butter knife onto the cutting board.",
+"[A], [B], and [C] hide in the shadow of the pepper grinder.",
+"[A] leads [B] and [C] up the cereal box, using the nutrition label as handholds.",
+"[A], [B], [C], and [D] push a peanut off the counter as a distraction. It's very loud.",
+"[A] jabs [B] with a sewing needle. At this size, that's a sword.|B<A",
+"[A] lobs a frozen pea at [B]. At this size, it's a boulder.|B<A",
+"[A] knocks [B] into {corn} and puts the lid back on.|B<A",
+"[A] hides in a cupcake liner. Someone throws it away.|A=Thrown away"
 ],
 any:[
 "[A] builds a house inside an empty cereal box.",
@@ -53,7 +69,37 @@ any:[
 "[A] charges [B] with a thumbtack lance.|B<A",
 "[A] gets flicked off the counter by a giant finger.|A=Flicked off the counter",
 "[A] takes a shortcut across the stovetop. Someone decides to make pancakes.|A=Pancake morning",
-"[A] shoves [B] down the sink drain.|B<A"
+"[A] shoves [B] down the sink drain.|B<A",
+"[A] uses a single cornflake as a sled and does it eleven times.",
+"[A] climbs into the salt shaker and gets very thirsty.",
+"[A] finds a crumb of chocolate and eats it like a whole cake.",
+"[A] spends an hour trying to tear open a sugar packet.",
+"[A] takes a bath in a spoon.",
+"[A] watches the microwave clock go from 3:14 to 3:15 like it's a movie.",
+"[A] and [B] play tennis with a lentil and two bottle caps.",
+"[A] carries [B] across a puddle of spilled milk.",
+"[A] and [B] build a tent out of a folded napkin and argue about who sleeps by the door.",
+"[A] teaches [B] to climb the fridge using two strips of tape.",
+"[A] and [B] get stuck in a drop of honey for an hour and come out sticky friends.",
+"[A] and [B] drink from a drip off the faucet like it's a waterfall.",
+"[A] and [B] use a fridge magnet as a surfboard on a spilled glass of water.",
+"[A], [B], and [C] play tag around the base of a wine glass.",
+"[A], [B], and [C] roll a meatball across the counter for dinner. It takes hours.",
+"[A] organizes [B] and [C] into a bucket brigade with thimbles.",
+"[A], [B], and [C] read the recipe card on the fridge like it's an ancient scroll.",
+"[A], [B], [C], and [D] carry a single french fry back to camp like a log.",
+"[A], [B], [C], and [D] climb into a teacup and wait for the cat to leave.",
+"[A], [B], [C], and [D] hold a meeting on a coaster. Item one: the cat.",
+"[A] skewers [B] with a cocktail sword from last night's party.|B<A",
+"[A] pushes [B] into the toaster right before it pops.|B<A",
+"[A] chops at [B] with a pizza cutter. At this size, it's a monster truck.|B<A",
+"[A] and [B] drop a walnut on [C] from the top of the cereal box.|C<AB",
+"[A] lures [B] into the open dishwasher and closes the door.|B<A",
+"[A] takes out [B]. [C] sees everything and tells only the ant.|B<A",
+"[A] climbs into the blender for some shade.|A=The blender",
+"[A] naps in the flour bag. Someone bakes muffins.|A=Baked into a muffin",
+"[A] leans over the rim of the coffee mug for a sip.|A=Drowned in coffee",
+"[A] tries to befriend Biscuit with a crumb.|A=Biscuit the cat"
 ],
 night:[
 "[A] sleeps in a bottle cap.",
@@ -63,7 +109,19 @@ night:[
 "[A] and [B] whisper so the giants don't hear.",
 "[A] sneaks up on [B] while [B] sleeps in a bottle cap.|B<A",
 "The fridge opens at 2 AM. [A] gets swept into the crisper drawer forever.|A=Lost in the crisper drawer",
-"[A] goes looking for crumbs in the dark and finds the cat instead.|A=Biscuit the cat"
+"[A] goes looking for crumbs in the dark and finds the cat instead.|A=Biscuit the cat",
+"[A] sleeps in an empty matchbox like a dresser drawer.",
+"[A] sleeps on a sponge. It's the softest bed in the arena. It's also damp.",
+"[A] listens to the fridge hum all night like it's the ocean.",
+"[A] and [B] sleep inside a pasta shell, back to back.",
+"[A] tells [B] everything [A:he]'ll do when [A:he]'s full-size again. It's mostly hugging dogs.",
+"[A] and [B] keep watch from the spice rack and smell like paprika by sunrise.",
+"[A], [B], and [C] sleep in a muffin tin, one per cup.",
+"[A], [B], and [C] sleep inside an oven mitt, one per finger.",
+"[A], [B], [C], and [D] warm themselves around a birthday candle and tell stories about the giants.",
+"[A] rolls a cherry tomato onto [B] while [B] sleeps.|B<A",
+"[A] lowers [B] into the coffee mug on a string and lets go.|B<A",
+"[A] sleeps in the bread bag. Breakfast is at seven.|A=Made into toast"
 ],
 feast:{intro:"Someone leaves a slice of birthday cake on the counter overnight. Every tribute can smell it.",ev:[
 "[A] tunnels straight through the frosting.",
@@ -71,7 +129,13 @@ feast:{intro:"Someone leaves a slice of birthday cake on the counter overnight. 
 "[A] eats until [A:he] can't move, then naps on a sprinkle.",
 "[A] pushes [B] into the frosting. [B] sinks without a trace.|B<A",
 "[A] grabs a birthday candle as a lance and charges [B].|B<A",
-"[A] gets buried when the top layer of the cake collapses.|A=Cake collapse"
+"[A] gets buried when the top layer of the cake collapses.|A=Cake collapse",
+"[A] eats one sprinkle and declares it the best day of [A:his] life.",
+"[A] and [B] carve a cave into the cake and move in.",
+"[A] pulls [B] out of the frosting. Now they're both covered in frosting.",
+"[A], [B], and [C] pull a candle out of the cake together like a sword from a stone.",
+"[A] pushes [B] off the top tier into the cake server.|B<A",
+"[A] eats a whole sugar rose and gets the sugar crash of the century.|A=Sugar crash"
 ]},
 arenas:[
 {intro:"The robot vacuum starts its afternoon cleaning cycle. Every tribute on the floor has about ten seconds.",ev:[
@@ -80,7 +144,13 @@ arenas:[
 "[A] jumps into the dog bowl just in time.",
 "[A] gets vacuumed up mid-sentence.|A=Robot vacuum",
 "[A] shoves [B] into the vacuum's path.|B<A",
-"[A] tries to outrun the vacuum and almost does.|A=Robot vacuum"
+"[A] tries to outrun the vacuum and almost does.|A=Robot vacuum",
+"[A] climbs a chair leg and watches the vacuum go by like a parade.",
+"[A] and [B] hide inside a slipper.",
+"[A] rides the vacuum's bumper and waves to [B] on the way past.",
+"[A], [B], and [C] grab the dog's tail and get carried to safety.",
+"[A] shoves [B] under the vacuum and climbs on top.|B<A",
+"[A] tries to stop the vacuum with one hand on its bumper.|A=Robot vacuum"
 ]},
 {intro:"Biscuit the cat jumps onto the counter and starts walking very slowly toward the tributes.",ev:[
 "[A] plays dead. Biscuit loses interest.",
@@ -88,7 +158,13 @@ arenas:[
 "[A] distracts Biscuit with a crinkled receipt and escapes.",
 "Biscuit bats [A] off the counter. Twice, to be sure.|A=Biscuit the cat",
 "[A] uses [B] as a distraction. Biscuit takes the bait.|B<A",
-"[A] tries to ride Biscuit. Biscuit disagrees.|A=Biscuit the cat"
+"[A] tries to ride Biscuit. Biscuit disagrees.|A=Biscuit the cat",
+"[A] hides in the cookie jar and pulls the lid back on.",
+"[A] and [B] pretend to be crumbs. It works.",
+"[A] throws a pea down the counter. Biscuit chases it, and [B] runs the other way.",
+"[A], [B], and [C] hide behind the paper towel roll and breathe as quietly as they can.",
+"[A] jingles the bell on Biscuit's collar right behind [B].|B<A",
+"[A] tries to stare Biscuit down. Nobody stares Biscuit down.|A=Biscuit the cat"
 ]}
 ],
 });

@@ -22,7 +22,23 @@ bb:[
 "[A] removes [B] before [B] can even say hi.|B<A",
 "[A] tries to mute the chat and accidentally leaves it.|A=Left by accident",
 "[A] sends a message meant for the side chat to the main chat.|A=Wrong chat",
-"[A] and [B] vote to remove [C]. The vote passes.|C<AB"
+"[A] and [B] vote to remove [C]. The vote passes.|C<AB",
+"[A] sets the chat wallpaper to a photo of [A:himself]. A bold opening move.",
+"[A] screenshots the member list and starts a spreadsheet.",
+"[A] sends a GIF of a cat knocking a glass off a table. Morale is mixed.",
+"[A] turns off read receipts before anyone can stop [A:him].",
+"[A] and [B] both send 'hi' at the exact same second and take it as a sign.",
+"[A] reacts to [B]'s first message with a skull. [B] never recovers emotionally.",
+"[A] asks who [B] is. [B] has been in the chat for six years.",
+"[A] and [B] start a voice call by accident and are too proud to hang up.",
+"[A], [B], and [C] run a poll on who should be admin. They each get one vote.",
+"[A] makes a side chat with [B] and [C]. It's called 'side chat.'",
+"[A], [B], and [C] all heart the pinned message like it's a blood oath.",
+"[A], [B], [C], and [D] react to the same message with four different emojis and start a war.",
+"[A] reports [B]'s profile picture for being too powerful. The admins agree.|B<A",
+"[A] and [B] try to remove each other at the same time. Only [A]'s goes through.|B<A",
+"[A] sends [B] a link that says 'is this you??' [B] clicks it.|B<A",
+"[A] tries to change [A:his] nickname and deletes [A:his] account instead.|A=Deleted the account"
 ],
 any:[
 "[A] sends a nine-minute voice memo. Nobody listens to it.",
@@ -51,7 +67,37 @@ any:[
 "[A] forgets [A:his] read receipts are on. Nobody ever trusts [A:him] again.|A=Read receipts",
 "[A] and [B] start a vote to kick [C]. It's unanimous.|C<AB",
 "[A]'s phone dies at 1 percent. The chat moves on without [A:him].|A=Phone died",
-"[A] calls out [B] in the main chat. [B] does not recover.|B<A"
+"[A] calls out [B] in the main chat. [B] does not recover.|B<A",
+"[A] posts a photo of [A:his] lunch. Nobody asked. Three people react.",
+"[A] spends an hour deciding between 'ok' and 'okay.'",
+"[A] sends a voice memo that's just wind noise.",
+"[A] edits a message six times. Everyone can see every edit.",
+"[A] watches the typing bubble for an hour. Nobody sends anything.",
+"[A] changes the group photo to a frog. The frog becomes a symbol of the resistance.",
+"[A] and [B] have an entire argument using only GIFs.",
+"[A] accidentally likes one of [B]'s messages from 2019. [B] screenshots it.",
+"[A] sends [B] a meme in the side chat about the main chat.",
+"[A] and [B] agree to never send 'lol' unless they really laughed. It gets very quiet.",
+"[A] corrects [B]'s grammar. [B] corrects the correction.",
+"[A] and [B] match their profile pictures to show they're a team.",
+"[A] tags [B] in a message by accident and has to explain it.",
+"[A], [B], and [C] start a reading group in the chat. Nobody reads the book.",
+"[A] asks [B] and [C] if they've seen the chat. They're all in the chat.",
+"[A], [B], and [C] all vote 'maybe' on the poll and break the chat.",
+"[A] adds [B] and [C] to a side chat called 'real ones.' [C] mutes it.",
+"[A], [B], [C], and [D] send a chain of one-word messages that somehow ends in a full sentence.",
+"[A], [B], [C], and [D] plan a meetup in the chat. Nobody shows up, including the four of them.",
+"[A], [B], [C], and [D] play guess-the-song using only emojis.",
+"[A] posts [B]'s middle school photo. [B] leaves the chat immediately.|B<A",
+"[A] tells the admins that [B] has notifications muted. It's the worst crime in the chat.|B<A",
+"[A] gets [B] to say something about the admins, then screenshots it.|B<A",
+"[A] and [B] start a poll to remove [C]. [C] votes yes by accident.|C<AB",
+"[A] reply-alls with [B]'s secret.|B<A",
+"[A] removes [B] while [C] watches the typing bubble.|B<A",
+"[A] hearts a message announcing someone's breakup.|A=Hearted the breakup",
+"[A] posts 'brb' and never comes back.|A=Never came back from brb",
+"[A]'s autocorrect changes 'thanks' to something unforgivable.|A=Autocorrect",
+"[A] scrolls back too far and finds [A:his] own messages from orientation.|A=Scrolled too far back"
 ],
 night:[
 "[A] puts the chat on Do Not Disturb and sleeps like a baby.",
@@ -60,7 +106,19 @@ night:[
 "[A] wakes up to 412 unread messages and closes the app.",
 "[A] and [B] send each other memes until sunrise.",
 "[A] falls asleep mid-message and sends a long string of z's. The admins remove [A:him].|A=Fell asleep mid-message",
-"[A] quietly removes [B] while everyone's asleep.|B<A"
+"[A] quietly removes [B] while everyone's asleep.|B<A",
+"[A] drafts a long message at 2 AM and saves it for the morning. Good call.",
+"[A] rereads the whole chat from the start, in bed, at full brightness.",
+"[A] sets an alarm to check the chat at 5 AM, just in case.",
+"[A] and [B] send each other voice memos all night that are just whispering.",
+"[A] wakes up to an eleven-minute voice memo from [B] and listens to the whole thing.",
+"[A] and [B] play a word game in the side chat until the sun comes up.",
+"[A], [B], and [C] are all online at 4 AM and pretend they aren't.",
+"[A] starts a 3 AM poll on the best cereal. [B] and [C] answer instantly.",
+"[A], [B], [C], and [D] have a midnight video call where nobody talks and everybody's eating.",
+"[A] changes [B]'s nickname to something awful while [B] sleeps. [B] wakes up and leaves.|B<A",
+"[A] texts [B] 'we need to talk' at 3 AM. [B] doesn't make it to morning.|B<A",
+"[A] sends 'goodnight everyone' and gets zero replies.|A=Zero replies"
 ],
 feast:{intro:"Someone posts: free food in the lounge, first come, first served. Everyone sees it at the same time.",ev:[
 "[A] replies 'omw' and actually goes.",
@@ -68,7 +126,13 @@ feast:{intro:"Someone posts: free food in the lounge, first come, first served. 
 "[A] asks if there are vegetarian options. Nobody answers.",
 "[A] tells [B] the food is gone so [A] can have [B]'s share. [B] leaves the chat in grief.|B<A",
 "[A] posts the exact location. The stampede gets [A] first.|A=Shared the location",
-"[A] removes [B] so there's more food.|B<A"
+"[A] removes [B] so there's more food.|B<A",
+"[A] posts a photo of the food. Twelve people heart it. Nobody goes.",
+"[A] and [B] go to the lounge together and post updates like war reporters.",
+"[A] saves a plate for [B] and posts proof.",
+"[A], [B], and [C] get there first and quietly stop answering the chat.",
+"[A] races [B] to the lounge and hip-checks [B] out of the elevator.|B<A",
+"[A] stops in the doorway to post a selfie with the food. The crowd doesn't stop.|A=Stampede in the lounge"
 ]},
 arenas:[
 {intro:"Someone's mom joins the group chat.",ev:[
@@ -77,7 +141,13 @@ arenas:[
 "[A] says good morning to [A:his] mom in front of twenty-four people.",
 "[A]'s mom likes every message [A] has ever sent. [A] leaves the chat.|A=Mom joined the chat",
 "[A] forwards [B]'s worst message to the mom.|B<A",
-"[A] calls the mom 'bro' and has to leave forever.|A=Called a mom 'bro'"
+"[A] calls the mom 'bro' and has to leave forever.|A=Called a mom 'bro'",
+"[A] changes [A:his] profile picture to something more wholesome.",
+"[A] and [B] switch to emojis the mom won't understand.",
+"[A] welcomes the mom with a cat GIF. [B] is horrified.",
+"[A], [B], and [C] start replying 'yes ma'am' to everything.",
+"[A] tells the mom that [B] hasn't called [B:his] own mother in weeks.|B<A",
+"[A] gets a voice memo from the mom. It's seventeen minutes long.|A=Seventeen-minute voice memo"
 ]},
 {intro:"A 300-message argument breaks out over where to eat.",ev:[
 "[A] suggests the same place every time.",
@@ -85,7 +155,13 @@ arenas:[
 "[A] says 'anywhere is fine' and then vetoes everything.",
 "[A] wins the argument by removing [B].|B<A",
 "[A] suggests the place that gave everyone food poisoning. The chat removes [A:him].|A=Suggested the bad restaurant",
-"[A] tries to read all 300 messages and doesn't make it.|A=Tried to catch up"
+"[A] tries to read all 300 messages and doesn't make it.|A=Tried to catch up",
+"[A] suggests sushi. The chat goes silent for an hour.",
+"[A] and [B] quietly go get pizza and post nothing.",
+"[A] makes [B] a list of pros and cons. [B] picks the cons.",
+"[A], [B], and [C] start a side chat to settle it. It's still going.",
+"[A] calls [B]'s favorite restaurant 'mid.' [B] leaves the chat.|B<A",
+"[A] says 'I don't care, you pick.' The chat picks [A], for removal.|A=Didn't pick"
 ]}
 ],
 });

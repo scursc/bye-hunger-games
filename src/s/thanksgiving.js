@@ -20,7 +20,23 @@ bb:[
 "[A], [B], and [C] make a break for the good chairs.",
 "[A] wins the fight over the last drumstick. [B] does not.|B<A",
 "[A] reaches across the table and knocks [B] face-first into the gravy.|B<A",
-"[A] takes a bite before grace is over. Grandma sees.|A=Ate before grace ended"
+"[A] takes a bite before grace is over. Grandma sees.|A=Ate before grace ended",
+"[A] grabs the carving knife and holds it like [A:he]'s about to give a speech.",
+"[A] grabs a whole pie and backs away from the table, slowly.",
+"[A] piles a plate so high it needs a second plate on top.",
+"[A] grabs a dinner roll and throws it at nobody in particular.",
+"[A] and [B] split the sweet potatoes and fight over the marshmallows.",
+"[A] passes [B] the stuffing. [B] passes back the cranberry sauce. A treaty is signed.",
+"[A] gets sent to the kids' table. [B] sits there too, to keep [A] company.",
+"[A] hides behind [B] when Grandma asks who wants to say grace.",
+"[A], [B], and [C] grab their plates and flee to the backyard.",
+"[A] tells [B] and [C] to sit at the far end, away from the questions.",
+"[A], [B], and [C] form a conveyor belt from the turkey to the kids' table.",
+"[A], [B], [C], and [D] all reach for the last roll at once. Grandma takes it.",
+"[A] bonks [B] with a frying pan full of stuffing.|B<A",
+"[A] stabs [B] with a carving fork and takes the drumstick.|B<A",
+"[A] whacks [B] with a rolling pin over the last dinner roll.|B<A",
+"[A] tries to carve the turkey like they do on TV.|A=Carved the turkey"
 ],
 any:[
 "[A] gets asked about [A:his] major for the ninth time.",
@@ -49,7 +65,37 @@ any:[
 "[A] and [B] team up to blame [C] for breaking the gravy boat.|C<AB",
 "[A] changes the channel during the game.|A=Changed the channel",
 "[A] volunteers to deep-fry the turkey in the backyard.|A=Turkey fryer",
-"[A] gets cornered by an uncle with a twenty-minute story.|A=The uncle's story"
+"[A] gets cornered by an uncle with a twenty-minute story.|A=The uncle's story",
+"[A] gets asked when [A:he]'s going to get a real job. [A:He]'s eighteen.",
+"[A] hides in the pile of coats on the guest bed.",
+"[A] reheats the same plate three times and is still hungry.",
+"[A] takes over the music and gets vetoed in four seconds.",
+"[A] falls asleep at the table holding a fork.",
+"[A] counts the dishes in the sink. There are 112.",
+"[A] and [B] get handed dish towels and immediately start a towel fight.",
+"[A] slips [B] a dinner roll under the table like it's contraband.",
+"[A] and [B] play catch with the dog in the backyard.",
+"[A] rescues [B] from an aunt by pretending [B] has a phone call.",
+"[A] and [B] split the wishbone. Somehow they both get the small half.",
+"[A] shows [B] the right way to load the dishwasher. There are four right ways.",
+"[A] and [B] hide in the garage and eat pie straight out of the tin.",
+"[A], [B], and [C] watch the football game without understanding it and cheer at random.",
+"[A] tells [B] and [C] about [A:his] five-year plan. It's mostly naps.",
+"[A], [B], and [C] get put in charge of the kids' table and lose control in minutes.",
+"[A], [B], and [C] search the house for a quiet room. There are no quiet rooms.",
+"[A], [B], [C], and [D] play touch football in the backyard. There are injuries, but no deaths.",
+"[A], [B], [C], and [D] get assigned to dishes and form a union.",
+"[A], [B], [C], and [D] pose for a family photo. Someone blinks every single time.",
+"[A] smacks [B] with a serving tray on the way back from the kitchen.|B<A",
+"[A] tells the uncle that [B] has opinions about the game.|B<A",
+"[A] trips [B], who is carrying the gravy boat.|B<A",
+"[A] and [B] volunteer [C] to say grace in front of everyone.|C<AB",
+"[A] tells Grandma that [B] didn't like the casserole.|B<A",
+"[A] takes out [B] with a frying pan while [C] blocks the doorway.|B<A",
+"[A] eats one more slice of pie than the human body allows.|A=One more slice of pie",
+"[A] asks a cousin how crypto is going.|A=Asked about crypto",
+"[A] brings up politics.|A=Brought up politics",
+"[A] sneaks a plate to the dog and gets trampled by four dogs.|A=Four dogs"
 ],
 night:[
 "[A] raids the fridge for leftovers at midnight.",
@@ -58,7 +104,19 @@ night:[
 "[A] sleeps on the couch with the dog.",
 "[A] and [B] split the last slice of pie at 1 AM.",
 "[A] eats leftover stuffing straight out of the fridge at 2 AM.|A=2 AM stuffing",
-"[A] lets the air out of [B]'s air mattress.|B<A"
+"[A] lets the air out of [B]'s air mattress.|B<A",
+"[A] eats cold turkey out of the fridge by the light of the open door.",
+"[A] sleeps in [A:his] childhood bed. [A:His] feet hang off the end.",
+"[A] lies awake rehearsing answers for tomorrow's questions.",
+"[A] and [B] watch a holiday movie and argue about whether it counts as a holiday movie.",
+"[A] and [B] split the leftover mashed potatoes at midnight and agree to blame the dog.",
+"[A] lends [B] [A:his] old pajamas. They're from middle school. They fit wrong.",
+"[A], [B], and [C] sleep on the living room floor in a row of sleeping bags.",
+"[A] stands lookout for Grandma while [B] and [C] finish off the stuffing.",
+"[A], [B], [C], and [D] play cards at the kitchen table until Grandma sends them to bed.",
+"[A] hides [B]'s phone charger. [B] doesn't last the night.|B<A",
+"[A] sneaks into the living room and takes the couch from [B]. Permanently.|B<A",
+"[A] trips over the dog in the dark.|A=Tripped over the dog"
 ],
 feast:{intro:"Dessert is served: pumpkin pie, pecan pie, and one pie nobody can identify.",ev:[
 "[A] takes the biggest slice and hides it in a napkin.",
@@ -66,7 +124,13 @@ feast:{intro:"Dessert is served: pumpkin pie, pecan pie, and one pie nobody can 
 "[A] tries the mystery pie and gives it a seven out of ten.",
 "[A] and [B] fight over the whipped cream. [A] wins.|B<A",
 "[A] tries the mystery pie. The mystery wins.|A=The mystery pie",
-"[A] takes the last slice of pecan right out of [B]'s hands.|B<A"
+"[A] takes the last slice of pecan right out of [B]'s hands.|B<A",
+"[A] tries every pie and ranks them in a notes app.",
+"[A] and [B] share a can of whipped cream, taking turns.",
+"[A] cuts [B] a slice that's mostly crust. [B] is grateful anyway.",
+"[A], [B], and [C] eat pie under the table with the dog.",
+"[A] whacks [B] with the pie server and takes the last slice of pumpkin.|B<A",
+"[A] has a slice of the mystery pie, then a second slice to be sure.|A=The mystery pie, twice"
 ]},
 arenas:[
 {intro:"More relatives arrive. A lot more.",ev:[
@@ -75,7 +139,13 @@ arenas:[
 "[A] pretends to take a phone call for an hour.",
 "[A] gets asked 'so, are you seeing anyone?' and has to leave the Games.|A=Asked about dating",
 "[A] tells the aunts that [B] has big news to share. [B] does not have big news.|B<A",
-"[A] gets pulled into the family photo and never leaves it.|A=Family photo"
+"[A] gets pulled into the family photo and never leaves it.|A=Family photo",
+"[A] gets called the wrong name five times and answers to all of them.",
+"[A] and [B] hide in the pantry.",
+"[A] introduces [B] as [A:his] study partner to dodge the questions.",
+"[A], [B], and [C] form a human wall in front of the dessert table.",
+"[A] tells a new aunt that [B] is single.|B<A",
+"[A] gets cheek-pinched by eight aunts in a row.|A=Cheek pinches"
 ]},
 {intro:"Grandma pulls out the baby photos.",ev:[
 "[A] escapes to the backyard just in time.",
@@ -83,7 +153,13 @@ arenas:[
 "[A] sees a photo of [A:himself] in the bathtub and stays strong.",
 "[A] sees the photo of [A:himself] dressed as a pumpkin and does not recover.|A=The pumpkin costume photo",
 "[A] passes [B]'s worst baby photo around the table.|B<A",
-"[A] tries to steal the photo album and gets caught by Grandma.|A=Grandma"
+"[A] tries to steal the photo album and gets caught by Grandma.|A=Grandma",
+"[A] hides the photo album under a couch cushion.",
+"[A] and [B] find a baby photo of an uncle and use it as leverage.",
+"[A] laughs at [B]'s baby photo. [B] finds one of [A] that's worse.",
+"[A], [B], and [C] suddenly become very interested in the football game.",
+"[A] shows the whole table [B]'s photo from the school play.|B<A",
+"[A] sees [A:his] old haircut and cannot go on.|A=The old haircut"
 ]}
 ],
 });

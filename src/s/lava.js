@@ -21,7 +21,23 @@ bb:[
 "[A] hip-checks [B] off the coffee table.|B<A",
 "[A] and [B] jump for the same throw pillow. [A] gets it.|B<A",
 "[A] lands on a beanbag chair. The beanbag chair does not hold.|A=Beanbag chair",
-"[A] pushes [B] off the ottoman for a better spot.|B<A"
+"[A] pushes [B] off the ottoman for a better spot.|B<A",
+"[A] leaps for {corn}, grabs a bag of chips, and leaps back without breathing.",
+"[A] grabs a throw pillow and holds it up like a shield.",
+"[A] lands on the piano bench and plays one dramatic note.",
+"[A] wedges [A:himself] on top of the doorframe like a gecko.",
+"[A] and [B] land on the same footstool and have to hug to stay on it.",
+"[A] tosses [B] a granola bar across the lava. [B] catches it with [B:his] face.",
+"[A] grabs the TV remote. [B] grabs the batteries. A cold war begins.",
+"[A] and [B] build a chair bridge off {corn} and argue about every chair.",
+"[A], [B], and [C] cling to the top of the couch like it's a lifeboat.",
+"[A] leaps onto the recliner with [B] and [C]. The recliner reclines. All three scream.",
+"[A], [B], and [C] form a human chain from the stairs to the snacks.",
+"[A], [B], [C], and [D] all land on the dining table at once. It holds, barely. Everybody stays very still.",
+"[A] whacks [B] off {corn} with a rolling pin.|B<A",
+"[A] knocks [B] off the armrest with a throw pillow.|B<A",
+"[A] pokes [B] off the ottoman with a broom handle.|B<A",
+"[A] jumps for {corn} and lands on a single loose marble.|A=A loose marble"
 ],
 any:[
 "[A] builds a bridge out of couch cushions.",
@@ -50,7 +66,37 @@ any:[
 "[A] tries to ride the ceiling fan. It works until it doesn't.|A=Ceiling fan",
 "[A] leans on the bookshelf. It's mostly decorative.|A=Decorative bookshelf",
 "[A] throws a pillow to [B]. It's a little short.|B<A",
-"[A] leans way too far for a dropped chip.|A=Reached for a chip"
+"[A] leans way too far for a dropped chip.|A=Reached for a chip",
+"[A] builds a nest of throw pillows on top of the bookshelf and refuses all visitors.",
+"[A] uses salad tongs to fish snacks out of the kitchen cabinet.",
+"[A] rides the ceiling fan for one full rotation and gets off with no regrets and no sense of direction.",
+"[A] tries to cross on a skateboard, makes it halfway, and finishes the trip without the skateboard.",
+"[A] spends an hour writing a strongly worded note to the cat.",
+"[A] measures the gap to the kitchen with a tape measure and gets very quiet.",
+"[A] and [B] set up a snack trade route along the curtain rod.",
+"[A] dares [B] to touch the floor with one finger. [B] doesn't. Smart.",
+"[A] and [B] play I Spy. Everything is lava.",
+"[A] lends [B] a pair of socks. It's the most generous act of the Games.",
+"[A] and [B] build a cushion fort on the couch and argue over the floor plan.",
+"[A] pulls [B] up onto the counter just in time. [B] pretends [B:he] had it.",
+"[A] and [B] watch the cat cross the lava again. They've stopped asking questions.",
+"[A], [B], and [C] play a board game on the dining table. It ends in silence, like always.",
+"[A] lowers a basket of snacks from the bookshelf to [B] and [C]. Tips are expected.",
+"[A], [B], and [C] build a raft out of a cookie sheet. It works for exactly one trip each.",
+"[A] teaches [B] and [C] how to cross the room using only chairs. Class runs long.",
+"[A], [B], [C], and [D] hold a tense family meeting about who gets the middle cushion.",
+"[A], [B], [C], and [D] build a human pyramid to reach the snacks on top of the fridge.",
+"[A], [B], [C], and [D] play charades on the dining table. [D] keeps guessing 'lava.'",
+"[A] smacks [B] off the armchair with a frying pan.|B<A",
+"[A] hands [B] a dining chair to cross on. It has three legs.|B<A",
+"[A] and [B] tip the couch over while [C] is napping on it.|C<AB",
+"[A] spears [B] with a curtain rod from across the room.|B<A",
+"[A] lets go of the zipline right as [B] grabs on.|B<A",
+"[A] tells [B] the rug is safe. [A] knew.|B<A",
+"[A] reaches under the couch for the remote.|A=Reached under the couch",
+"[A] tries to cross the room on two upside-down cereal bowls like skis.|A=Cereal bowl skis",
+"[A] sits in the recliner. It reclines.|A=The recliner",
+"[A] chases the cat across the room, forgetting that [A:he] is not the cat.|A=Was not the cat"
 ],
 night:[
 "[A] sleeps curled up on the windowsill.",
@@ -59,7 +105,19 @@ night:[
 "[A] watches the lava glow and finds it kind of relaxing.",
 "[A] counts lava bubbles to fall asleep.",
 "[A] rolls over in [A:his] sleep. The couch is narrower than [A:he] remembered.|A=Rolled off the couch",
-"[A] shoves [B] off the couch in the middle of the night.|B<A"
+"[A] shoves [B] off the couch in the middle of the night.|B<A",
+"[A] sleeps on top of the bookshelf, wedged between two decorative vases.",
+"[A] lies on the counter and watches the ceiling fan spin until morning.",
+"[A] dozes off sitting on the stairs, which somehow aren't lava.",
+"[A] and [B] whisper across the room from two separate lamps.",
+"[A] and [B] share a blanket on the ottoman. The blanket is very small.",
+"[A] tells [B] the lava is kind of pretty at night. [B] agrees, quietly.",
+"[A], [B], and [C] sleep in the bathtub. It's the only cold thing in the house.",
+"[A], [B], and [C] each claim one couch cushion for the night and guard it with their lives.",
+"[A], [B], [C], and [D] tell ghost stories on the dining table. The scariest one is about a bare floor.",
+"[A] swaps [B]'s pillow for a stack of magazines. [B] slides right off the counter.|B<A",
+"[A] creeps along the curtain rod and drops onto [B]'s armchair.|B<A",
+"[A] sleepwalks. Even asleep, [A:he] should have known.|A=Sleepwalked"
 ],
 feast:{intro:"Pizza delivery rings the doorbell. The front door is twelve feet of lava away.",ev:[
 "[A] builds a pillow bridge to the door and tips the driver.",
@@ -67,7 +125,13 @@ feast:{intro:"Pizza delivery rings the doorbell. The front door is twelve feet o
 "[A] grabs the garlic knots and retreats to the bookshelf.",
 "[A] sprints for the pizza without looking down.|A=Didn't look down",
 "[A] trips [B] on the pillow bridge.|B<A",
-"[A] takes the last slice. [B] takes [A].|A<B"
+"[A] takes the last slice. [B] takes [A].|A<B",
+"[A] lassoes the pizza box with a phone charger cord.",
+"[A] and [B] build a bridge of dining chairs to the door and pay the driver in pizza.",
+"[A] slides the pizza across the lava like a shuffleboard puck. [B] catches it.",
+"[A], [B], and [C] eat their pizza perched on the banister like birds on a wire.",
+"[A] whacks [B] off the chair bridge with a rolled-up menu.|B<A",
+"[A] goes back for the dipping sauce.|A=Went back for the sauce"
 ]},
 arenas:[
 {intro:"The lava rises six inches.",ev:[
@@ -76,7 +140,13 @@ arenas:[
 "[A] floats on an inflatable pool float. It melts, but slowly.",
 "[A] stays on the ottoman. The ottoman is now under lava.|A=The lava rose",
 "[A] takes [B]'s spot on the counter by force.|B<A",
-"[A] tries to wait it out on the rug.|A=The lava rose"
+"[A] tries to wait it out on the rug.|A=The lava rose",
+"[A] reaches the top of the fridge and shares it with a confused cat.",
+"[A] and [B] climb the bookshelf. It's decorative, but today it holds.",
+"[A] gives [B] a boost onto the counter and makes it up just in time.",
+"[A], [B], and [C] ride the ironing board like a surfboard.",
+"[A] pushes [B] off the last dry chair.|B<A",
+"[A] stays on the couch. The couch is a boat now. The boat sinks.|A=The lava rose"
 ]},
 {intro:"Mom comes home, sees the mess, and tells everyone to clean up right now.",ev:[
 "[A] hides in the coat closet until she leaves.",
@@ -84,7 +154,13 @@ arenas:[
 "[A] gets put on vacuum duty and is somehow excited.",
 "[A] tries to explain the Games to Mom. [A] is grounded forever.|A=Grounded forever",
 "[A] blames the whole mess on [B]. Mom believes [A].|B<A",
-"[A] gets told to take the trash out. Through the lava.|A=Took out the trash"
+"[A] gets told to take the trash out. Through the lava.|A=Took out the trash",
+"[A] vacuums the lava. Mom appreciates the effort.",
+"[A] and [B] do the dishes while balancing on the counter.",
+"[A] blames the whole thing on the cat. [B] backs [A:him] up.",
+"[A], [B], and [C] stand in a line while Mom asks who started this.",
+"[A] tells Mom that [B] ate on the couch. [B] gets sent to stand in the corner. The corner is lava.|B<A",
+"[A] tells Mom it's not even that messy.|A=Talked back to Mom"
 ]}
 ],
 });

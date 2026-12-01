@@ -150,7 +150,7 @@ function scatter(P, key){
   for (const n of P.G.alive()) { let h = hash(n + key) * W, i = 0; while (i < zs.length - 1 && (h -= zs[i].x1 - zs[i].x0 + 40) > 0) i++; groups[i].push(n); }
   groups.forEach((ns, zi) => { const z = zs[zi]; ns.forEach((n, k) => {
     Object.assign(P.figs.get(n), {x:z.x0 + (k + .5) / ns.length * (z.x1 - z.x0), y:z.y, gy:z.y, zone:z.id, mv:null, pose:"stand", idle:"stand", emote:"",
-      busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
+      busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, strike:null, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
 }
 // Walking pace in world units a second (a person is 80 tall): people about their business stroll, anyone stepping into or out of a scene hurries, attackers run.
 const PACE = {stroll:90, hurry:140, run:270};
@@ -289,7 +289,7 @@ function nextBeat(P){
   const G = P.G, b = G.next();
   const until = P.t + 1 + Math.random() * 2.5;
   for (const n of P.inv) { const f = P.figs.get(n); if (!f || f.dead) continue;
-    f.faceTo = 0; f.emote = ""; f.idle = LINGER.has(f.pose) ? f.pose : "stand"; if (!f.mv) f.pose = f.idle; f.busy = until; }
+    f.faceTo = 0; f.emote = ""; if (!LINGER.has(f.pose)) f.strike = null; f.idle = LINGER.has(f.pose) ? f.pose : "stand"; if (!f.mv) f.pose = f.idle; f.busy = until; }
   P.inv = new Set(); P.keep = null;
   if (!b) return P.beat = {type:"idle", t:0};
   if (b.type === "card") {
@@ -329,6 +329,10 @@ function inPlace(P, b){
   const left = Math.max(0, ...b.e.who.map(n => { const f = P.figs.get(n); return f && f.mv ? f.mv.end - P.t : 0; }));
   return left <= (b.e.vict.length || b.e.gift ? 0 : 1.2);
 }
+// What a weapon looks like when the line doesn't say (scene.js GEAR keys): things that'd be lying around in each arena.
+const ARMORY = {tiny:["spear", "sword", "spear", "knife"], lava:["club", "pan", "spear"], dino:["sword", "spear", "paddle", "club", "axe"], chat:["knife", "club", "pan"],
+  dmv:["club", "knife", "bag"], finals:["bow", "club", "bag", "axe"], haunted:["club", "tray", "knife", "axe"], pirates:["sword", "sword", "spear", "paddle"],
+  thanksgiving:["knife", "pan", "club", "tray"], warehouse:["club", "pan", "axe", "spear"], any:["knife", "sword", "spear", "club", "bow", "axe"]};
 function applyBeat(P, b){
   const G = P.G, e = b.e, snap = Object.fromEntries(e.who.map(n => [n, {...G.T[n]}]));
   G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity;
@@ -336,8 +340,13 @@ function applyBeat(P, b){
   for (const v of e.vict) { const f = P.figs.get(v); if (f) { f.dead = true; f.pose = "down"; f.mv = null; f.emote = ""; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk}; } }
   if (e.vict.length) P.flash = .32;
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
+  // a new weapon's look: the one the line names, the one they took off someone, or something that'd be lying around this arena
+  for (const n of e.who) { const a = snap[n], z = G.T[n], f = P.figs.get(n), r = b.plan && b.plan.role[n], it = r && ACT.USE[r.item] ? r.item : null; if (!z || !f) continue;
+    if (z.weapon > a.weapon) { const from = e.who.find(m => m !== n && snap[m].weapon > G.T[m].weapon && P.figs.get(m).gear);
+      f.gear = it || (from ? P.figs.get(from).gear : anyOf(ARMORY[P.S.id] || ARMORY.any)); }
+    else if (it && z.weapon > 0) f.gear = it; }
   for (const n of e.who) { const a = snap[n], z = G.T[n]; if (!z || !z.alive) continue; const o = [];
-    if (z.kills > a.kills) o.push(["+1 KILL"]); if (z.weapon > a.weapon) o.push(["+WEAPON", 1]); if (z.kit > a.kit) o.push(["+KIT", 1]); if (z.food > a.food) o.push(["+FOOD", 1]);
+    if (z.kills > a.kills) o.push(["+1 KILL"]); if (z.weapon > a.weapon) o.push(["+" + (P.figs.get(n).gear || "weapon").toUpperCase(), 1]); if (z.kit > a.kit) o.push(["+KIT", 1]); if (z.food > a.food) o.push(["+FOOD", 1]);
     if (z.hp < a.hp) o.push([`-${a.hp - z.hp} HP`]); else if (z.hp > a.hp) o.push([`+${z.hp - a.hp} HP`]);
     if (o.length) P.fx.push({n, parts:o, text:o.map(p => p[0]).join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
 }
@@ -345,11 +354,13 @@ function applyBeat(P, b){
 function act(P, b, fr){
   const e = b.e, plan = b.plan; if (!plan) return;
   for (const n of e.who) { const f = P.figs.get(n), r = plan.role[n]; if (!f || f.mv || f.dead || !r) continue;
-    f.emote = r.emote;
-    if (e.by.includes(n)) f.pose = fr > .45 && !b.L.applied ? plan.fight || "punch" : "guard";
+    f.emote = r.emote; f.strike = r.item || null;   // a thing the line names is in their hand while it plays
+    // the strike: the move the line names, else what the thing in hand does (the named one, or their own weapon), else a punch
+    if (e.by.includes(n)) f.pose = fr > .45 && !b.L.applied ? plan.fight || ACT.USE[r.item || (P.G.T[n].weapon > 0 ? f.gear : "")] || "punch" : "guard";
     else if (e.vict.includes(n) && e.by.length) f.pose = fr > .72 ? "flinch" : r.pose;
     else f.pose = r.pose; }
-  if (e.gift && P.G.sponsor) { const f = P.figs.get(P.G.sponsor); if (f && !f.mv && !b.L.applied) f.pose = "wave"; }
+  // the sponsor waves at the parachute, then holds up what was in it
+  if (e.gift && P.G.sponsor) { const f = P.figs.get(P.G.sponsor), k = e.fx.gift[1]; if (f && !f.mv) { f.pose = b.L.applied ? "cheer" : "wave"; f.strike = b.L.applied && k !== "weapon" ? k : null; } }
 }
 /* ---------- life in the background ---------- */
 // Everyone not in the scene gets on with things: they stroll, pair up (friends first) to chat, joke, play catch or share a snack,
@@ -364,7 +375,7 @@ const PAIRS = {   // [the one who came over, the other one, their emotes]
 };
 const GAP = {throw:124, hug:24, sit:52, sleep:84, dance:52};   // how far apart a pair stands (catch: the throw lands in the other one's hands; legs out, lying down)
 // After a scene its people may carry on with these for a moment; anything else (a punch, a throw) settles to standing.
-const LINGER = new Set(["sit", "sleep", "eat", "phone", "talk", "laugh", "cry", "hug", "dance", "crouch", "think", "look", "search", "shy", "stand"]);
+const LINGER = new Set(["sit", "sleep", "eat", "phone", "talk", "laugh", "cry", "hug", "dance", "crouch", "think", "look", "search", "shy", "stand", "brandish", "sip", "heal"]);
 const rnd = (a, b) => a + Math.random() * (b - a), anyOf = a => a[Math.floor(Math.random() * a.length)];
 const crowded = (P, x, zone, ...but) => [...P.figs.values()].some(q => !q.gone && !but.includes(q) && q.zone === zone && Math.abs(goal(q) - x) < 34);   // a body and a bit
 const room = (P, z) => [...P.figs.values()].filter(q => !q.gone && q.zone === z.id).length < (z.x1 - z.x0 + 40) / 38;   // the spot isn't full
@@ -379,7 +390,7 @@ function background(P){
   for (const f of P.figs.values()) {
     if (f.dead || f.gone || f.mv || P.inv.has(f.id) || (f.busy || 0) > P.t) continue;
     if (f.duo) leaveBg(P, f);
-    f.faceTo = 0; f.emote = "";
+    f.faceTo = 0; f.emote = ""; f.strike = null;
     const r = Math.random(), [mt, st] = night ? [.7, .85] : [.4, .75];
     if (night && r < .5) { f.pose = f.idle = "sleep"; f.emote = "zz"; f.busy = P.t + rnd(8, 18); }
     else if (r < mt && meetUp(P, f, night)) continue;
@@ -614,7 +625,7 @@ function rosterCell(g, c, r, w, n){
   g.txt(c + 3, r, name, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
   const bl = wide ? 6 : 3; g.bar(c + 4 + nw, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1");
   let x = c + 5 + nw + bl;
-  if (wide && T.weapon) { g.icon(x, r, "blade", "it"); x += 2; }
+  if (wide && T.weapon) { g.icon(x, r, P.figs.get(n).gear || "sword", "it"); x += 2; }
   if (T.kills) { g.icon(x, r, "star", "f4"); g.txt(x + 2, r, String(T.kills), "f4"); }
 }
 function drawPlay(g, f, t){

@@ -21,7 +21,23 @@ bb:[
 "[A] shoves [B] toward the jungle as a distraction. It works.|B<A",
 "[A] takes out [B] with a canoe paddle.|B<A",
 "[A] wanders too close to the tree line. Something pulls [A:him] in.|A=Something in the tree line",
-"[A] and [B] fight over the machete. [B] loses.|B<A"
+"[A] and [B] fight over the machete. [B] loses.|B<A",
+"[A] grabs a fanny pack full of bug spray and is very proud of it.",
+"[A] grabs an axe and heads into the jungle like [A:he]'s done this before.",
+"[A] digs a fossil out of the sand and decides it's a weapon now.",
+"[A] grabs a paddle and runs straight into the sea.",
+"[A] and [B] grab opposite ends of a hammock and run in different directions.",
+"[A] spots a raptor watching the beach and quietly points it out to [B]. They both leave.",
+"[A] and [B] hide under an upturned canoe.",
+"[A] hands [B] a flare. [B] lights it and immediately regrets announcing their location.",
+"[A], [B], and [C] grab the crate's rope and pull each other up the cliff.",
+"[A], [B], and [C] freeze while a stegosaurus wanders straight through the bloodbath.",
+"[A] leads [B] and [C] into the jungle. [A] has never been in a jungle.",
+"[A], [B], [C], and [D] dive behind the same rock while a long neck eats a tree over their heads.",
+"[A] whacks [B] with an oar and claims the canoe.|B<A",
+"[A] spears [B] at the waterline and takes [B:his] backpack.|B<A",
+"[A] grabs a club and takes out [B]. A caveman would be proud.|B<A",
+"[A] picks an egg out of the crate's straw padding. Something has been looking for that egg.|A=Took the wrong egg"
 ],
 any:[
 "[A] tries to ride a triceratops. The triceratops tolerates it.",
@@ -50,7 +66,37 @@ any:[
 "[A] steals an egg. The mother comes back.|A=Angry dinosaur mom",
 "[A] spears [B] while [B] is busy staring at a stegosaurus.|B<A",
 "[A] tries to pet a baby raptor. The rest of the family is nearby.|A=Raptors",
-"A pterodactyl carries [A] off toward the mountains.|A=Pterodactyl"
+"A pterodactyl carries [A] off toward the mountains.|A=Pterodactyl",
+"[A] follows a giant dinosaur around for hours because it seems to know where the good ferns are.",
+"[A] writes HELP on the beach in giant letters. A dinosaur steps on the P.",
+"[A] tries a raptor call and gets an answer [A:he] did not want.",
+"[A] finds a fossil and spends an hour trying to get the living version to look at it.",
+"[A] makes a hat out of a giant leaf and refuses to take it off.",
+"[A] climbs a tree to sleep and finds a nest already up there. The nest wins.",
+"[A] and [B] name every dinosaur they see. Most of them are named Kevin.",
+"[A] teaches [B] how to walk like a raptor. They're both a little too good at it.",
+"[A] and [B] hide in a cave. It's a cave. They checked twice.",
+"[A] and [B] collect coconuts and use them to bowl at a tree stump.",
+"[A] shares [A:his] mosquito net with [B]. The mosquitoes here are the size of birds.",
+"[A] and [B] try to cook an egg. They aren't sure what kind of egg. They don't finish it.",
+"[A] waves at [B] across the valley. A long neck rises up between them.",
+"[A], [B], and [C] build a raft out of bamboo. It's also a fence. Mostly a fence.",
+"[A], [B], and [C] take turns watching a herd of triceratops cross the river.",
+"[A] dares [B] and [C] to touch the eggs. Nobody touches the eggs.",
+"[A], [B], and [C] paint stripes on their faces with mud and call themselves a pack.",
+"[A], [B], [C], and [D] stand on each other's shoulders to pick fruit. The fruit is higher.",
+"[A], [B], [C], and [D] stand in the shade of a brachiosaurus for hours. It doesn't mind.",
+"[A], [B], [C], and [D] go on a group hike and argue the whole time about what made those footprints.",
+"[A] lures [B] into the tall grass with a granola bar. The raptors were [A]'s idea.|B<A",
+"[A] chops [B] with a machete and takes [B:his] canteen.|B<A",
+"[A] pushes [B] into a tar pit while [B] is still checking if it's a puddle.|B<A",
+"[A] and [B] roll a boulder down the hill onto [C].|C<AB",
+"[A] launches a coconut at [B] from the top of a palm tree.|B<A",
+"[A] takes out [B] with a sharpened bone while [C] looks out for raptors.|B<A",
+"[A] follows a trail of tiny footprints. They get less tiny.|A=Followed the footprints",
+"[A] eats a berry the big dinosaurs avoid. They avoid it for a reason.|A=The berry",
+"[A] yells to check for an echo. Something answers.|A=Something answered",
+"[A] tiptoes past a sleeping T. rex and steps on a stick.|A=Stepped on a stick"
 ],
 night:[
 "[A] sleeps in a hollow log.",
@@ -59,7 +105,19 @@ night:[
 "[A] watches the volcano glow and thinks about [A:his] life choices.",
 "[A] and [B] count shooting stars.",
 "Something finds [A]'s camp after the fire goes out.|A=The fire went out",
-"[A] sneaks into [B]'s camp while [B] sleeps.|B<A"
+"[A] sneaks into [B]'s camp while [B] sleeps.|B<A",
+"[A] sleeps in a tree with one eye open and both hands on the branch.",
+"[A] watches fireflies the size of tennis balls and decides not to ask.",
+"[A] counts the seconds between volcano rumbles and falls asleep at forty.",
+"[A] and [B] sleep under a giant fern and hold very, very still.",
+"[A] keeps the fire going while [B] tells a story about a dinosaur who just wanted friends.",
+"[A] and [B] use a sleeping stegosaurus as a windbreak. It snores.",
+"[A], [B], and [C] keep a fire going in a ring of rocks and agree on nothing else.",
+"[A], [B], and [C] sleep inside a hollow dinosaur skull. It's roomy.",
+"[A], [B], [C], and [D] huddle in a cave and listen to something big walk past the entrance. Twice.",
+"[A] lets [B]'s fire go out on purpose.|B<A",
+"[A] sneaks up on [B] by the glow of the volcano.|B<A",
+"[A] wakes up to something sniffing [A:his] sleeping bag.|A=Something sniffing"
 ],
 feast:{intro:"A supply drop parachutes onto the beach: food, medicine, and one satellite phone.",ev:[
 "[A] grabs the first-aid kit and disappears.",
@@ -67,7 +125,13 @@ feast:{intro:"A supply drop parachutes onto the beach: food, medicine, and one s
 "[A] grabs a bag of trail mix and eats it in a tree.",
 "[A] takes out [B] for the satellite phone.|B<A",
 "[A] grabs the supplies but leaves too slowly for the raptors.|A=Raptors",
-"[A] and [B] team up on [C] at the drop site.|C<AB"
+"[A] and [B] team up on [C] at the drop site.|C<AB",
+"[A] grabs the first-aid kit and patches a raptor bite on the way out.",
+"[A] and [B] split a box of trail mix and pick out all the raisins together.",
+"[A] calls home on the satellite phone and gets [A:his] mom's voicemail. [B] lets [A:him] try again.",
+"[A], [B], and [C] carry the whole crate into the jungle on their shoulders.",
+"[A] clubs [B] with the satellite phone. It finally does something useful.|B<A",
+"[A] stands right under the parachute as it lands.|A=The supply drop"
 ]},
 arenas:[
 {intro:"The volcano erupts.",ev:[
@@ -76,7 +140,13 @@ arenas:[
 "[A] surfs a log down the river, away from the ash.",
 "[A] stops to take a picture of the eruption.|A=Volcano",
 "[A] pushes [B] out of the cave to make room.|B<A",
-"[A] runs uphill instead of downhill.|A=Volcano"
+"[A] runs uphill instead of downhill.|A=Volcano",
+"[A] rides a fleeing triceratops out of the valley.",
+"[A] and [B] hide behind a waterfall until the ash passes.",
+"[A] grabs [B]'s hand and runs. They reach the beach just ahead of the lava.",
+"[A], [B], and [C] watch the eruption from the raft, far enough away to say 'wow.'",
+"[A] takes the last spot on the log raft by kicking [B] off.|B<A",
+"[A] goes back for [A:his] dinosaur egg.|A=Volcano"
 ]},
 {intro:"A T. rex wanders into the middle of the island and stays there.",ev:[
 "[A] hides under a giant leaf and doesn't breathe.",
@@ -84,7 +154,13 @@ arenas:[
 "[A] distracts the T. rex with a flare and gets away.",
 "[A] trips [B] while running from the T. rex.|B<A",
 "The T. rex finds [A].|A=T. rex",
-"[A] tries to fight the T. rex. Respect.|A=T. rex"
+"[A] tries to fight the T. rex. Respect.|A=T. rex",
+"[A] hides in a pile of ferns. The T. rex eats around [A:him].",
+"[A] and [B] climb into the cockpit of an old crashed plane and wait.",
+"[A] distracts the T. rex with a flashlight while [B] runs.",
+"[A], [B], and [C] hide inside the T. rex's own footprint. It never thinks to look there.",
+"[A] throws a steak toward [B]. The T. rex follows the steak.|B<A",
+"[A] tries to take a selfie with the T. rex.|A=T. rex"
 ]}
 ],
 });

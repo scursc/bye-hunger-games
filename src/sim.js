@@ -9,18 +9,36 @@ const PR = {
 // Short button labels for each arena's two Gamemaker events.
 const POWER = {tiny:["Robot vacuum","Biscuit the cat"],lava:["Raise the lava","Mom comes home"],dino:["Erupt volcano","Release T. rex"],chat:["Add someone's mom","Where-to-eat war"],haunted:["Wake portraits","Cut the power"],pirates:["Kraken attack","Summon storm"],finals:["Scooter uprising","Kill the Wi-Fi"],thanksgiving:["More relatives","Baby photos"],warehouse:["Rogue forklift","Closing in 10"],dmv:["System down","Shuffle numbers"]};
 // Item, wound and heal lines that sit under the arena's own text.
+// Each kind is picked as often as before; t holds ways to say it (unused ones first, see line()).
+// A weapon the line names (bow, spear, frying pan...) is what they're seen holding from then on (act.js ITEMS).
 const STAT = [
-  {t:"[A] finds something pointy and decides it's a weapon now.", need:"A", give:["A","weapon"]},
-  {t:"[A] fashions a weapon out of whatever is lying around.", need:"A", give:["A","weapon"]},
-  {t:"[A] digs a first-aid kit out of a bag nobody claimed.", need:"A", give:["A","kit"]},
-  {t:"[A] finds a stash of snacks and hides it in [A:his] hoodie.", need:"A", give:["A","food"]},
-  {t:"[A] and [B] scuffle over a water bottle. [B] limps away with it, barely.", need:"AB", hurt:["B",30], give:["B","food"]},
-  {t:"[A] sprains an ankle and keeps going anyway.", need:"A", hurt:["A",22]},
-  {t:"[A] gets a nasty cut climbing over something [A:he] shouldn't have.", need:"A", hurt:["A",18]},
-  {t:"[A] steals [B]'s weapon while [B] isn't looking.", need:"AB", steal:["A","B","weapon"]},
-  {t:"[A] swipes [B]'s snacks. [B] notices later and is devastated.", need:"AB", steal:["A","B","food"]},
-  {t:"[A] rests for an hour and feels almost human again.", need:"A", heal:["A",15]}
+  {t:["[A] finds something pointy and decides it's a weapon now.", "[A] finds a baseball bat with someone else's name written on it.", "[A] sharpens a stick into a spear and names it Kevin.",
+    "[A] finds a frying pan and immediately feels unstoppable.", "[A] finds a bow and exactly one arrow. [A:He]'ll make it count.", "[A] finds a dagger in a boot. Nobody asks whose boot.",
+    "[A] builds a spear out of a mop handle and an entire roll of tape."], need:"A", give:["A","weapon"]},
+  {t:["[A] fashions a weapon out of whatever is lying around.", "[A] finds an axe and holds it like a guitar for a while.", "[A] finds a sword. It's a souvenir sword, but it's still a sword.",
+    "[A] rolls up a magazine so tight it's basically a club now.", "[A] arms [A:himself] with a rolling pin and a terrifying attitude.", "[A] finds a hatchet and practices [A:his] scariest face with it.",
+    "[A] pulls a machete out of a bush. The bush had it coming."], need:"A", give:["A","weapon"]},
+  {t:["[A] digs a first-aid kit out of a bag nobody claimed.", "[A] finds a first-aid kit with exactly three band-aids left in it.", "[A] finds a medkit taped under a bench like a spy movie.",
+    "[A] finds a first-aid kit and reads the whole manual like it's a novel.", "[A] trades a granola bar for a first-aid kit. Steal of the century.", "[A] grabs a first-aid kit from a crate marked DO NOT TAKE."], need:"A", give:["A","kit"]},
+  {t:["[A] finds a stash of snacks and hides it in [A:his] hoodie.", "[A] finds a vending machine that still works and empties it.", "[A] finds a bag of chips under a cushion. Still crunchy.",
+    "[A] finds a whole rotisserie chicken and decides not to ask questions.", "[A] finds a forgotten lunchbox with a note inside that says 'have a great day!'", "[A] finds a box of granola bars and refuses to share the news."], need:"A", give:["A","food"]},
+  {t:["[A] and [B] scuffle over a water bottle. [B] limps away with it, barely.", "[A] and [B] wrestle over the last sandwich. [B] gets the sandwich and a black eye.",
+    "[A] tackles [B] for a bag of pretzels. [B] keeps the pretzels, somehow.", "[A] and [B] scuffle over a juice box. [B] wins, but it costs [B:him]."], need:"AB", hurt:["B",30], give:["B","food"]},
+  {t:["[A] sprains an ankle and keeps going anyway.", "[A] twists a knee jumping off something way too tall.", "[A] gets stung by something [A:he] can't identify.",
+    "[A] trips over [A:his] own shoelace and lands on [A:his] face.", "[A] walks into a door frame at full speed.", "[A] pulls a muscle trying to look cool in front of everyone."], need:"A", hurt:["A",22]},
+  {t:["[A] gets a nasty cut climbing over something [A:he] shouldn't have.", "[A] gets a splinter the size of a pencil.", "[A] scrapes both knees and pretends it doesn't hurt.",
+    "[A] gets a paper cut so bad it should be illegal.", "[A] burns [A:his] hand on something hot and says a word [A:his] mom wouldn't like.", "[A] slices a finger open on a can lid."], need:"A", hurt:["A",18]},
+  {t:["[A] steals [B]'s weapon while [B] isn't looking.", "[A] swipes [B]'s weapon during a bathroom break.", "[A] distracts [B] with a fake bird call and walks off with [B:his] weapon.",
+    "[A] borrows [B]'s weapon 'for one second' and never gives it back."], need:"AB", steal:["A","B","weapon"]},
+  {t:["[A] swipes [B]'s snacks. [B] notices later and is devastated.", "[A] eats [B]'s leftovers and leaves the empty wrapper where [B] will find it.",
+    "[A] steals [B]'s granola bar and leaves an IOU.", "[A] sneaks [B]'s snacks out of [B:his] bag one at a time."], need:"AB", steal:["A","B","food"]},
+  {t:["[A] rests for an hour and feels almost human again.", "[A] takes a power nap and wakes up a new person.", "[A] drinks a whole bottle of water and feels reborn.",
+    "[A] does some stretches. Several things crack. Everything feels better.", "[A] sits in the shade and lets [A:his] heart rate come back down.", "[A] finds a quiet corner and does nothing for an hour. Best hour of the Games."], need:"A", heal:["A",15]}
 ];
+const KITUSE = ["[A] uses [A:his] first-aid kit. Back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
+  "[A] uses [A:his] first-aid kit and puts a cartoon band-aid on the worst of it.", "[A] disinfects every scrape and narrates the whole thing like a medical drama.", "[A] patches [A:himself] up, then rewards [A:himself] with a lollipop from the kit."];
+const HUNGER = ["[A] collapses from hunger and exhaustion.", "[A] hasn't eaten in days. [A:He] lies down and doesn't get up.", "[A] runs out of everything at once.",
+  "[A] has been running on vibes for three days. The vibes run out.", "[A] sits down to rest, too hungry to get back up.", "[A] eats the last crumb in [A:his] pocket. It isn't enough."];
 const smart = t => String(t).replace(/(^|[\s(\[“-])'/g, "$1‘").replace(/'/g, "’");
 const W1 = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
 const W10 = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
@@ -117,7 +135,7 @@ function create(S, cast, opt = {}){
       if (t.food > 0) { t.food--; t.hp = Math.min(100, t.hp + 10); }
       else { t.hp -= Math.round(ri(8,15) * lim(1.3 - .06 * t.wit)); if (t.hp <= 0) starving.push(n); } }
     for (const n of starving) { if (alive().length - ph.forced.length <= 1) { T[n].hp = 1; continue; }
-      ph.forced.push({text:fill(pk(["[A] collapses from hunger and exhaustion.","[A] hasn't eaten in days. [A:He] lies down and doesn't get up.","[A] runs out of everything at once."]), {A:n}), who:[n], vict:[n], by:[], cause:"Hunger and exhaustion"}); }
+      ph.forced.push({text:fill(line(HUNGER, [n]), {A:n}), who:[n], vict:[n], by:[], cause:"Hunger and exhaustion"}); }
     return ph;
   }
   function nextStoryPhase(){
@@ -129,8 +147,9 @@ function create(S, cast, opt = {}){
     const night = /^Night/.test(p.label);
     return {kind:"events", id:p.id, label:p.label, card:p.title || p.label, tag:p.tag, intro:p.intro, sky:p.sky, free:new Set(evs.map((_, i) => i)), startFree:evs.length, forced:evs, clock:night ? [1200,1740] : p.id === "bloodbath" ? [480,570] : [540,1080], dayType:!night, zone:p.id === "bloodbath" ? "corn" : null};
   }
-  function choose(lists, ok){
-    for (const reuse of [false, true]) {
+  // Pick a template for the first test [lists, ok] that has an unused one; a line comes back only once every test is used up.
+  function choose(...tries){
+    for (const reuse of [false, true]) for (const [lists, ok] of tries) {
       const opts = [];
       for (const [arr, w] of lists) { if (!arr || !arr.length || !w) continue; const c = arr.map(compile).filter(t => ok(t) && (reuse || !G.used.has(t.s))); if (c.length) opts.push([c, w]); }
       if (!opts.length) continue;
@@ -193,7 +212,8 @@ function create(S, cast, opt = {}){
       const s = BD && (lastTwo(ph, all) || (wantKill && revenge(ph, free))); if (s) return s;
       const fits = t => { const vc = t.vict.length, kc = t.kill.length, bc = t.other.length; if (!vc || vc > Math.min(free.length, all.length - 1, ph.deaths)) return false;
         return (ph.reuse ? all.length : free.length) >= vc + kc + bc && free.length >= vc + (ph.reuse ? 0 : kc + bc); };
-      const t = choose(ph.lists, t => fits(t) && (wantKill ? t.kill.length > 0 : t.kill.length === 0)) || choose(ph.lists, fits) || choose([[GEN.any,1],[GEN.night,1]], fits);
+      // the kind of death the sim wants comes first, even if its line has been used (more kill lines keep that rare)
+      const t = choose([ph.lists, t => fits(t) && (wantKill ? t.kill.length > 0 : t.kill.length === 0)]) || choose([ph.lists, fits], [[[GEN.any,1],[GEN.night,1]], fits]);
       if (t) {
         const map = {}, taken = new Set(), killers = t.kill.length > 0;
         for (const k of t.vict) { const v = wpick(free.filter(n => !taken.has(n)), killers ? vW : envW); map[k] = v; taken.add(v); }
@@ -213,7 +233,7 @@ function create(S, cast, opt = {}){
     const b = BD && free.length > ph.deaths + 1 && R() < ph.bond && bondEvent(ph, free); if (b) return b;
     if (R() < .24) {
       const hurt = free.find(n => T[n].hp < 45 && T[n].kit);
-      if (hurt && R() < .6) { ph.free.delete(hurt); return {text:fill(pk(["[A] uses [A:his] first-aid kit. Back on [A:his] feet.","[A] patches [A:himself] up with a medkit and some optimism."]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
+      if (hurt && R() < .6) { ph.free.delete(hurt); return {text:fill(line(KITUSE, [hurt]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
       const s = pk(STAT.filter(s => s.need.length <= free.length));
       if (s) {
         const A = wpick(free, s.hurt && s.hurt[0] === "A" ? hurtW : findW);
@@ -222,12 +242,12 @@ function create(S, cast, opt = {}){
         if (!(s.steal && !T[map.B][s.steal[2]])) {
           const who = s.need.split("").map(k => map[k]); who.forEach(n => ph.free.delete(n));
           const hurtAmt = s.hurt && Math.round(s.hurt[1] * lim(1.2 - .04 * T[map[s.hurt[0]]].str));
-          return {text:fill(s.t, map), who, vict:[], by:[], fx:{give:s.give && [map[s.give[0]], s.give[1]], hurt:s.hurt && [map[s.hurt[0]], hurtAmt], heal:s.heal && [map[s.heal[0]], s.heal[1]], steal:s.steal && [map[s.steal[0]], map[s.steal[1]], s.steal[2]]}};
+          return {text:fill(line(s.t, who), map), who, vict:[], by:[], fx:{give:s.give && [map[s.give[0]], s.give[1]], hurt:s.hurt && [map[s.hurt[0]], hurtAmt], heal:s.heal && [map[s.heal[0]], s.heal[1]], steal:s.steal && [map[s.steal[0]], map[s.steal[1]], s.steal[2]]}};
         }
       }
     }
     const sizes = [1,1,1,1,1,1,1,2,2,2,2,2,3,3,4], n = free.length, k = Math.min(n, pk(sizes));
-    const t = choose(ph.lists, t => !t.vict.length && t.slots.length === k) || choose(ph.lists, t => !t.vict.length && t.slots.length <= n) || choose([[GEN.any,1]], t => !t.vict.length && t.slots.length <= n) || compile("[A] keeps a low profile.");
+    const t = choose([ph.lists, t => !t.vict.length && t.slots.length === k], [ph.lists, t => !t.vict.length && t.slots.length <= k], [ph.lists, t => !t.vict.length && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && t.slots.length <= n]) || compile("[A] keeps a low profile.");
     const fs = shuf(free.slice()), map = {}; t.slots.forEach((s, i) => map[s] = fs[i]);
     const who = t.slots.map(s => map[s]); who.forEach(n => ph.free.delete(n)); G.used.add(t.s);
     return {text:fill(t.text, map), who, vict:[], by:[]};

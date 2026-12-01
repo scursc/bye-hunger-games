@@ -20,7 +20,23 @@ bb:[
 "[A], [B], and [C] hide in the coat closet. There's a fourth coat in there that nobody owns.",
 "[A] pushes [B] down the grand staircase.|B<A",
 "[A] opens the basement door to check. [A:He] should not have checked.|A=Checked the basement",
-"[A] and [B] fight over a flashlight. The lights flicker, and only [A] is there when they come back.|B<A"
+"[A] and [B] fight over a flashlight. The lights flicker, and only [A] is there when they come back.|B<A",
+"[A] grabs a candlestick and swings it at a shadow. The shadow ducks.",
+"[A] grabs a silver tray and holds it up like a shield.",
+"[A] runs into the library and pulls every book until one of them opens a door.",
+"[A] grabs a flashlight. The batteries are older than [A:his] parents.",
+"[A] and [B] both run for the front door. It's a painting of a door.",
+"[A] grabs [B]'s hand on the stairs. [B] didn't have a hand out.",
+"[A] and [B] hide inside a grandfather clock. It chimes.",
+"[A] tells [B] to stay close. [B] stays so close that [A] trips.",
+"[A], [B], and [C] run upstairs together. That's three mistakes.",
+"[A] leads [B] and [C] down a hallway that keeps getting longer.",
+"[A], [B], and [C] hide under the dining table. It's set for four.",
+"[A], [B], [C], and [D] take one look around and make a pact to never say 'what was that?'",
+"[A] clobbers [B] with a candlestick on the landing.|B<A",
+"[A] shoves [B] over the banister.|B<A",
+"[A] takes out [B] with an axe from the suit of armor.|B<A",
+"[A] slides down the banister and doesn't stop.|A=The banister"
 ],
 any:[
 "[A] tries to have a polite conversation with a ghost.",
@@ -49,7 +65,37 @@ any:[
 "[A] tips a bookshelf onto [B].|B<A",
 "[A] and [B] shove [C] into a secret passage that only goes one way.|C<AB",
 "[A] sits in the chair everyone warned [A:him] about.|A=Sat in the cursed chair",
-"[A] lures [B] into the attic with a fake ghost noise.|B<A"
+"[A] lures [B] into the attic with a fake ghost noise.|B<A",
+"[A] asks the butler for directions. He gives very clear directions to 1887.",
+"[A] takes a selfie, and there's an extra person in it.",
+"[A] finds a hidden room full of cats. The cats are fine. Probably.",
+"[A] pours tea for the ghost of a little girl. They have a lovely time.",
+"[A] moves a portrait to see what's behind it. It's another portrait.",
+"[A] slams a door, and the door slams back.",
+"[A] and [B] walk down the stairs and arrive in the attic. They decide not to discuss it.",
+"[A] dares [B] to go into the basement. [B] dares [A] back. Nobody goes.",
+"[A] and [B] find a secret passage and agree to tell no one.",
+"[A] hears [B] whisper [A:his] name from the next room. [B] is standing right next to [A].",
+"[A] and [B] play hide-and-seek. The house plays too.",
+"[A] teaches [B] the proper way to back slowly out of a room.",
+"[A] and [B] argue about whose turn it is to open the creaky door.",
+"[A], [B], and [C] start a ghost-hunting team. They agree to only hunt in daylight.",
+"[A], [B], and [C] hold hands and walk past the portraits with their eyes closed.",
+"[A] tells [B] and [C] the house is 'just old.' Then the piano starts playing.",
+"[A], [B], and [C] eat dinner with the butler. It's the best meal of the Games.",
+"[A], [B], [C], and [D] waltz in the ballroom with partners nobody can see.",
+"[A], [B], [C], and [D] stand in a circle and agree the house is fine. A door closes.",
+"[A], [B], [C], and [D] play a board game the house provides. The rules are in Latin.",
+"[A] whacks [B] with a silver tray. The butler polishes it afterward.|B<A",
+"[A] lures [B] into the dumbwaiter and sends it to the basement.|B<A",
+"[A] stabs [B] with a letter opener in the study. A little on the nose.|B<A",
+"[A] and [B] lock [C] in the room with the music box.|C<AB",
+"[A] drops the chandelier on [B].|B<A",
+"[A] takes out [B] with a fireplace poker while [C] holds the candle.|B<A",
+"[A] opens a door that was boarded up from the outside.|A=Opened the boarded door",
+"[A] winds the music box during the day. It is not supposed to be wound during the day.|A=Wound the music box",
+"[A] leans on a bookshelf and finds the secret passage the hard way.|A=Secret passage",
+"[A] steps on the stair that creaks. It's the last stair [A:he] steps on.|A=The creaky stair"
 ],
 night:[
 "[A] sleeps with every light on.",
@@ -58,7 +104,19 @@ night:[
 "[A] sleeps in the library inside a circle of salt.",
 "[A] and [B] take turns staring at the door.",
 "[A] gets up to use the bathroom at 3 AM.|A=Got up at 3 AM",
-"[A] sneaks up on [B] in a bedsheet. It works way too well.|B<A"
+"[A] sneaks up on [B] in a bedsheet. It works way too well.|B<A",
+"[A] sleeps in a bathtub with the shower curtain pulled tight.",
+"[A] hears the music box at midnight and hums along without meaning to.",
+"[A] sleeps under a mountain of quilts. One of them is warm. None of them should be.",
+"[A] and [B] take turns saying 'did you hear that?' all night.",
+"[A] wakes [B] to say a portrait moved. [B] says the portrait can wait until morning.",
+"[A] and [B] build a blanket fort in the hallway and whisper until dawn.",
+"[A], [B], and [C] share a four-poster bed. There's a dent where a fourth person should be.",
+"[A] stands guard over [B] and [C] all night. The portraits stand guard over [A].",
+"[A], [B], [C], and [D] hide in the attic and listen to the butler vacuum at 3 AM.",
+"[A] swaps [B]'s candle for one that's almost out.|B<A",
+"[A] follows [B] into a secret passage. Only [A] comes out.|B<A",
+"[A] answers a knock on the door at 3 AM.|A=Answered the door at 3 AM"
 ],
 feast:{intro:"The dining room table sets itself. A full banquet appears. Nobody cooked it.",ev:[
 "[A] refuses to eat anything a ghost made.",
@@ -66,7 +124,13 @@ feast:{intro:"The dining room table sets itself. A full banquet appears. Nobody 
 "[A] steals the silverware to use as weapons.",
 "[A] eats the soup. Nobody should have eaten the soup.|A=Ate the ghost soup",
 "[A] takes out [B] with a silver serving tray.|B<A",
-"[A] sits at the head of the table. That seat was taken.|A=Took the ghost's seat"
+"[A] sits at the head of the table. That seat was taken.|A=Took the ghost's seat",
+"[A] says grace to the house, just in case.",
+"[A] and [B] raise a toast to the butler. The glasses refill themselves.",
+"[A] hands [B] a plate and watches closely to see if [B] survives it.",
+"[A], [B], and [C] eat while the portraits watch. Nobody passes the salt.",
+"[A] serves [B] a big bowl of the soup.|B<A",
+"[A] takes the last bread roll. The house wanted the last bread roll.|A=Took the last roll"
 ]},
 arenas:[
 {intro:"The grandfather clock strikes noon, and every portrait in the house comes alive.",ev:[
@@ -75,7 +139,13 @@ arenas:[
 "[A] makes small talk with a portrait of a duke. It goes great.",
 "[A] insults the duke's portrait. The duke does not forgive.|A=Insulted a portrait",
 "[A] shoves [B] toward the portraits and runs.|B<A",
-"[A] gets pulled into a landscape painting.|A=Pulled into a painting"
+"[A] gets pulled into a landscape painting.|A=Pulled into a painting",
+"[A] gets a compliment from a portrait of a countess and is honestly flattered.",
+"[A] and [B] walk backwards down the hall so nothing can sneak up on them.",
+"[A] keeps a portrait busy with small talk while [B] slips past.",
+"[A], [B], and [C] turn every portrait in the hallway to face the wall.",
+"[A] tells a portrait of a general that [B] called him short.|B<A",
+"[A] climbs into a painting of a beach to hide. The tide comes in.|A=Painted tide"
 ]},
 {intro:"The power goes out and the whole house goes dark.",ev:[
 "[A] finds the fuse box and somehow makes it worse.",
@@ -83,7 +153,13 @@ arenas:[
 "[A] sits perfectly still in the dark and waits it out.",
 "[A] hears [A:his] name whispered from the basement and goes to check.|A=Answered the whisper",
 "[A] uses the darkness to take out [B].|B<A",
-"When the lights come back, [A] is just gone.|A=Vanished in the dark"
+"When the lights come back, [A] is just gone.|A=Vanished in the dark",
+"[A] lights a candle and immediately sees something [A:he] wishes [A:he] hadn't.",
+"[A] and [B] hold hands in the dark. Then they count the hands. There are three.",
+"[A] guides [B] through the dark by humming.",
+"[A], [B], and [C] sit in a circle around one flashlight and tell each other it's fine.",
+"[A] uses the dark to swap places with [B] right before the basement door opens.|B<A",
+"[A] feels along the wall for a light switch and finds a hand.|A=Found a hand"
 ]}
 ],
 });

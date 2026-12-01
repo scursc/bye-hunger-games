@@ -20,7 +20,23 @@ bb:[
 "[A], [B], and [C] start a line that nobody needed to be in.",
 "[A] takes [B]'s number while [B] isn't looking. [B] is now nobody.|B<A",
 "[A] grabs the last pen. [B] needed that pen.|B<A",
-"[A] gets in line for the DMV in a different state.|A=Wrong state"
+"[A] gets in line for the DMV in a different state.|A=Wrong state",
+"[A] grabs a stack of forms in every color and hopes one of them is right.",
+"[A] takes a ticket, reads the number, and sits down to write [A:his] will.",
+"[A] claims the seat next to the vending machine and the only outlet. A power move.",
+"[A] grabs the pen on a chain and drags the whole stand away with it.",
+"[A] and [B] get tickets one number apart and become rivals on the spot.",
+"[A] asks [B] if this is the line. [B] has no idea, but gets behind [A] anyway.",
+"[A] and [B] sit in the same chair. Neither will move. They share it for nine hours.",
+"[A] hands [B] the wrong form, on purpose, for fun.",
+"[A], [B], and [C] stand in a line that turns out to be for the bathroom.",
+"[A] tells [B] and [C] the secret to the DMV. Nobody knows what [A] means.",
+"[A], [B], and [C] read the eye chart out loud together.",
+"[A], [B], [C], and [D] race for {corn}. It prints one ticket and runs out of paper.",
+"[A] whacks [B] with a clipboard and takes [B:his] place in line.|B<A",
+"[A] hits [B] with a tote bag full of paperwork.|B<A",
+"[A] pushes [B] out of line, out of the building, and out of the Games.|B<A",
+"[A] sits in the broken chair.|A=The broken chair"
 ],
 any:[
 "[A] watches the NOW SERVING number go up by one and cheers.",
@@ -49,7 +65,37 @@ any:[
 "[A] takes the driving test with [B] in the passenger seat. It doesn't go well for [B].|B<A",
 "[A] and [B] convince [C] that [C:he] is in the wrong building.|C<AB",
 "[A] argues with the clerk. Nobody has ever won an argument with the clerk.|A=Argued with the clerk",
-"[A] fails parallel parking, then regular parking.|A=Failed the parking test"
+"[A] fails parallel parking, then regular parking.|A=Failed the parking test",
+"[A] takes [A:his] license photo mid-blink. They keep it.",
+"[A] reads the 'Know Your Rights' poster four times and still doesn't know [A:his] rights.",
+"[A] makes friends with the security guard, who has seen things.",
+"[A] stares at the NOW SERVING display so long [A:he] sees it when [A:he] blinks.",
+"[A] finds the comment card box and writes a novel.",
+"[A] practices [A:his] signature until it's a perfect, unreadable scribble.",
+"[A] and [B] share a bag of chips and complain about the same clerk.",
+"[A] helps [B] fill out [B:his] form. Now they're both on the wrong form.",
+"[A] and [B] see who can sit in the wobbliest chair the longest.",
+"[A] tells [B] about [A:his] first driving test. [B] tells a worse one.",
+"[A] and [B] stare at window 7 waiting for it to open, like it's a sunrise.",
+"[A] saves [B]'s seat with a jacket. It's the kindest thing anyone has ever done at the DMV.",
+"[A] and [B] split a sad vending machine sandwich.",
+"[A], [B], and [C] try to figure out which line they're in. It's all one line.",
+"[A] organizes [B] and [C] into a carpool for the driving test.",
+"[A], [B], and [C] start a betting pool on when window 7 opens. Nobody wins.",
+"[A] reads the driver's handbook out loud to [B] and [C] like a bedtime story.",
+"[A], [B], [C], and [D] all stand up whenever a number is called, just in case.",
+"[A], [B], [C], and [D] combine four broken chairs into one good one and take turns.",
+"[A], [B], [C], and [D] start a sing-along in the waiting area. The clerk does not join.",
+"[A] smacks [B] with a rolled-up driver's handbook.|B<A",
+"[A] tells [B] that window 7 is open. It is not.|B<A",
+"[A] runs over [B] during the driving test and still passes.|B<A",
+"[A] and [B] trade [C]'s ticket for a donut.|C<AB",
+"[A] knocks [B] out of the eye exam chair and reads the letters [A:himself].|B<A",
+"[A] takes out [B]. [C] doesn't even look up from [C:his] phone.|B<A",
+"[A] asks to speak to a manager. There is no manager.|A=Asked for a manager",
+"[A] dozes off and misses [A:his] number by one.|A=Missed by one number",
+"[A] parallel parks in the test lot. Into the building.|A=Parallel parked into the building",
+"[A] gets [A:his] forms notarized, stamped, and signed, then realizes they're for a boat.|A=Boat paperwork"
 ],
 night:[
 "[A] sleeps across four plastic chairs.",
@@ -58,7 +104,19 @@ night:[
 "[A] tries to sleep under the flickering light.",
 "[A] and [B] take turns watching the display in case it moves.",
 "[A] loses [A:his] ticket in [A:his] sleep.|A=Lost the ticket",
-"[A] steals [B]'s ticket in the middle of the night.|B<A"
+"[A] steals [B]'s ticket in the middle of the night.|B<A",
+"[A] sleeps under the counter at window 7, the most private spot in the building.",
+"[A] watches the display flicker in the dark and hums the hold music.",
+"[A] dreams [A:his] number gets called and wakes up walking toward the counter.",
+"[A] and [B] sleep back to back in two plastic chairs that aren't touching.",
+"[A] and [B] try every door after closing. Every door is locked in a different way.",
+"[A] teaches [B] to parallel park using two chairs and a trash can.",
+"[A], [B], and [C] play cards on the counter by the light of the vending machine.",
+"[A] guards [B] and [C]'s tickets while they sleep.",
+"[A], [B], [C], and [D] sleep across sixteen plastic chairs in a single row.",
+"[A] swaps [B]'s ticket for a stranger's while [B] sleeps.|B<A",
+"[A] slips out the back with [B]'s paperwork. [B] wakes up as nobody.|B<A",
+"[A] tries to sneak out after closing and sets off the alarm.|A=Set off the alarm"
 ],
 feast:{intro:"Someone leaves a box of donuts in the staff break room with the door unlocked.",ev:[
 "[A] grabs a glazed donut and walks back like nothing happened.",
@@ -66,7 +124,13 @@ feast:{intro:"Someone leaves a box of donuts in the staff break room with the do
 "[A] grabs the coffee instead and becomes unstoppable.",
 "[A] gets caught in the staff break room by a supervisor.|A=Caught in the break room",
 "[A] trips [B] in the doorway to get the last donut.|B<A",
-"[A] drinks the staff coffee. It has been on the burner since 1998.|A=The staff coffee"
+"[A] drinks the staff coffee. It has been on the burner since 1998.|A=The staff coffee",
+"[A] eats a donut in the break room like [A:he] works there.",
+"[A] and [B] split a dozen donuts. Twelve divided by two takes them a while.",
+"[A] brings [B] a donut and a coffee. [B] tears up a little.",
+"[A], [B], and [C] sneak donuts out hidden in a stack of forms.",
+"[A] locks [B] in the break room with the staff.|B<A",
+"[A] eats the jelly donut that's been there since Tuesday.|A=Tuesday's jelly donut"
 ]},
 arenas:[
 {intro:"The computer system goes down.",ev:[
@@ -75,7 +139,13 @@ arenas:[
 "[A] offers to fix the computers. Nobody lets [A:him].",
 "[A] asks how long it will be. The clerk laughs, and [A] gives up.|A=Asked how long it would be",
 "[A] convinces [B] the system is never coming back. [B] goes home.|B<A",
-"[A] unplugs the wrong cable trying to help.|A=Unplugged the wrong cable"
+"[A] unplugs the wrong cable trying to help.|A=Unplugged the wrong cable",
+"[A] starts writing everyone's tickets by hand. Nobody asked.",
+"[A] and [B] build a fort out of the paperwork.",
+"[A] tells [B] the system always comes back. [B] stops believing at noon.",
+"[A], [B], and [C] watch the clerk play solitaire on the one computer that still works.",
+"[A] tells [B] that [B:his] file was deleted.|B<A",
+"[A] tries turning the system off and on again. And again.|A=Turned it off and on again"
 ]},
 {intro:"The display starts calling numbers completely out of order.",ev:[
 "[A] hears [A:his] number, runs to the counter, and it was a different number.",
@@ -83,7 +153,13 @@ arenas:[
 "[A] stares at the display without blinking for an hour.",
 "[A] misses [A:his] number while getting a snack.|A=Missed the number",
 "[A] answers to [B]'s number instead.|B<A",
-"[A] gets called to window 7.|A=Called to window 7"
+"[A] gets called to window 7.|A=Called to window 7",
+"[A] gets called with a number that doesn't exist and goes anyway.",
+"[A] and [B] swap tickets every time a number is called. It never helps.",
+"[A] reads the display out loud for [B], who forgot [B:his] glasses.",
+"[A], [B], and [C] look for a pattern in the numbers and come up with a conspiracy.",
+"[A] convinces [B] that [B:his] number was called an hour ago.|B<A",
+"[A] waits for B-500. The display skips straight to C-001.|A=Number skipped"
 ]}
 ],
 });
