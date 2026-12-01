@@ -36,6 +36,8 @@ const POSE = {
   scared:  () => ({hipY:-37, lean:-.12, shake:.55, head:[-1, 1], legs:[[.3, .4], [-.2, .3]], arms:[[2.3, 2.3], [2.5, 2.2]]}),
   search:  (t, p) => { const g = S(t * 6 + p); return {hipY:-34, lean:.9, head:[2, 2], legs:[[.3, .4], [-.35, .2]], arms:[[1.0 + .35 * g, .3], [1.0 - .35 * g, .3]]}; },
   run:     (t, p) => { const u = t * 10 + p, a = S(u) * .75; return {lean:.28, rise:AB(u) * 3, legs:[[a, Math.max(0, a) * 1.3 + .2], [-a, Math.max(0, -a) * 1.3 + .2]], arms:[[-a * 1.1, 1.5], [a * 1.1, 1.5]]}; },
+  // running somewhere: like run, but the stride follows the ground covered (p grows with distance), so feet don't skate
+  dash:    (t, p) => { const a = S(p) * .8; return {lean:.3, rise:AB(p) * 3, legs:[[a, Math.max(0, a) * 1.4 + .2], [-a, Math.max(0, -a) * 1.4 + .2]], arms:[[-a * 1.1, 1.5], [a * 1.1, 1.5]]}; },
   leap:    (t, p) => { const u = fr(t * 1.1 + p / 6), air = u < .55 ? S(u / .55 * Math.PI) : 0;
     return {rise:air * 22, hipY:air ? -40 : -40 + 4 * S((u - .55) / .45 * Math.PI), legs:[[.2 + .8 * air, 1.7 * air], [-.2 + .7 * air, 1.5 * air]], arms:[[-.4 - 1.8 * air, .4], [.5 + 1.5 * air, -.4]]}; },
   wave:    (t, p) => ({br:S(t * 2 + p) * .6, head:[.5, 0], arms:[[-.4, .3], [2.6, -.55 + .5 * S(t * 9 + p)]]}),

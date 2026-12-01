@@ -11,7 +11,9 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 - **10 arenas**, each with its own painted scene and its own events: Two Inches Tall, The Floor Is Lava, Dinosaur Island, The Group Chat, Haunted Mansion, Pirate Seas, Finals Week, Thanksgiving Dinner, Warehouse Store Saturday and The DMV.
 - **Your own tributes.** Rename them, sort them into districts (teams), set he or she, and give them stats: STR wins fights, WIT dodges accidents, LUCK finds gear. Teammates rarely turn on each other.
 - **Friendships and romances** that grow over a game. Close friends and couples protect each other, grieve when one of them falls and sometimes take revenge. If the last two can't bring themselves to fight, one of them steps aside.
-- **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart). People off camera sit, snack, chat, or sleep at night.
+- **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart).
+- **You watch it happen.** The camera pans across the arena to where the next thing is already going on, and the others in it walk over (attackers run) from wherever they were. In The Floor Is Lava they hop from one piece of furniture to the next.
+- **The arena is alive.** Everyone else gets on with their day: they wander about, pair up with friends to chat, joke, dance, play catch, share a snack or start an argument, and at night most of them fall asleep. They step aside to keep the middle of the shot clear.
 - **A slow start.** The Bloodbath is a scramble for supplies before it's a fight, and Day 1 is for settling in. The arena gets meaner from Day 3.
 - **A sponsor** with three parachutes (a kit, a weapon or food) and **Gamemaker** buttons for each arena's two big events and the Feast.
 - **Auto on or off.** The story plays itself, or turn auto off and move it along one line at a time with Enter.
@@ -76,7 +78,7 @@ Plain JavaScript with no dependencies, loaded as classic scripts because ES modu
 | `src/tty.js` | Text, boxes, bars, banners and pixel icons on the character grid |
 | `src/scene.js`, `src/arenas.js` | The arena paintings, read back as text, and the people in them (every pose is in `POSE` in `scene.js`) |
 | `src/crt.js` | The curved CRT glass the picture is shown through |
-| `src/app.js` | The home and play screens, the camera and the controls |
+| `src/app.js` | The home and play screens, the camera (pans, framing), staging and walking, background life, and the controls |
 
 `classic.html` is the first version of the app. It's kept around and still playable.
 
