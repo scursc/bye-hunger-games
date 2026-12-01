@@ -72,6 +72,7 @@ const POSE = {
 };
 POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
+const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
 function person(x, f, t){
   const s = (f.h || 80) / 80, ph = f.ph || 0;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(t, ph, f)};
@@ -96,12 +97,14 @@ function person(x, f, t){
   // shoulders wider than the head: at small sizes a figure standing still otherwise reads as a post
   x.lineWidth = 8; x.beginPath(); x.moveTo(sh[0] - 5.5, sh[1] + 3); x.lineTo(sh[0] + 5.5, sh[1] + 3); x.stroke();
   x.lineWidth = 5; arm(q.arms[0]); const hand = arm(q.arms[1]);
+  // what they hold (a weapon, props a little oversized so they still read once the picture is turned into text), in ITEM
+  const body = x.fillStyle; x.fillStyle = x.strokeStyle = ITEM;
   if (f.armed || q.prop === "blade") { x.lineWidth = 2.6; x.beginPath(); x.moveTo(hand[0], hand[1]); x.lineTo(hand[0] + 4, hand[1] - 16); x.stroke(); }
-  // props, a little oversized so they still read once the picture is turned into text
-  if (q.prop === "phone") { const fs = x.fillStyle; x.fillStyle = "#fff"; x.fillRect(hand[0] - 2.5, hand[1] - 8, 5.5, 9); x.fillStyle = fs; }   // the screen glows
+  if (q.prop === "phone") x.fillRect(hand[0] - 2.5, hand[1] - 8, 5.5, 9);
   else if (q.prop === "food" || q.prop === "ball") { x.beginPath(); x.arc(hand[0] + 1, hand[1] - 2, 3.8, 0, Math.PI * 2); x.fill(); }
   else if (q.prop === "box") x.fillRect(hand[0] - 1, hand[1] - 6, 10, 9);
   if (q.fly >= 0) { const v = q.fly; x.beginPath(); x.arc(sh[0] + 12 + v * 95, sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40, 3.8, 0, Math.PI * 2); x.fill(); }
+  x.fillStyle = x.strokeStyle = body;
   // head + hair
   x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
   if (f.hair === "long") { x.beginPath(); x.ellipse(head[0] - 3.2, head[1] + 4, 4.8, 10, .15, 0, Math.PI * 2); x.fill(); }
@@ -294,17 +297,19 @@ const RAMP70 = " .'`^\",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#M
 const lvlOf = v => { if (v < LV[0]) return -1; let k = 0; while (k < 6 && v >= LV[k + 1]) k++; return k; };
 function ascii(g, area, d, fd, sw){
   const w = area.w, h = area.h, n = w * h;
-  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n);
+  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n), IQ = new Uint8Array(n);
   for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) {
-    let s = 0, tp = 0, f = 0, ft = 0, q = 0;
+    let s = 0, tp = 0, f = 0, ft = 0, fw = 0, q = 0, iq = 0;
     for (let yy = 0; yy < 4; yy++) { const o = ((cy * 4 + yy) * sw + cx * 2) * 4;
-      for (let xx = 0; xx < 2; xx++) { const v = d[o + xx * 4]; s += v; if (yy < 2) tp += v; const fa = fd[o + xx * 4 + 3]; f += fa; ft += fd[o + xx * 4] * fa;
-        if (fa > 100) q |= 1 << ((yy >> 1) * 2 + xx); } }
-    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = f ? ft / f / 255 : 0; Q[i] = q;
+      for (let xx = 0; xx < 2; xx++) { const j = o + xx * 4, v = d[j]; s += v; if (yy < 2) tp += v;
+        const fa = fd[j + 3], held = fd[j + 1] > fd[j] + 80, bit = 1 << ((yy >> 1) * 2 + xx); f += fa;   // held: ITEM green
+        if (!held) { ft += fd[j] * fa; fw += fa; }
+        if (fa > 100) { q |= bit; if (held) iq |= bit; } } }
+    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq;
   }
   const ctx = g.ctx, cw = g.cw, ch = g.ch, X0 = area.c * cw, Y0 = area.r * ch;
   const rows = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" ")));
-  const rects = LCOL.map(() => []);           // [x, y, w, h] in px
+  const rects = LCOL.map(() => []), items = [];   // [x, y, w, h] in px
   const at = (A, x, y) => A[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
   const edge = (A, x, y) => {
     const gx = at(A, x + 1, y - 1) + 2 * at(A, x + 1, y) + at(A, x + 1, y + 1) - at(A, x - 1, y - 1) - 2 * at(A, x - 1, y) - at(A, x - 1, y + 1);
@@ -315,10 +320,10 @@ function ascii(g, area, d, fd, sw){
   const hw = cw / 2, hh = ch / 2, gap = Math.max(1, Math.round(cw * .1));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, px = X0 + x * cw, py = Y0 + y * ch;
-    if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation
-      const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i];
-      if (q === 15) rects[lvl].push([px, py, cw, ch]);
-      else for (let k = 0; k < 4; k++) if (q & (1 << k)) rects[lvl].push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
+    if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation; what they hold in the item colour
+      const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i], iq = IQ[i];
+      if (q === 15 && !iq) rects[lvl].push([px, py, cw, ch]);
+      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : rects[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
       continue;
     }
     if (at(F, x - 1, y) > .3 || at(F, x + 1, y) > .3 || at(F, x, y - 1) > .3 || at(F, x, y + 1) > .3) continue; // dark halo keeps people legible
@@ -346,6 +351,7 @@ function ascii(g, area, d, fd, sw){
     else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) rows[lvl][y][x] = RAMP[Math.min(RAMP.length - 1, q)]; }
   }
   for (let k = 0; k < 7; k++) { if (!rects[k].length) continue; ctx.fillStyle = g.C[LCOL[k]]; for (const [rx, ry, rw, rh] of rects[k]) ctx.fillRect(rx, ry, rw - gap * 0, rh); }
+  ctx.fillStyle = g.C.it; for (const [rx, ry, rw, rh] of items) ctx.fillRect(rx, ry, rw, rh);
   ctx.font = g.font; ctx.textBaseline = "alphabetic";
   const base = Math.round(ch * .8);
   for (let k = 0; k < 7; k++) { ctx.fillStyle = g.C[LCOL[k]];

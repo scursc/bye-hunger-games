@@ -2,7 +2,7 @@
 // VT323 has no box, block or symbol glyphs, so lines, bars, banners and icons are drawn as pixels.
 window.TTY = (() => {
   // One amber phosphor, many intensities. f6 is phosphor driven hot (near white).
-  const C = {bg:"#0c0a07", f0:"#1f170b", f1:"#3d2d14", f2:"#6e5224", f3:"#a8792e", f4:"#e3a63c", f5:"#ffc966", f6:"#fff0d2"};
+  const C = {bg:"#0c0a07", f0:"#1f170b", f1:"#3d2d14", f2:"#6e5224", f3:"#a8792e", f4:"#e3a63c", f5:"#ffc966", f6:"#fff0d2", it:"#5ee6c8"};   // it: held items, the one thing not in amber
   const ICON = { // 7x7 pixel icons
     skull:  [".#####.","#######","#..#..#","#######",".##.##.","..#.#..",".#####."],
     cross:  ["..###..","..###..","#######","#######","#######","..###..","..###.."],

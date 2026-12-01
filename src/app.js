@@ -136,7 +136,7 @@ function newGame(S, list, story){
   const V = viewOf(S.id), Z = Object.fromEntries(V.zones.map(z => [z.id, z]));
   const P = {S, G, V, Z, story, log:[], beat:null, t:0, speed:+qs.get("speed") || opts.speed, paused:false, figs:new Map(), fx:[], chute:null,
     cam:{x:0, y:220, z:1.1}, camT:{x:0, y:220, z:1.1}, zone:Z.corn, light:{amb:1, sky:"day", lamp:.25, ev:-1, feast:false, alert:false, et:0}, ambT:1, phaseT:0,
-    view0:null, rowsN:0, flash:0, inv:new Set(), pan:null, keep:null, done:false, leaveAt:0};
+    view0:null, rowsN:0, flash:0, inv:new Set(), pan:null, cut:-9, keep:null, done:false, leaveAt:0};
   for (const n of G.NAMES) P.figs.set(n, {id:n, x:0, y:0, zone:"", hair:G.T[n].g === "f" ? "long" : "short", tone:.6, pose:"stand", dir:1, ph:hash(n) * 6, mv:null, dead:false, gone:false});
   scatter(P, "start");
   P.cam.x = P.camT.x = (Z.corn.x0 + Z.corn.x1) / 2;
@@ -152,14 +152,14 @@ function scatter(P, key){
     Object.assign(P.figs.get(n), {x:z.x0 + (k + .5) / ns.length * (z.x1 - z.x0), y:z.y, gy:z.y, zone:z.id, mv:null, pose:"stand", idle:"stand", emote:"",
       busy:P.t + hash(n + key + "b") * 4, duo:null, onArrive:null, faceTo:0, dir:hash(n + key + "d") < .5 ? 1 : -1}); }); });
 }
-// Walking pace in world units a second (a person is 80 tall): off camera they stroll, into a scene they hurry, attackers run.
+// Walking pace in world units a second (a person is 80 tall): people about their business stroll, anyone stepping into or out of a scene hurries, attackers run.
 const PACE = {stroll:90, hurry:140, run:270};
-// Walk somewhere, as stretches [x, y, hop] (see route). o.pace, o.run, o.go = walking into a scene (see warp).
+// Walk somewhere, as stretches [x, y, hop] (see route), at o.pace (o.run: running).
 // f.mv = the stretch under way {x0, y0, x1, y1, t0, dur, hop} + what's left {legs} + where it ends {tx, ty, tz, end}.
 function walk(P, f, x, y, zone, o = {}){
   const air = !!(f.mv && f.mv.hop), from = f.zone; f.zone = zone;
   if (!air && Math.hypot(x - f.x, y - f.y) < 3) { f.mv = null; f.x = x; f.y = f.gy = y; return 0; }
-  const m = {legs:route(P, f.x, f.y, from, x, y, zone, air), pace:o.pace || PACE.stroll, run:!!o.run, go:!!o.go, tx:x, ty:y, tz:zone};
+  const m = {legs:route(P, f.x, f.y, from, x, y, zone, air), pace:o.pace || PACE.stroll, run:!!o.run, tx:x, ty:y, tz:zone};
   let px = f.x, py = f.y, T = 0; for (const [lx, ly, hop] of m.legs) { T += legT(Math.hypot(lx - px, ly - py), hop, m); px = lx; py = ly; }
   m.end = P.t + T; f.gy = f.y; f.mv = m; leg(P, f, m);
   return T;
@@ -188,22 +188,6 @@ function route(P, x0, y0, from, x, y, to, air){
   const l = out[out.length - 1]; if (Math.abs(x - l[0]) > 20) out.push([x, y, false]); else l[0] = x;
   return out;
 }
-// Walking into a scene from far off, they skip the stretch nobody sees: once the camera has arrived and they're out of shot,
-// they jump ahead to just outside it (onto the nearest furniture there, where the floor is lava) and walk in.
-function warp(P, f){
-  const m = f.mv; if (!m.go || m.hop || P.pan) return;
-  const vw = 400 / Math.max(1, P.cam.z) * layout().asp, L = clamp(P.cam.x - vw / 2, 0, Math.max(0, P.V.w - vw)), Rr = L + vw;
-  if (f.x > L - 26 && f.x < Rr + 26) return;   // in shot
-  const s = f.x < L ? -1 : 1, gap = Math.abs(f.x - m.tx);
-  let x = s < 0 ? L - 30 : Rr + 30, y = f.gy, z = null;
-  if (P.V.arena.hop) {
-    const c = P.V.zones.map(q => [q, s > 0 ? q.x0 + Math.min(16, (q.x1 - q.x0) / 2) : q.x1 - Math.min(16, (q.x1 - q.x0) / 2)])
-      .filter(([, e]) => (s > 0 ? e > Rr + 26 : e < L - 26) && Math.abs(e - m.tx) < gap - 10).sort((a, b) => s * (a[1] - b[1]))[0];
-    if (!c) return; [z, x] = c; y = z.y;
-  } else if (Math.abs(x - m.tx) >= gap - 10) return;
-  f.x = x; f.y = f.gy = y; if (z) f.zone = z.id;
-  walk(P, f, m.tx, m.ty, m.tz, {pace:m.pace, run:m.run, go:true});
-}
 // Steady walking speed with a moment to get going and to stop (an ease over a long walk looks like a sprint in the middle).
 function glide(u, dur){
   const r = Math.min(.5, .25 / dur), v = 1 / (1 - r);
@@ -223,40 +207,60 @@ function stepFig(P, f){
 }
 const zoneOf = (P, id) => P.V.zones.find(z => z.id === id);
 const goal = f => f.mv ? f.mv.tx : f.x;   // where someone is, or is heading
-// An event plays out where its first person already is: the camera pans over, the others walk (attackers run) in,
-// and bystanders in the way step aside. Returns the zone and the shot.
+// What the camera shows (the scene's own framing math), and whether someone with their feet at x, y is in it (or nearly).
+const shot = (P, cam) => { const v = P.V.frame(layout().fine, cam); return {x0:v.x0, x1:v.x0 + v.vw, y0:v.y0, y1:v.y0 + v.vh}; };
+const inShot = (s, x, y) => x > s.x0 - 40 && x < s.x1 + 40 && y > s.y0 - 40 && y - 90 < s.y1 + 40;
+const put = (f, x, z) => Object.assign(f, {x, y:z.y, gy:z.y, zone:z.id, mv:null, pose:f.idle || "stand"});
+// An event is already under way when the camera gets there. Its people are put in place while the camera can't see them
+// (the scene slides along the spot if it would show), and the camera pans over ("pan"). If someone's in shot and they're
+// all close by, they step over ("walk"). Anything else would show somebody jumping, so the feed cuts there instead ("cut", see noise).
+// Bystanders clear the middle the same way: walking if you'd see them go, otherwise they're just elsewhere already.
+// Returns the zone, the mode and the shot.
 function stage(P, e, plan){
-  const G = P.G, who = e.who.filter(n => P.figs.has(n)), F = n => P.figs.get(n), rush = !!(G.ph && G.ph.zone === "corn");
-  for (const n of who) leaveBg(P, F(n));
-  const a = who.length ? F(who[0]) : null;
-  let z = rush ? P.Z.corn : a ? zoneOf(P, a.zone) : null;
-  if (!z) z = P.V.zones[Math.floor(hash(e.text) * P.V.zones.length)];
-  // a group too big for that spot gathers at the nearest one wide enough for everyone side by side
-  const need = (who.length - 1) * 34;
-  if (!rush && a && z.x1 - z.x0 + 40 < need) { const ax = goal(a), d = q => Math.abs((q.x0 + q.x1) / 2 - ax);
-    z = P.V.zones.filter(q => q.x1 - q.x0 + 40 >= need).sort((p, q) => d(p) - d(q))[0] || z; }
-  const p0 = who.length && plan.role[who[0]] ? plan.role[who[0]].pose : "", gap = /^(hug|kiss)$/.test(p0) ? 24 : plan.close ? 40 : 64;
-  const k = who.length, span = k > 1 ? Math.min(z.x1 - z.x0 + 40, (k - 1) * gap) : 0, lo = z.x0 - 20 + span / 2, hi = z.x1 + 20 - span / 2;
-  const cx = a && a.zone === z.id && lo <= hi ? clamp(goal(a), lo, hi) : (z.x0 + z.x1) / 2;
-  // keep everyone's left-to-right order, so nobody walks through anybody
-  const slot = {}; who.slice().sort((p, q) => goal(F(p)) - goal(F(q))).forEach((n, i) => slot[n] = k === 1 ? cx : cx - span / 2 + i * span / (k - 1));
-  for (const n of who) { const f = F(n), r = plan.role[n], fast = rush || e.by.includes(n);
-    walk(P, f, slot[n], z.y, z.id, {pace:fast ? PACE.run : PACE.hurry, run:fast, go:true});
-    f.idle = e.by.includes(n) ? "guard" : r ? r.pose : "stand"; }
-  // the middle of the shot is kept clear: anyone standing or walking through there steps aside (to the next spot if there's no room)
+  const F = n => P.figs.get(n), fs = e.who.filter(n => P.figs.has(n)).map(F), k = fs.length;
+  for (const f of fs) leaveBg(P, f);
+  const p0 = k && plan.role[fs[0].id] ? plan.role[fs[0].id].pose : "", gap = /^(hug|kiss)$/.test(p0) ? 24 : plan.close ? 40 : 64;
+  const now = shot(P, P.cam), seen = f => inShot(now, f.x, f.y);
+  // the spot around someone: their zone (a group too big for it gathers at the nearest one wide enough), and its middle
+  const spot = f => {
+    let z = f && zoneOf(P, f.zone) || P.V.zones[Math.floor(hash(e.text) * P.V.zones.length)];
+    const need = (k - 1) * 34, d = q => Math.abs((q.x0 + q.x1) / 2 - (f ? f.x : 0));
+    if (f && z.x1 - z.x0 + 40 < need) z = P.V.zones.filter(q => q.x1 - q.x0 + 40 >= need).sort((p, q) => d(p) - d(q))[0] || z;
+    const span = k > 1 ? Math.min(z.x1 - z.x0 + 40, (k - 1) * gap) : 0, lo = z.x0 - 20 + span / 2, hi = z.x1 + 20 - span / 2;
+    return {z, span, lo, hi, cx:f && f.zone === z.id && lo <= hi ? clamp(f.x, lo, hi) : (z.x0 + z.x1) / 2};
+  };
+  // everyone's place, keeping their left-to-right order
+  const order = fs.slice().sort((p, q) => p.x - q.x), slots = s => new Map(order.map((f, i) => [f, k === 1 ? s.cx : s.cx - s.span / 2 + i * s.span / (k - 1)]));
+  const unseen = s => { const sl = slots(s); return fs.every(f => !inShot(now, sl.get(f), s.z.y)); };
+  let s = null, mode = "cut";
+  if (!k) { s = spot(null); mode = "pan"; }
+  else if (!fs.some(seen)) {   // around one of them, else at the nearest spot the camera can't see
+    const near = P.V.zones.map(z => ({zone:z.id, x:(z.x0 + z.x1) / 2})).sort((p, q) => Math.abs(p.x - fs[0].x) - Math.abs(q.x - fs[0].x));
+    for (const f of [...fs, ...near]) { const c = spot(f);
+      if (!unseen(c)) c.cx = c.cx < (now.x0 + now.x1) / 2 ? now.x0 - 41 - c.span / 2 : now.x1 + 41 + c.span / 2;
+      if (c.cx >= c.lo && c.cx <= c.hi && unseen(c)) { s = c; mode = "pan"; break; } } }
+  else { const c = spot(fs[0]), sl = slots(c);   // someone's on screen: fine if they're all a step or two from their places
+    if (fs.every(f => Math.hypot(sl.get(f) - f.x, c.z.y - (f.gy ?? f.y)) <= 140)) { s = c; mode = "walk"; } }
+  if (!s) s = spot(fs.find(f => !seen(f)) || fs[0]);   // a cut: to wherever someone isn't on screen yet, if anyone
+  const {z, span, cx} = s, sl = slots(s), cut = mode === "cut";
+  for (const f of fs) { const fast = e.by.includes(f.id), r = plan.role[f.id];
+    f.idle = fast ? "guard" : r ? r.pose : "stand";
+    if (mode === "walk") walk(P, f, sl.get(f), z.y, z.id, {pace:fast ? PACE.run : PACE.hurry, run:fast}); else put(f, sl.get(f), z); }
+  // the middle of the shot is kept clear (anyone in it goes aside, to the next spot if there's no room)
   const zs = P.V.zones, zi = zs.indexOf(z), L0 = cx - span / 2 - 60, R0 = cx + span / 2 + 60;
   P.keep = {x0:L0, x1:R0}; const nth = {l:0, r:0};
   for (const f of P.figs.values()) { const t = goal(f);
-    if (f.dead || f.gone || who.includes(f.id) || (f.zone !== z.id && !f.mv) || Math.min(f.x, t) > R0 || Math.max(f.x, t) < L0) continue;
-    leaveBg(P, f); const left = f.x < cx; let tx;
+    if (f.dead || f.gone || fs.includes(f) || (f.zone !== z.id && !f.mv) || Math.min(f.x, t) > R0 || Math.max(f.x, t) < L0) continue;
+    leaveBg(P, f); const left = f.x < cx; let tx, q = z;
     do { const i = left ? nth.l++ : nth.r++; tx = left ? L0 - 14 - i * 34 : R0 + 14 + i * 34; } while (crowded(P, tx, z.id, f) && (left ? nth.l : nth.r) < 9);
-    if (tx > z.x0 - 10 && tx < z.x1 + 10) walk(P, f, tx, z.y, z.id, {pace:PACE.hurry});
-    else { const q = zs[zi + (left ? -1 : 1)] || zs[zi + (left ? 1 : -1)] || z; walk(P, f, q.x0 + Math.random() * (q.x1 - q.x0), q.y, q.id, {pace:PACE.hurry}); }
-    f.idle = "stand"; f.busy = (f.mv ? f.mv.end : P.t) + 1.5; }
+    if (tx < z.x0 - 10 || tx > z.x1 + 10) { q = zs[zi + (left ? -1 : 1)] || zs[zi + (left ? 1 : -1)] || z; tx = q.x0 + Math.random() * (q.x1 - q.x0); }
+    f.idle = "stand";
+    if (cut || (!seen(f) && !inShot(now, tx, q.y))) put(f, tx, q); else walk(P, f, tx, q.y, q.id, {pace:PACE.hurry});
+    f.busy = (f.mv ? f.mv.end : P.t) + 1.5; }
   const vx = e.vict.map(F).filter(Boolean), kx = e.by.map(F).filter(Boolean).map(goal)[0];
-  for (const n of who) { const f = F(n), tx = goal(f);
-    const aim = e.by.includes(n) && vx.length ? goal(vx[0]) : e.vict.includes(n) && kx != null ? kx : cx; if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; }
-  return {z, cam:frameFor(P, who.map(n => ({x:slot[n], y:z.y})))};
+  for (const f of fs) { const tx = goal(f), aim = e.by.includes(f.id) && vx.length ? goal(vx[0]) : e.vict.includes(f.id) && kx != null ? kx : cx;
+    if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; }
+  return {z, mode, cam:frameFor(P, k ? fs.map(f => ({x:sl.get(f), y:z.y})) : [{x:cx, y:z.y}])};
 }
 // The shot that frames these spots (feet), with room above for an arc or a cheer.
 function frameFor(P, pts, up = 0){
@@ -264,6 +268,7 @@ function frameFor(P, pts, up = 0){
   const asp = layout().asp, vh = clamp(Math.max(250, (x1 - x0 + 300) / asp, y1 - y0 + 200 + up), 250, 400);
   return {x:(x0 + x1) / 2, y:(y0 + y1) / 2 - 42 - up / 2, z:400 / vh};
 }
+const CUT = .3;   // how long a cut's static lasts
 // The camera travels to a new shot as a pan (pulling back a little on long ones), so you pass the rest of the arena on the way.
 function panTo(P, T){
   P.camT = T; const d = Math.hypot(T.x - P.cam.x, (T.y - P.cam.y) * 1.5);
@@ -312,14 +317,15 @@ function nextBeat(P){
   const e = b.e, L = {k:"ev", e, clock:G.clock(), n:0, applied:false};
   P.log.push(L);
   e.who.forEach(n => P.inv.add(n));
-  const plan = ACT.plan(e), st = stage(P, e, plan), pan = panTo(P, st.cam); P.zone = st.z;
+  const plan = ACT.plan(e), st = stage(P, e, plan); P.zone = st.z;
+  let pan = CUT; if (st.mode === "cut") { P.camT = st.cam; P.cam = {...st.cam}; P.pan = null; P.cut = P.t; } else pan = panTo(P, st.cam);
   if (e.gift && G.sponsor) { const f = P.figs.get(G.sponsor), y = f.mv ? f.mv.ty : f.y; P.chute = {kind:"chute", x:goal(f) + 30, y0:y - 300, y1:y, y:-100, tone:.95, t0:P.t, dur:pan + 1 + e.text.length / CPS}; }
   // move = when the line starts (beat time): set once the camera is there and everyone is in (see inPlace)
-  return P.beat = {type:"event", t:0, L, e, move:Infinity, plan, hold:e.vict.length ? 1.8 : 1.4};
+  return P.beat = {type:"event", t:0, L, e, mode:st.mode, move:Infinity, plan, hold:e.vict.length ? 1.8 : 1.4};
 }
 // In a fight (or a sponsor drop) the line waits for everyone; otherwise the last one in can still be walking up as it starts.
 function inPlace(P, b){
-  if (b.t > 6) return true; if (P.pan) return false;
+  if (b.t > 6) return true; if (P.pan || P.t - P.cut < CUT) return false;
   const left = Math.max(0, ...b.e.who.map(n => { const f = P.figs.get(n); return f && f.mv ? f.mv.end - P.t : 0; }));
   return left <= (b.e.vict.length || b.e.gift ? 0 : 1.2);
 }
@@ -331,9 +337,9 @@ function applyBeat(P, b){
   if (e.vict.length) P.flash = .32;
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
   for (const n of e.who) { const a = snap[n], z = G.T[n]; if (!z || !z.alive) continue; const o = [];
-    if (z.kills > a.kills) o.push("+1 KILL"); if (z.weapon > a.weapon) o.push("+WEAPON"); if (z.kit > a.kit) o.push("+KIT"); if (z.food > a.food) o.push("+FOOD");
-    if (z.hp < a.hp) o.push(`-${a.hp - z.hp} HP`); else if (z.hp > a.hp) o.push(`+${z.hp - a.hp} HP`);
-    if (o.length) P.fx.push({n, text:o.join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
+    if (z.kills > a.kills) o.push(["+1 KILL"]); if (z.weapon > a.weapon) o.push(["+WEAPON", 1]); if (z.kit > a.kit) o.push(["+KIT", 1]); if (z.food > a.food) o.push(["+FOOD", 1]);
+    if (z.hp < a.hp) o.push([`-${a.hp - z.hp} HP`]); else if (z.hp > a.hp) o.push([`+${z.hp - a.hp} HP`]);
+    if (o.length) P.fx.push({n, parts:o, text:o.map(p => p[0]).join("  "), t0:P.t, bad:z.hp < a.hp && !(z.kills > a.kills)}); }
 }
 // Acting out the line (fr = how much of it is typed): killers square up then strike, victims cower then flinch, everyone else does their part.
 function act(P, b, fr){
@@ -414,7 +420,7 @@ function updatePlay(dt){
   P.flash = Math.max(0, P.flash - dt * 1.4);
   if (P.paused) return;
   const gd = dt * P.speed; P.t += gd;
-  for (const f of P.figs.values()) { if (f.mv) warp(P, f); stepFig(P, f); if (!f.mv && f.faceTo) f.dir = f.faceTo; }
+  for (const f of P.figs.values()) { stepFig(P, f); if (!f.mv && f.faceTo) f.dir = f.faceTo; }
   if (P.pan) { const q = P.pan, u = clamp((P.t - q.t0) / q.dur, 0, 1), e = ease(u);
     for (const k of ["x", "y", "z"]) P.cam[k] = lerp(q.from[k], P.camT[k], e);
     P.cam.z *= 1 - q.pull * Math.sin(u * Math.PI); if (u >= 1) P.pan = null; }
@@ -570,6 +576,14 @@ function tags(g, R, area){
   }
   return placed;
 }
+// A cut to another camera: the feed breaks up into static (a torn line here and there), then clears. u: 0 to 1 over CUT.
+function noise(g, a, u){
+  const lv = ["f1", "f2", "f3", "f4"], ch = ".:;+ox*%#@", d = u < .4 ? .5 : .5 * (1 - u) / .6;
+  if (u < .4) g.rect(a.c, a.r, a.w, a.h, "bg");
+  for (let r = 0; r < a.h; r++) { const rows = lv.map(() => new Array(a.w).fill(" ")), tear = Math.random() < .05;
+    for (let c = 0; c < a.w; c++) if (tear || Math.random() < d) rows[Math.floor(Math.random() * lv.length)][c] = ch[Math.floor(Math.random() * ch.length)];
+    rows.forEach((s, j) => g.txt(a.c, a.r + r, s.join(""), tear ? "f5" : lv[j])); }
+}
 function lock(f, R){
   const P = PLAY, b = P.beat; if (!b || (b.type !== "event" && b.type !== "winner")) return;
   const since = b.type === "event" ? b.t - b.move : b.t; if (since < 0) return;
@@ -600,7 +614,7 @@ function rosterCell(g, c, r, w, n){
   g.txt(c + 3, r, name, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
   const bl = wide ? 6 : 3; g.bar(c + 4 + nw, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1");
   let x = c + 5 + nw + bl;
-  if (wide && T.weapon) { g.icon(x, r, "blade", "f3"); x += 2; }
+  if (wide && T.weapon) { g.icon(x, r, "blade", "it"); x += 2; }
   if (T.kills) { g.icon(x, r, "star", "f4"); g.txt(x + 2, r, String(T.kills), "f4"); }
 }
 function drawPlay(g, f, t){
@@ -633,9 +647,12 @@ function drawPlay(g, f, t){
   // stat pop-ups (+1 KILL, -6 HP) rise from the head; one that would land on a name tag or another pop-up moves up a row
   const taken = tags(g, R, area).map(p => ({row:p.row, col:p.col, w:p.w}));
   for (const q of P.fx) { const fg = P.figs.get(q.n); if (!fg || fg.gone) continue; const hd = R.at(fg.hx ?? fg.x, (fg.hy ?? fg.y - 82) - 10), rr = hd.r / 2 - 2 - (P.t - q.t0) * .7;
+    if (hd.c / 2 < area.c || hd.c / 2 > area.c + area.w) continue;   // they're out of shot now
     const w = q.text.length, col = Math.round(clamp(hd.c / 2 - w / 2, area.c, area.c + area.w - w)); let row = Math.floor(rr);
     while (row >= area.r && taken.some(p => p.row === row && col < p.col + p.w + 1 && p.col < col + w + 1)) row--;
-    if (row < area.r || row > area.r + area.h - 1) continue; taken.push({row, col, w}); g.txt(col, row, q.text, q.bad ? "f5" : "f6", "bg"); }
+    if (row < area.r || row > area.r + area.h - 1) continue; taken.push({row, col, w}); g.txt(col, row, q.text, q.bad ? "f5" : "f6", "bg");
+    let x = col; for (const [s, it] of q.parts) { if (it) g.txt(x, row, s, "it", "bg"); x += s.length + 2; } }
+  if (P.t - P.cut < CUT) noise(f, LY.fine, (P.t - P.cut) / CUT);
   if (b.type === "fallen" && b.L.list.length) { const n = b.L.list[clamp(b.k, 0, b.L.list.length - 1)], w2 = g.bannerW(n, .5), x = Math.round(area.c + (area.w - w2) / 2);
     g.banner(x, 4, n, "f6", "f1", .5); const s = `DISTRICT ${G.T[n].d}  ·  CANNON ${clamp(b.k, 0, 99) + 1} OF ${b.L.list.length}`; g.txt(Math.round(area.c + (area.w - s.length) / 2), 7, s, "f5", "bg"); }
   if (b.type === "winner" && b.L.name) { const w2 = g.bannerW(b.L.name, .5); g.banner(Math.round(area.c + (area.w - w2) / 2), 3, b.L.name, "f6", "f1", .5); }
