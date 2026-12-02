@@ -393,7 +393,19 @@ function nextBeat(P){
 }
 // In a fight (or a sponsor drop) the line waits for everyone; otherwise the last one in can still be walking up as it starts.
 function inPlace(P, b){
-  if (b.t > 6) return true; if (P.pan || P.t - P.cut < CUT) return false;
+  if (b.t > 6) return true;
+  if (P.t - P.cut < CUT) return false;
+  if (P.pan) {
+    const opening = b.plan.steps?.[0];
+    const running = opening?.moves.some(m => m.how === "run" || m.how === "chase") ||
+      Object.values(opening?.role || b.plan.role).some(r => r.pose === "run" || r.pose === "dash");
+    if (!running || b.e.gift) return false;
+    const view = shot(P, P.cam);
+    if (!b.e.who.some(n => {
+      const f = P.figs.get(n);
+      return f && inShot(view, f.x, f.y);
+    })) return false;
+  }
   const left = Math.max(0, ...b.e.who.map(n => { const f = P.figs.get(n); return f && f.mv ? f.mv.end - P.t : 0; }));
   return left <= (b.e.vict.length || b.e.gift ? 0 : 1.2);
 }
