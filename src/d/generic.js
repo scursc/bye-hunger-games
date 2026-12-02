@@ -50,6 +50,7 @@ STAGE.add("generic", {
 "[A] calls in the favor. [B] pretends not to remember the jacket.": "close; A talk ~q; B shy ~sweat > .6 A yell ~bang",
 "[A] hasn't slept in two days and finally crashes face-first wherever [A:he] is standing. [A:He] sleeps for fourteen hours.": "A walk ~sweat > .5 A tumble ~dots > .75 A sleep ~dots",
 "[A] is so tired [A:he] starts answering questions nobody asked. Then [A:he] sleeps through the whole afternoon.": "A talk ~q > .6 A sleep ~dots",
+"[A] carries [B] on [A:his] back for a whole mile after [B] twists an ankle.": "close; B flinch ~bang2 > .3 A carry B to +380 ~sweat; B rider ~dots > .9 A,B highfive ~star",
 "[A] types a text to [A:his] mom that everything is fine. It won't send. Everything is not fine.": "A phone ~dots > .6 A scared ~sweat",
 "[A] and [B] form an alliance.": "A,B talk ~dots > .6 A,B highfive ~star",
 "[A] checks [A:his] grades mid-Games. Somehow, that's scarier.": "A phone ~q > .55 A scared ~bang2",

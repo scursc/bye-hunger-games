@@ -94,6 +94,9 @@ const POSE = {
   // something big held up overhead, wobbling under it
   lift:    (t, p) => { const g = S(t * 5 + p); return {lean:.04 * g, legs:[[.3, .2], [-.3, .2]], head:[0, 1], arms:[[2.75 + .08 * g, -.3], [2.9 + .08 * g, -.35]]}; },
   // walking with something held up overhead (app.js move "carry"): the stride follows the ground covered
+  // piggyback (app.js: "A carry B to ..."): the carrier bent forward, hands back under the rider's knees; the rider sits up on their back
+  piggy:   (t, p) => { const a = S(p) * .38; return {lean:.42, legs:[[a, .25 + Math.max(0, a) * .6], [-a, .25 + Math.max(0, -a) * .6]], head:[1.2, 0], arms:[[-.7, 1.1], [-.5, 1.2]]}; },
+  rider:   (t, p) => ({hipY:-9, lean:.18, head:[.8, 0], legs:[[1.35, .9], [1.15, 1.1]], arms:[[1.5, .8], [1.3, 1.0]]}),
   carry:   (t, p) => { const a = S(p) * .4; return {lean:.04, legs:[[a, Math.max(0, a) * .6], [-a, Math.max(0, -a) * .6]], head:[0, 1], arms:[[2.75, -.3], [2.9, -.35]]}; },
   // lying flat and very still, eyes shut (no breathing)
   playdead:() => ({rot:-Math.PI / 2, slide:4, legs:[[.15, 0], [-.1, 0]], arms:[[.2, 0], [-.2, 0]]}),

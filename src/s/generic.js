@@ -213,7 +213,8 @@ up:[
 "[A] and [B] add a second secret handshake, for emergencies.",
 "[A] keeps watch all night so [B] can finally sleep.",
 "[A] and [B] promise to split the prize money. There is no prize money.",
-"[A] and [B] agree to room together next year, assuming they live."
+"[A] and [B] agree to room together next year, assuming they live.",
+"[A] carries [B] on [A:his] back for a whole mile after [B] twists an ankle."
 ]
 },
 love:{

@@ -241,7 +241,7 @@ const put = (f, x, z) => Object.assign(f, {x, y:z.y, gy:z.y, zone:z.id, mv:null,
 // Returns the zone, the mode and the shot.
 function stage(P, e, plan){
   const F = n => P.figs.get(n), fs = e.who.filter(n => P.figs.has(n)).map(F), k = fs.length;
-  for (const f of fs) { leaveBg(P, f); f.onVac = null; f.flinchT = 0; if (f.inside || f.toss) { const z = zoneOf(P, f.zone) || P.Z.corn; Object.assign(f, {inside:null, toss:null, clipY:null, y:z.y, gy:z.y}); } }
+  for (const f of fs) { leaveBg(P, f); f.onVac = null; f.onBack = null; f.flinchT = 0; if (f.inside || f.toss) { const z = zoneOf(P, f.zone) || P.Z.corn; Object.assign(f, {inside:null, toss:null, clipY:null, y:z.y, gy:z.y}); } }
   const poses = new Set([...Object.values(plan.role).map(r => r.pose), ...(plan.steps || []).flatMap(s => Object.values(s.role).map(r => r.pose)), plan.fight || ""]);
   const gap0 = poses.has("hug") || poses.has("kiss") || poses.has("catch") ? 24 : plan.close || [...poses].some(q => CONTACT.has(q)) ? 38 : poses.has("throw") || poses.has("shoot") ? 120 : 64;
   const gap = ["crouch", "climb", "push"].some(q => poses.has(q)) ? Math.max(gap0, 56) : gap0;   // crouchers, climbers and pushers are wide: never stacked into one blob
@@ -457,7 +457,8 @@ function moveTo(P, b, f, m, i = 0, n = 1, r){
     f.mv.end = P.t + legT(Math.abs(x - f.x), false, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
   else walk(P, f, x, y, zone, {pace, run});
   if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
-  if (m.item && (how === "carry" || how === "ride")) f.strike = m.item;
+  if (m.riderName) { const R = P.figs.get(m.riderName); if (f.mv) f.mv.pose = "piggy"; if (R && !R.dead) Object.assign(R, {onBack:f.id, mv:null, pose:"rider", emote:R.emote}); }   // a person on their back, not a thing in hand
+  else if (m.item && (how === "carry" || how === "ride")) f.strike = m.item;
   if (how === "push") { const sp = P.sets.find(q => q.line === e && q.piece === m.item), cur = sp && sp.follow && P.figs.get(sp.follow);   // it rolls with whoever is right behind it
     if (sp && (!cur || Math.abs(sp.x - f.x) < Math.abs(sp.x - cur.x))) { sp.follow = f.id; sp.dx = sp.x - f.x; } }
   const hitT = T && e.by.includes(f.id) && e.vict.includes(T.id) && !(r && ATTACKS.has(r.pose));   // a charge or a push that runs them down
@@ -496,7 +497,7 @@ function stepStart(P, b, s){
 function act(P, b, fr){
   const e = b.e, plan = b.plan; if (!plan) return;
   const gb = b.grab; if (gb && !gb.go && !b.L.applied) { gb.go = 1; const f = gb.f, z = zoneOf(P, f.zone); if (z) { walk(P, f, gb.l.x - 10 * (gb.l.x > f.x ? 1 : -1), z.y, z.id, {pace:PACE.hurry}); f.idle = "search"; } }
-  const still = f => !f || f.mv || f.toss || f.inside || f.dead || f.fall || f.flinchT > P.t;
+  const still = f => !f || f.onBack || f.mv || f.toss || f.inside || f.dead || f.fall || f.flinchT > P.t;
   const show = (f, pose) => LOCO.has(pose) || pose === "climb" || pose === "ride" ? "look" : pose;   // standing still: never running or climbing in place
   if (plan.steps) {   // a directed line: the step for how far it's typed; once it's over, an attacker squares up again
     const st = plan.steps.filter(s => fr >= s.at).pop() || plan.steps[0];
@@ -671,6 +672,11 @@ function world(P, gd){
   if (L.ev === 1) { if (L.catX == null) L.catX = P.V.w - 60;
     if (P.catT == null && (P.catW == null || Math.abs(L.catX - P.catW) < 8)) P.catW = rnd(1400, P.V.w - 300);
     const d = (P.catT ?? P.catW) - L.catX; L.catStep = Math.abs(d) > 4; L.catHunt = P.catT != null; L.catX += Math.sign(d) * Math.min(Math.abs(d), (P.catT != null ? 170 : 45) * gd); }   // prowls; comes fast when it's after someone
+  for (const f of P.figs.values()) if (f.onBack) { const C = P.figs.get(f.onBack);   // riding piggyback: stuck to the carrier's back until they get there
+    if (!C || C.dead || f.dead || f.toss) { f.onBack = null; continue; }
+    const d = C.dir || 1; f.dir = d; f.pose = "rider"; f.x = C.x - 16 * d; f.gy = C.gy ?? C.y; f.y = f.gy - 50;
+    if (P.inv.delete(f.id)) f.invBack = true;   // drawn in amber while riding, or the two read as one white blob
+    if (!C.mv) { f.onBack = null; f.x = C.x - 34 * d; f.y = f.gy; f.pose = "stand"; if (f.invBack) { P.inv.add(f.id); f.invBack = false; } } }
   for (const f of P.figs.values()) if (f.onVac != null && (f.mv || f.toss)) f.onVac = null;   // they got off
   for (const f of P.figs.values()) if (f.onVac != null && !f.dead) { f.x = (L.vacX ?? f.x) + f.onVac; f.y = f.gy = 280; }
   const hx = L.ev === 0 ? L.vacX : L.ev === 1 ? L.catX + 20 : null, hr = L.ev === 1 ? 215 : 190;   // the whole cat: head ~catX-120 to tail ~catX+160

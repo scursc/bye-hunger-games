@@ -90,7 +90,7 @@ function directed(e, d, s){
       cur[n] = {pose:r.pose, emote:r.emote, item:r.item === undefined ? p.item : r.item, at:r.at ? slot(r.at) || "" : ""}; }
     for (const n of who) if (!cur[n]) cur[n] = {pose:"look", emote:"", item:""};
     steps.push({at:st.at, role:cur, fresh:Object.keys(st.roles).map(slot).filter(Boolean), into:st.into.map(x => ({...x, name:slot(x.slot)})).filter(x => x.name),
-      moves:st.moves.map(m => ({...m, names:m.slots.map(slot).filter(Boolean), toName:/^[A-D]$/.test(m.to) ? slot(m.to) || null : null})).filter(m => m.names.length && (!/^[A-D]$/.test(m.to) || m.toName)),
+      moves:st.moves.map(m => ({...m, names:m.slots.map(slot).filter(Boolean), toName:/^[A-D]$/.test(m.to) ? slot(m.to) || null : null, riderName:/^[A-D]$/.test(m.item || "") ? slot(m.item) || null : null})).filter(m => m.names.length && (!/^[A-D]$/.test(m.to) || m.toName)),
       kill:st.kill.map(slot).filter(Boolean), haz:st.haz.map(h => ({...h, name:h.slot ? slot(h.slot) || null : null}))});
   }
   for (const n of who) { const s0 = steps[0].role[n]; role[n] = {...s0, item:steps.map(x => x.role[n].item).find(it => USE[it]) || s0.item}; }
