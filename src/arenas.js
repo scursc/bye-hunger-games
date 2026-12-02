@@ -188,18 +188,61 @@ SCENE.add("tiny", {
       poly(x, [[5804, hy - 22], [5812, hy - 70], [5836, hy - 34]], .56, hz); poly(x, [[5852, hy - 36], [5876, hy - 72], [5884, hy - 22]], .56, hz);   // ears
       if (awake) for (const ex of [5826, 5860]) { ell(x, ex, hy - 4, 8, 9, .95); ell(x, ex, hy - 4, 2.5, 8, .1); }   // wide awake
       else { x.strokeStyle = hz(.25); x.lineWidth = 3; for (const ex of [5826, 5860]) { x.beginPath(); x.arc(ex, hy - 4, 7, .2, Math.PI - .2); x.stroke(); } } }   // eyes shut
-    const pw = has("paw"); if (pw) { const ox = L.ev === 1 ? (L.catX ?? W - 60) - 20 : 5830, u = Math.min(1, (t - pw.t0) / .9), r = u < .5 ? u / .5 : 1 - (u - .5) / .5, px = ox - r * Math.max(0, ox - pw.x - 40);   // from the edge, or from Biscuit on the counter
+    const pw = has("paw"); if (pw) { const ox = L.ev === 1 ? (L.catX ?? W - 60) - 80 : 5830, u = Math.min(1, (t - pw.t0) / .9), r = u < .5 ? u / .5 : 1 - (u - .5) / .5, px = ox - r * Math.max(0, ox - pw.x - 40);   // from the edge, or from Biscuit on the counter
       x.fillStyle = hz(.5); x.beginPath(); x.roundRect(px, FL - 34 - r * 30, ox + 10 - px, 30, 14); x.fill(); x.beginPath(); x.ellipse(px, FL - 20 - r * 30, 22, 16, 0, 0, 7); x.fill(); }
     if (L.ev === 0 || L.vacOn) { const vx = L.vacX ?? 300;   // the robot vacuum the Gamemakers set loose on the counter
       x.fillStyle = hz(.5); x.beginPath(); x.roundRect(vx - 120, 278, 240, 52, 26); x.fill(); box(x, .66, vx - 112, 292, vx + 112, 297); circ(x, vx + 70, 289, 7, .95); glow(x, vx + 70, 289, 30, .2);
       const an = t * 9; ln(x, vx - 110, 326, vx - 110 + Math.cos(an) * 28, 326 + Math.sin(an) * 5, 4, .6); }
-    if (L.ev === 1) { const bx = L.catX ?? W - 60;   // Biscuit on the counter: two huge striped front legs
-      for (const [k, ox] of [[0, 0], [1, 130]]) { const lift = L.catStep ? Math.max(0, Math.sin(t * 1.2 + k * Math.PI)) * 24 : 0;
-        x.fillStyle = hz(.44); x.beginPath(); x.roundRect(bx + ox - 34, -10, 68, 318 - lift, 30); x.fill();
-        for (let s = 0; s < 6; s++) box(x, .26, bx + ox - 34, 20 + s * 46 - lift * .5, bx + ox + 34, 34 + s * 46 - lift * .5);
-        x.fillStyle = hz(.54); x.beginPath(); x.ellipse(bx + ox, 320 - lift, 44, 16, 0, 0, 7); x.fill(); } }
+    if (L.ev === 1) cat(x, L.catX ?? W - 60, FL, L.catHunt || has("paw") ? "pounce" : "walk", t, L.catStep ? 1 : 0);   // Biscuit on the counter: prowls, crouches when it goes after someone
   }
 });
+}
+
+// Biscuit the cat, whole, cartoon style, in hazard orange. Local coords: origin at its feet centre, facing left, k = scale.
+// One round front-facing head (from the sitting pose Jaz liked) on a compact bean body with short thick legs, far legs darker.
+// look: "walk" (step 0-1 walks it), "pounce" (chest low, rear up, hind legs coiled, tail out straight), "sit".
+function cat(x, cx, fy, look, t, step = 0, k = .6){
+  x.save(); x.translate(cx, fy); x.scale(k, k); x.lineCap = x.lineJoin = "round";
+  const F = (v, f) => { x.fillStyle = hz(v); x.beginPath(); f(); x.fill(); }, S = (v, w, f) => { x.strokeStyle = hz(v); x.lineWidth = w; x.beginPath(); f(); x.stroke(); };
+  const E = (v, ex, ey, rx, ry, rot = 0) => F(v, () => x.ellipse(ex, ey, rx, ry, rot, 0, 7));
+  const stripes = (cxb, cyb, rx, ry, rot, n) => { x.save(); x.beginPath(); x.ellipse(cxb, cyb, rx, ry, rot, 0, 7); x.clip();
+    for (let i = 0; i < n; i++) { const sx = cxb - rx * .55 + i * rx * 1.1 / (n - 1); S(.3, 16, () => { x.moveTo(sx - 10, cyb - ry); x.quadraticCurveTo(sx + 14, cyb, sx - 4, cyb + ry * .55); }); } x.restore(); };
+  const head = (hx, hy, wide) => {   // ears, head, muzzle, eyes (slits, or round when about to pounce); no whiskers: the readout turns them into a stick
+    F(.5, () => { x.moveTo(hx - 66, hy - 30); x.lineTo(hx - 58, hy - 116); x.lineTo(hx - 14, hy - 58); }); F(.5, () => { x.moveTo(hx + 4, hy - 60); x.lineTo(hx + 44, hy - 118); x.lineTo(hx + 62, hy - 30); });
+    F(.3, () => { x.moveTo(hx - 54, hy - 44); x.lineTo(hx - 52, hy - 92); x.lineTo(hx - 28, hy - 58); });
+    E(.3, hx - 6, hy + 64, 64, 13); E(.85, hx - 22, hy + 80, 13, 13);   // collar and bell (a line jingles it)
+    E(.56, hx, hy, 84, 70); E(.64, hx - 46, hy + 22, 40, 28);
+    F(.2, () => { x.moveTo(hx - 80, hy + 8); x.lineTo(hx - 66, hy + 8); x.lineTo(hx - 73, hy + 18); });
+    for (const ex of [hx - 50, hx + 6]) { ell(x, ex, hy - 14, 15, 17, .95); ell(x, ex - 3, hy - 14, wide ? 9 : 3.5, 14, .08); }
+  };
+  const leg = (v, pts) => { S(v, 40, () => pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b))); const [px, py] = pts[pts.length - 1]; E(v + .06, px - 8, py + 2, 26, 13); };
+  if (look === "walk") {
+    const sw = i => step ? Math.sin(t * 6 + i * Math.PI) : 0, up = i => Math.max(0, sw(i)) * 16, bob = step ? Math.abs(Math.sin(t * 6)) * 6 : 0;
+    x.translate(0, -bob);
+    S(.42, 26, () => { x.moveTo(190, -170); x.bezierCurveTo(280, -190, 230, -300, 270, -350 - 10 * Math.sin(t * 2)); });   // tail up, hooked tip
+    leg(.32, [[150, -140], [176 + sw(1) * 26, -70 - up(1)], [150 + sw(1) * 30, -14 - up(1)]]); leg(.32, [[-70, -140], [-76 + sw(0) * 28, -14 - up(0)]]);   // far hind, far front
+    const body = () => { x.beginPath(); x.moveTo(-120, -215); x.bezierCurveTo(-150, -180, -140, -110, -90, -100);   // deep chest
+      x.bezierCurveTo(-30, -95, 30, -125, 80, -120); x.bezierCurveTo(120, -115, 150, -100, 185, -105);   // belly tucks up at the waist, then the haunch
+      x.bezierCurveTo(230, -115, 235, -200, 195, -215); x.bezierCurveTo(130, -225, 60, -205, 0, -215); x.bezierCurveTo(-40, -225, -90, -245, -120, -215); x.closePath(); };   // round rump, back dips, shoulder bump
+    body(); x.fillStyle = hz(.48); x.fill();
+    x.save(); body(); x.clip(); for (let i = 0; i < 5; i++) { const sx = -20 + i * 50; S(.3, 16, () => { x.moveTo(sx - 10, -240); x.quadraticCurveTo(sx + 14, -180, sx - 4, -140); }); } x.restore();   // tabby stripes over the back
+    leg(.46, [[130, -130], [160 + sw(0) * 26, -66 - up(0)], [132 + sw(0) * 30, -14 - up(0)]]); leg(.46, [[-50, -130], [-56 + sw(1) * 28, -14 - up(1)]]);   // near hind (hock bends back), near front
+    head(-120, -270, false);
+  } else if (look === "pounce") {
+    const fl = Math.sin(t * 8) * 14;
+    S(.42, 24, () => { x.moveTo(210, -150); x.quadraticCurveTo(300, -160, 380, -140 + fl); });   // tail straight back, tip twitching
+    leg(.32, [[-60, -80], [-120, -100], [-160, -14]]);   // far front leg, elbow up
+    E(.36, 176, -14, 56, 15); E(.48, 50, -110, 150, 58, -.22); E(.5, 150, -92, 70, 80, -.3); E(.5, -70, -90, 74, 58); stripes(50, -110, 150, 58, -.22, 5);   // back foot, body (rear up), coiled haunch, chest down
+    E(.44, 184, -16, 60, 17);   // near back foot flat under the haunch, ready to spring
+    leg(.46, [[-40, -70], [-100, -90], [-130, -14]]);   // near front leg, elbow up
+    head(-150, -150, true);   // head low, eyes wide
+  } else {   // sit
+    S(.42, 26, () => { x.moveTo(150, -30); x.quadraticCurveTo(150, 10, 20, 2); x.quadraticCurveTo(-120, -6, -150, -30 - 10 * Math.sin(t * 2)); });
+    E(.46, 70, -100, 120, 100); E(.48, 10, -220, 110, 170, -.12); stripes(10, -220, 110, 170, -.12, 5);
+    for (const [v, lx] of [[.4, -60], [.48, -6]]) { S(v, 44, () => { x.moveTo(lx, -260); x.lineTo(lx - 6, -18); }); E(v + .06, lx - 12, -14, 30, 15); }
+    head(-40, -400, false);
+  }
+  x.restore();
 }
 
 /* ---------- Dinosaur Island ---------- */

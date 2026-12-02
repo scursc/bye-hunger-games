@@ -245,7 +245,7 @@ function stage(P, e, plan){
   const poses = new Set([...Object.values(plan.role).map(r => r.pose), ...(plan.steps || []).flatMap(s => Object.values(s.role).map(r => r.pose)), plan.fight || ""]);
   const gap0 = poses.has("hug") || poses.has("kiss") || poses.has("catch") ? 24 : plan.close || [...poses].some(q => CONTACT.has(q)) ? 38 : poses.has("throw") || poses.has("shoot") ? 120 : 64;
   const gap = ["crouch", "climb", "push"].some(q => poses.has(q)) ? Math.max(gap0, 56) : gap0;   // crouchers, climbers and pushers are wide: never stacked into one blob
-  const dynX = plan.at === "vac" ? (P.light.vacX ?? 300) + 230 * (P.vacD || 1) : plan.at === "cat" ? (P.light.catX ?? P.V.w - 60) - 180 : null;
+  const dynX = plan.at === "vac" ? (P.light.vacX ?? 300) + 230 * (P.vacD || 1) : plan.at === "cat" ? (P.light.catX ?? P.V.w - 60) - 260 : null;
   const now = shot(P, P.cam), seen = f => inShot(now, f.x, f.y);
   // the spot around someone: their zone (a group too big for it gathers at the nearest one wide enough), and its middle
   const spot = f => {
@@ -288,8 +288,10 @@ function stage(P, e, plan){
   for (const f of fs) { const tx = goal(f), aim = e.by.includes(f.id) && vx.length ? goal(vx[0]) : e.vict.includes(f.id) && kx != null ? kx : cx;
     if (Math.abs(aim - tx) > 2) f.faceTo = aim > tx ? 1 : -1; if (plan.face) f.faceTo = plan.face; if (plan.faceOf && plan.faceOf[f.id]) f.faceTo = plan.faceOf[f.id]; }
   if (plan.at === "vac") P.vacT = cx - 210 * (P.vacD || 1);   // it drives up beside them and stops
-  if (plan.at === "cat") P.catT = cx + 160;
-  return {z, mode, cam:frameFor(P, k ? fs.map(f => ({x:sl.get(f), y:z.y})) : [{x:cx, y:z.y}])};
+  if (plan.at === "cat") P.catT = cx + 240;   // the whole cat: its head reaches ~120 left of catX
+  const spots = k ? fs.map(f => ({x:sl.get(f), y:z.y})) : [{x:cx, y:z.y}];
+  if (plan.at === "cat") spots.push({x:cx + 400, y:z.y});   // the whole cat in shot: its tail end, and room above for its ears
+  return {z, mode, cam:frameFor(P, spots, plan.at === "cat" ? 220 : 0)};
 }
 // The shot that frames these spots (feet), with room above for an arc or a cheer.
 function frameFor(P, pts, up = 0){
@@ -466,7 +468,7 @@ function hazOn(P, b, h){
   const f = h.name && P.figs.get(h.name), z = P.zone, x = f ? goal(f) : z ? (z.x0 + z.x1) / 2 : 0, y = f ? (f.mv ? f.mv.ty : f.y) : z ? z.y : 0;
   if (h.kind === "vac") { const L = P.light, v = L.vacX ?? x; if (Math.abs(v - x) > 560) L.vacX = x - 560 * Math.sign(x - v);   // far off screen: it is already on its way, close enough to arrive during the line
     P.vacT = x; P.vacFast = true; return; }
-  if (h.kind === "cat") { P.catT = x + 120; return; }
+  if (h.kind === "cat") { P.catT = x + 200; return; }
   if (h.kind === "coat") { if (f) f.coat = 1; return; }
   if (h.kind === "vacgo") { P.vacGo = true; return; }   // once everyone getting on is on
   if (h.kind === "catgo") { P.catT = null; P.catW = null; return; }
@@ -660,13 +662,13 @@ function world(P, gd){
       L.vacX += (P.vacD || 1) * 150 * gd; if (L.vacX > P.V.w - 420) P.vacD = -1; if (L.vacX < 200) P.vacD = 1; } }
   if (L.ev === 1) { if (L.catX == null) L.catX = P.V.w - 60;
     if (P.catT == null && (P.catW == null || Math.abs(L.catX - P.catW) < 8)) P.catW = rnd(1400, P.V.w - 300);
-    const d = (P.catT ?? P.catW) - L.catX; L.catStep = Math.abs(d) > 4; L.catX += Math.sign(d) * Math.min(Math.abs(d), (P.catT != null ? 170 : 45) * gd); }   // prowls; comes fast when it's after someone
+    const d = (P.catT ?? P.catW) - L.catX; L.catStep = Math.abs(d) > 4; L.catHunt = P.catT != null; L.catX += Math.sign(d) * Math.min(Math.abs(d), (P.catT != null ? 170 : 45) * gd); }   // prowls; comes fast when it's after someone
   for (const f of P.figs.values()) if (f.onVac != null && (f.mv || f.toss)) f.onVac = null;   // they got off
   for (const f of P.figs.values()) if (f.onVac != null && !f.dead) { f.x = (L.vacX ?? f.x) + f.onVac; f.y = f.gy = 280; }
-  const hx = L.ev === 0 ? L.vacX : L.ev === 1 ? L.catX + 65 : null;
+  const hx = L.ev === 0 ? L.vacX : L.ev === 1 ? L.catX + 20 : null, hr = L.ev === 1 ? 215 : 190;   // the whole cat: head ~catX-120 to tail ~catX+160
   if (hx != null) for (const f of P.figs.values()) {
-    if (f.dead || f.gone || f.inside || f.toss || f.mv || f.onVac != null || P.inv.has(f.id) || Math.abs(f.x - hx) > 190 || (f.gy ?? f.y) < 300) continue;
-    leaveBg(P, f); walk(P, f, clamp(f.x + (f.x >= hx ? 280 : -280), 40, P.V.w - 260), f.gy ?? f.y, f.zone, {pace:PACE.run, run:true}); f.idle = "look"; f.busy = (f.mv ? f.mv.end : P.t) + 1; }
+    if (f.dead || f.gone || f.inside || f.toss || f.mv || f.onVac != null || P.inv.has(f.id) || Math.abs(f.x - hx) > hr || (f.gy ?? f.y) < 300) continue;
+    leaveBg(P, f); walk(P, f, clamp(f.x + (f.x >= hx ? hr + 90 : -hr - 90), 40, P.V.w - 260), f.gy ?? f.y, f.zone, {pace:PACE.run, run:true}); f.idle = "look"; f.busy = (f.mv ? f.mv.end : P.t) + 1; }
   for (const h of L.haz || []) if (h.kind === "toast" && !h.popped && P.t - h.t0 >= TOAST) { h.popped = 1; const z = zoneOf(P, "toaster");
     for (const f of P.figs.values()) if (f.inside && f.zone === "toaster") { f.inside = null; f.toss = {pop:1, x0:z.in.x, y0:z.in.y, x1:z.in.x - 120, y1:z.y, t0:P.t, dur:.95, d:-1}; } }
 }
@@ -712,7 +714,7 @@ function skip(){
 // ENTER: finish the line being typed, or move on once it's done (the only way forward with auto off).
 function proceed(){
   const P = PLAY, b = P && P.beat; if (!b || P.done) return;
-  P.paused = false;
+  P.paused = false; P.replay = null;   // ENTER during a replay ends it and moves the story on
   if (b.type === "event") { if (b.L.applied) P.beat = null; else applyBeat(P, b); }
   else if (b.type === "card" || b.type === "fallen") { if (b.t < b.dur) b.t = b.dur; else P.beat = null; }
 }
