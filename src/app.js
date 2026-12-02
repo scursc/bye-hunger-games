@@ -73,9 +73,9 @@ function adjust(i, col, d){
 function setStat(i, k, v){ cast[i][k] = v; saveCast(); echo(`set ${cast[i].name}.${k} ${v}`); }
 function addTribute(){
   if (cast.length >= MAXCAST) return echo(`the arena holds ${MAXCAST} tributes at most`);
-  const n = {}; cast.forEach(c => { n[c.d] = (n[c.d] || 0) + 1; });
-  let d = 1; while ((n[d] || 0) >= 2) d++;   // first district without a pair: with 1-12 all paired, a 25th tribute opens district 13
-  cast.push({name:uniqueName("Tribute " + (cast.length + 1), -1), d, g:cast.some(c => c.d === d && c.g === "m") ? "f" : "m", str:5, wit:5, luck:5});
+  const d = Math.max(0, ...cast.map(c => c.d)) + 1;
+  if (d > 99) return echo("district 99 is the limit");
+  cast.push({name:uniqueName("Tribute " + (cast.length + 1), -1), d, g:"m", str:5, wit:5, luck:5});
   saveCast(); echo(`new tribute in district ${d}`); startEdit(cast.length - 1);
 }
 function removeTribute(i){
