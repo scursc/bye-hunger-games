@@ -35,6 +35,11 @@ const STAT = [
   {t:["[A] rests for an hour and feels almost human again.", "[A] takes a power nap and wakes up a new person.", "[A] drinks a whole bottle of water and feels reborn.",
     "[A] does some stretches. Several things crack. Everything feels better.", "[A] sits in the shade and lets [A:his] heart rate come back down.", "[A] finds a quiet corner and does nothing for an hour. Best hour of the Games."], need:"A", heal:["A",15]}
 ];
+const APTITUDE = {
+  str:["[A] lifts a heavy pack with one hand and immediately pretends it was empty.", "[A] does a one-handed push-up and quietly checks if anybody saw."],
+  wit:["[A] draws a map in the dirt, spots an error, and blames the dirt.", "[A] sorts supplies into three piles and labels one of them deeply suspicious."],
+  luck:["[A] tosses a crumb over [A:his] shoulder. It lands in [A:his] pocket.", "[A] catches a falling snack without looking and decides to retire undefeated."]};
+const DISTRICT_GRIEF = ["[A] hears what happened to [B] and sets aside a moment for [A:his] district partner.", "[A] misses hearing [B] say their district number like it was a team chant."];
 const KITUSE = ["[A] uses [A:his] first-aid kit and gets back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
   "[A] uses [A:his] first-aid kit and puts a cartoon band-aid on the worst of it.", "[A] disinfects every scrape and narrates the whole thing like a medical drama.", "[A] patches [A:himself] up, then rewards [A:himself] with a lollipop from the kit."];
 // The sign that comes before anyone starves (sim: hungerShown).
@@ -65,7 +70,7 @@ function compile(s){
   let vict = [], kill = [], cause = null;
   const m = spec && spec.match(/^([A-D]+)(?:<([A-D]+))?(?:=(.+))?$/);
   if (m) { vict = m[1].split(""); kill = m[2] ? m[2].split("") : []; cause = m[3] || null; }
-  c = {s, text, slots, vict, kill, cause, other: slots.filter(k => !vict.includes(k) && !kill.includes(k)), open:tags.open || null, need:tags.need || null};
+  c = {s, text, slots, vict, kill, cause, other: slots.filter(k => !vict.includes(k) && !kill.includes(k)), open:tags.open || null, need:tags.need || null, group:tags.group || null};
   cache.set(s, c); byText.set(text, c); return c;
 }
 
@@ -210,7 +215,7 @@ function create(S, cast, opt = {}){
         if (t) { ph.free.delete(t); ph.free.delete(x.a); learn(x.a, x.b); return {...said(line(TELLS, [t, x.a]), {A:t, B:x.a, C:x.b}), who:[t, x.a], vict:[], by:[]}; } }
       return null; }
     G.mourn.splice(G.mourn.indexOf(m), 1);
-    return out(ph, {...said(line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
+    return out(ph, {...said(m.kind === "district" ? line(DISTRICT_GRIEF, [m.a, m.b]) : line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
   }
   // revenge: a tribute catches up with whoever killed their friend
   function revenge(ph, free){
@@ -281,8 +286,14 @@ function create(S, cast, opt = {}){
     const armed = free.find(n => T[n].weapon && !T[n].wUsed && G.evN - (T[n].wGot ?? G.evN) > 3);
     if (armed && free.length > 1 && R() < .6) { const B = pk(free.filter(n => n !== armed)); ph.free.delete(armed); ph.free.delete(B); T[armed].wUsed = 1;
       return {...said(line(WEAPONUSE, [armed, B]), {A:armed, B}), who:[armed, B], vict:[], by:[], wuse:armed}; }
-    if (R() < .24) {
-      const hurt = free.find(n => T[n].hp < 45 && T[n].kit);
+    const aptitude = !rush && R() < .13 && free.find(n => Math.max(T[n].str, T[n].wit, T[n].luck) >= 8);
+    if (aptitude) {
+      const a = T[aptitude], best = Math.max(a.str, a.wit, a.luck);
+      const pool = best === a.str ? APTITUDE.str : best === a.wit ? APTITUDE.wit : APTITUDE.luck;
+      return out(ph, {...said(line(pool, [aptitude]), {A:aptitude}), who:[aptitude], vict:[], by:[]});
+    }
+    if (R() < .34) {
+      const hurt = free.find(n => T[n].hp <= 65 && T[n].kit);
       if (hurt && R() < .6) { ph.free.delete(hurt); return {...said(line(KITUSE, [hurt]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
       const s = pk(STAT.filter(s => s.need.length <= free.length));
       if (s) {
@@ -297,11 +308,14 @@ function create(S, cast, opt = {}){
       }
     }
     const sizes = [1,1,1,1,1,1,1,2,2,2,2,2,3,3,4], n = free.length, k = Math.min(n, pk(sizes));
+    const fitsGroup = t => !t.group || free.filter(n => T[n].g === t.group).length >= t.slots.length;
     // now and then, a setup that can pay off later
-    const t = (G.threads.length < 3 && R() < .07 && choose([[[GEN.any,1],[GEN.night,1]], t => t.open && !G.used.has(t.s) && t.slots.length <= n])) || choose([ph.lists, t => !t.vict.length && t.slots.length === k], [ph.lists, t => !t.vict.length && t.slots.length <= k], [ph.lists, t => !t.vict.length && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && t.slots.length <= n]) || compile("[A] keeps a low profile.");
-    const fs = shuf(free.slice()), map = {}; t.slots.forEach((s, i) => map[s] = fs[i]);
+    const t = (G.threads.length < 4 && R() < .13 && choose([[[GEN.any,1],[GEN.night,1]], t => t.open && !G.used.has(t.s) && t.slots.length <= n])) || choose([ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length === k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && fitsGroup(t) && t.slots.length <= n]) || compile("[A] keeps a low profile.");
+    const group = t.group ? free.filter(n => T[n].g === t.group) : free;
+    const fs = shuf(group.slice()), map = {}; t.slots.forEach((s, i) => map[s] = fs[i]);
     const who = t.slots.map(s => map[s]); who.forEach(n => ph.free.delete(n)); G.used.add(t.s);
-    return {...said(t.text, map), who, vict:[], by:[]};
+    const toast = S.id === "tiny" && t.text.includes("Breakfast!");
+    return {...said(t.text, map), who, vict:[], by:[], ...(toast ? {fx:{give:[map.A,"food"]}} : {})};
   }
 
   /* ---- public API ---- */
@@ -345,6 +359,14 @@ function create(S, cast, opt = {}){
       // a close friend or partner grieves, and remembers who did it
       for (const x of Object.values(G.bond)) { const p = x.a === v ? x.b : x.b === v ? x.a : null;
         if (p && T[p].alive && !killers.includes(p)) { G.mourn.push({a:p, b:v, kind:x.kind}); for (const k of killers) G.grudge.push({a:p, b:k, c:v}); } }
+      if (!G.story) for (const p of alive()) {
+        const mate = T[p];
+        if (mate.d !== t.d || killers.includes(p) || G.mourn.some(m => m.a === p && m.b === v)) continue;
+        if (R() < .25 + (mate.wit + t.wit + mate.luck) / 60) {
+          G.mourn.push({a:p, b:v, kind:"district"});
+          for (const k of killers) G.grudge.push({a:p, b:k, c:v});
+        }
+      }
       for (const k of killers) { const kt = T[k]; kt.kills++; if (!G.story) { kt.hp = Math.max(5, kt.hp - ri(4,18)); if (t.weapon && !kt.weapon) { kt.weapon = 1; t.weapon = 0; } kt.food += t.food; t.food = 0; } }
     }
     for (const t of Object.values(T)) if (!t.weapon) { t.wGot = null; t.wUsed = 0; } else if (t.wGot == null) t.wGot = G.evN;   // when they got the weapon they hold

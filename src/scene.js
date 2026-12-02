@@ -112,6 +112,7 @@ const POSE = {
   ride:    (t, p) => { const g = S(t * 2.2 + p); return {under:1, hipY:-31, lean:.18 + .06 * g, rise:3 + AB(t * 4 + p) * 1.5, legs:[[.7, 1.0], [-.55, .7]], head:[1.4, 0], arms:[[-1.9 + .2 * g, .4], [1.9 - .2 * g, -.3]]}; },
   flinch:  (t, p) => ({lean:-.18, shake:.4, arms:[[2.6, .9], [2.2, 1.1]]}),
   // knocked flying (app.js sets f.spin as they go)
+  backflip:(t) => ({rot:-Math.PI * 1.35 * Math.min(1, 1.45 * t), rise:Math.sin(Math.PI * Math.min(1, 1.45 * t)) * 64, hipY:-39, legs:[[.8, 1.4], [.7, 1.3]], arms:[[2.4, .7], [-2.4, .7]]}),
   tumble:  (t, p, f) => ({rot:(f && f.spin) || 0, legs:[[.9, 1.1], [-.7, .8]], head:[0, 1], arms:[[2.7, .5], [-2.5, .6]]}),
   // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
   // f.fall = {t0, dur, kind} times it.
@@ -124,7 +125,7 @@ const POSE = {
 POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
 // strikes that play once in a scene (cycles a second): app.js times the hit from these (IMPACT)
-const ONCE = {punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
+const ONCE = {backflip:1.45, punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
 const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
 
 /* ---------- what people hold ---------- */
@@ -233,7 +234,7 @@ function person(x, f, t){
   // a strike in a scene plays once from when it started (f.pt0), then holds its last frame instead of looping
   const rate = f.once && f.pt0 != null && ONCE[f.pose], tt = rate ? Math.min(t - f.pt0, .985 / rate) : t;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(tt, rate ? 0 : ph, f)};
-  if (f.hurt >= 2 && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
+  if ((f.injury === "leg" || f.hurt >= 2) && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
   x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
   if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
@@ -279,10 +280,11 @@ function person(x, f, t){
   // what's happened to them (app.js: f.hurt 1-3 from their HP, f.band after a first-aid kit, f.coat = frosting or flour)
   if (f.coat) { x.fillStyle = x.strokeStyle = body; for (const [dx, dy, r] of [[-4, -7, 4.6], [3, -8, 4], [-7, 0, 3.4], [sh[0] - head[0] - 7, sh[1] - head[1] + 1, 4], [sh[0] - head[0] + 7, sh[1] - head[1] + 2, 3.6]]) ge(x, [head[0] + dx, head[1] + dy], r, r, 0);
     gl(x, 3, [sh[0] + 6, sh[1] + 2], [sh[0] + 7, sh[1] + 12]); }
-  if (f.hurt || f.band) { x.fillStyle = x.strokeStyle = ITEM;   // the item red: the readout keeps it (dark grey vanished)
-    if (f.hurt >= 1) ge(x, [head[0] + 3.4, head[1] - 1], 4.6, 3.8, 0);   // a black eye
-    if (f.hurt >= 2) { gl(x, 3.6, [sh[0] - 4, sh[1] + 4], [sh[0] + 5, sh[1] + 13]); gl(x, 3.4, [hip[0] + 3, hip[1] - 10], [hip[0] - 5, hip[1] - 3]); }   // scrapes
-    if (f.band) { gl(x, 4, [head[0] - 8, head[1] - 3.5], [head[0] + 8, head[1] - 1.5]); } }   // a bandage round the head
+  if (f.hurt || f.band) { if (f.injury === "eye") {
+      x.fillStyle = "#8540ff";
+      ge(x, [head[0] + 3.6, head[1] + .7], 3.5, 2.1, -.25);
+    }
+    if (f.band) { x.strokeStyle = "#fff"; gl(x, 4, [sh[0] - 5, sh[1] + 11], [sh[0] + 5, sh[1] + 12]); } }
   x.restore();
 }
 
@@ -290,6 +292,13 @@ function person(x, f, t){
 // Things a hand-directed line puts in the scene (stage.js "set"), drawn in the figure's tone at f.x, f.y (the ground), facing f.dir.
 const tub = (x, X, Y, w, h) => { x.beginPath(); x.ellipse(X, Y - h, w, h, 0, 0, Math.PI); x.fill(); };   // a bowl's lower half
 const SETS = {
+  birds:   (x, X, Y, d, t) => {
+    for (let i = 0; i < 3; i++) {
+      const bx = X + (i - 1) * 35 + Math.sin(t * 1.8 + i) * 10, by = Y - 113 - i * 12;
+      const wing = 5 + Math.sin(t * 11 + i) * 5;
+      gl(x, 3, [bx - 10, by - wing], [bx, by], [bx + 10, by - wing]);
+    }
+  },
   cap:     (x, X, Y) => { rr(x, X - 24, Y - 10, X + 24, Y); for (let i = -22; i < 22; i += 6) rr(x, X + i, Y - 13, X + i + 3, Y - 10); },   // a bottle cap, ridged
   thimble: (x, X, Y) => gp(x, [X - 21, Y], [X - 17, Y - 34], [X + 17, Y - 34], [X + 21, Y]),
   eggshell:(x, X, Y) => { tub(x, X, Y, 24, 18); gp(x, [X - 24, Y - 18], [X - 14, Y - 26], [X - 6, Y - 18], [X + 4, Y - 27], [X + 12, Y - 18], [X + 24, Y - 18]); },
@@ -310,7 +319,12 @@ const SETS = {
     x.fillStyle = c; },
   coaster: (x, X, Y) => rr(x, X - 50, Y - 4, X + 50, Y + 2),
   jar:     (x, X, Y) => { rr(x, X - 24, Y - 60, X + 24, Y); rr(x, X - 28, Y - 68, X + 28, Y - 60); },
-  trap:    (x, X, Y) => { rr(x, X - 40, Y - 4, X + 40, Y + 2); gl(x, 3, [X - 30, Y - 4], [X - 10, Y - 30]); },
+  trap:    (x, X, Y, d, t, w, f) => {
+    rr(x, X - 40, Y - 4, X + 40, Y + 2);
+    const a = f.snap == null ? 0 : Math.PI * Math.min(1, (t - f.snap) / .18);
+    const tx = X - 30 * Math.cos(a), ty = Y - 5 - 30 * Math.sin(a);
+    gl(x, 4, [X, Y - 5], [tx, ty], [tx + 18, ty], [X + 18, Y - 5]);
+  },
   crate:   (x, X, Y) => rr(x, X - 24, Y - 40, X + 24, Y),
   drop:    (x, X, Y) => { x.beginPath(); x.ellipse(X, Y, 22, 18, 0, Math.PI, 0); x.fill(); },   // a drop of honey or water
   puddle:  (x, X, Y) => { x.beginPath(); x.ellipse(X, Y, 60, 4, 0, 0, Math.PI * 2); x.fill(); },
@@ -354,7 +368,7 @@ function slab(x, x0, y0, x1, y1, a, top = .2){
   box(x, (.42 + top) * a + .08, x0, y0, x1, y0 + 3);
 }
 A.lava = {
-  w:1820, floor:340, name:"LIVING ROOM", hop:true,
+  w:2640, floor:340, name:"LIVING ROOM", hop:true,
   zones:[
     {id:"armchair", name:"ARMCHAIR", x0:96, x1:196, y:300},
     {id:"couch", name:"COUCH", x0:316, x1:604, y:300},
@@ -362,7 +376,10 @@ A.lava = {
     {id:"ottoman", name:"OTTOMAN", x0:1040, x1:1120, y:312},
     {id:"recliner", name:"RECLINER", x0:1204, x1:1318, y:294},
     {id:"shelf", name:"BOOKSHELF", x0:1446, x1:1546, y:108},
-    {id:"sill", name:"WINDOWSILL", x0:1640, x1:1770, y:214}
+    {id:"sill", name:"WINDOWSILL", x0:1640, x1:1770, y:214},
+    {id:"cabinet", name:"RECORD CABINET", x0:1860, x1:2070, y:246},
+    {id:"bench", name:"PIANO BENCH", x0:2160, x1:2308, y:292},
+    {id:"piano", name:"UPRIGHT PIANO", x0:2360, x1:2560, y:172}
   ],
   paint(x, L){
     const a = L.amb, W = this.w, day = L.sky === "day";
@@ -406,9 +423,16 @@ A.lava = {
     for (let k = 0; k < 5; k++) { const sy = 116 + k * 44; box(x, .04, 1446, sy, 1546, sy + 36);
       let bx = 1448; for (let i = 0; bx < 1540; i++) { const bw = 9 + Math.floor(hash(k * 31 + i) * 9), bh = 22 + hash(k * 17 + i) * 12; if (hash(k * 5 + i * 11) > .2) box(x, .18 + hash(k * 7 + i * 3) * .34, bx, sy + 36 - bh, Math.min(1544, bx + bw - 2), sy + 36); bx += bw; } }
     box(x, .5, 1476, 86, 1492, 104);                          // vase on top
+    piece(x, 1848, 246, 2082, 328, 4, .42);
+    for (let i = 0; i < 13; i++) box(x, .12 + hash(i) * .25, 1861 + i * 16, 260, 1871 + i * 16, 312);
+    piece(x, 2150, 292, 2318, 307, 5, .49);
+    box(x, .24, 2162, 307, 2173, 340); box(x, .24, 2295, 307, 2306, 340);
+    piece(x, 2347, 172, 2573, 330, 7, .32);
+    piece(x, 2340, 251, 2580, 275, 4, .45);
+    for (let i = 0; i < 22; i++) box(x, i % 5 < 2 ? .28 : .66, 2350 + i * 10, 247, 2357 + i * 10, 254);
     grain(x, W, .03);
   },
-  live(x, t, L){
+  live(x, t, L, v){
     const W = this.w, lv = 340 - ((L.rise || 0) + (L.ev === 0 ? Math.min(.3, (L.et || 0) * .05) : 0)) * 230;
     if (L.ev === 1) { // Mom, home early, in the doorway. She is not bothered by the lava.
       x.fillStyle = gy(.2); person(x, {x:44, y:340, h:132, dir:1, hair:"long", pose:"stand"}, t); }
@@ -425,7 +449,7 @@ A.lava = {
     // lava: bright and moving, cooler crust drifting across it
     for (let y = lv; y < H; y += 4) {
       const d = (y - lv) / (H - lv + 1), sc = .7 + d * 1.6;
-      for (let xx = 0; xx < W; xx += 6) {
+      for (let xx = Math.max(0, Math.floor(v.x0 / 6) * 6); xx < Math.min(W, v.x0 + v.vw + 6); xx += 6) {
         let v = .73 + .12 * wave(xx / sc + y * 2, t) + .07 * Math.sin(xx * .045 / sc - t * 1.6 + y * .21);
         const crust = Math.sin(xx * .017 / sc - t * .5 + Math.sin(y * .07 + t * .2) * 2.2) * Math.sin(y * .1 + xx * .005 + t * .35);
         if (crust > .5) v = .3 + (crust - .5) * .2; else if (crust > .38) v *= .82;
@@ -493,12 +517,12 @@ function view(id){
     sx.fillStyle = "#000"; sx.fillRect(0, 0, sw, sh);
     sx.drawImage(stat, v.x0 * PS, v.y0 * PS, v.vw * PS, v.vh * PS, 0, 0, sw, sh);
     sx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
-    AR.live(sx, t, L);
-    if (L.feast) { const z = AR.zones.find(z => z.id === "corn"), cx = (z.x0 + z.x1) / 2, g = sx.createRadialGradient(cx, z.y - 60, 8, cx, z.y - 60, 190);
+    AR.live(sx, t, L, v);
+    if (L.feast) { const z = AR.zones.find(z => z.id === "cake") || AR.zones.find(z => z.id === "corn"), cx = (z.x0 + z.x1) / 2, g = sx.createRadialGradient(cx, z.y - 60, 8, cx, z.y - 60, 190);
       g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(1, "rgba(255,255,255,0)"); sx.fillStyle = g; sx.fillRect(cx - 190, z.y - 250, 380, 380); }
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, sw, sh);
     fx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
-    for (const f of figs) { const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; if (f.clipY != null) { fx.save(); fx.beginPath(); fx.rect(-1e4, -1e4, 2e4, f.clipY + 1e4); fx.clip(); }   // sinking into something: only what's above its rim shows
+    for (const f of figs) { if (f.x < v.x0 - 200 || f.x > v.x0 + v.vw + 200) continue; const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; if (f.clipY != null) { fx.save(); fx.beginPath(); fx.rect(-1e4, -1e4, 2e4, f.clipY + 1e4); fx.clip(); }   // sinking into something: only what's above its rim shows
       (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); if (f.clipY != null) fx.restore(); }
     ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw);
     return {v, at:(wx, wy) => ({c:area.c + (wx - v.x0) / v.vw * area.w, r:area.r + (wy - v.y0) / v.vh * area.h})};
@@ -512,19 +536,19 @@ const RAMP70 = " .'`^\",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#M
 const lvlOf = v => { if (v < LV[0]) return -1; let k = 0; while (k < 6 && v >= LV[k + 1]) k++; return k; };
 function ascii(g, area, d, fd, sw){
   const w = area.w, h = area.h, n = w * h;
-  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n), IQ = new Uint8Array(n), HZ = new Uint8Array(n);
+  const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n), IQ = new Uint8Array(n), BQ = new Uint8Array(n), HZ = new Uint8Array(n);
   for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) {
-    let s = 0, tp = 0, f = 0, ft = 0, fw = 0, q = 0, iq = 0, hc = 0;
+    let s = 0, tp = 0, f = 0, ft = 0, fw = 0, q = 0, iq = 0, bq = 0, hc = 0;
     for (let yy = 0; yy < 4; yy++) { const o = ((cy * 4 + yy) * sw + cx * 2) * 4;
       for (let xx = 0; xx < 2; xx++) { const j = o + xx * 4, v = d[j]; s += v; if (yy < 2) tp += v; if (d[j + 1] < v - 30) hc++;
         const fa = fd[j + 3], held = fd[j + 1] > fd[j] + 80, bit = 1 << ((yy >> 1) * 2 + xx); f += fa;   // held: ITEM green
         if (!held) { ft += fd[j] * fa; fw += fa; }
-        if (fa > 100) { q |= bit; if (held) iq |= bit; } } }
-    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq; HZ[i] = hc >= 3;
+        if (fa > 100) { q |= bit; if (held) iq |= bit; else if (fd[j + 2] > fd[j] + 55) bq |= bit; } } }
+    const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq; BQ[i] = bq; HZ[i] = hc >= 3;
   }
   const ctx = g.ctx, cw = g.cw, ch = g.ch, X0 = area.c * cw, Y0 = area.r * ch;
   const rows = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" ")));
-  const rows0 = rows, rowsH = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" "))), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [];
+  const rows0 = rows, rowsH = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" "))), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [], bruises = [];
   let rects = rects0;   // [x, y, w, h] in px
   const at = (A, x, y) => A[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
   const edge = (A, x, y) => {
@@ -537,9 +561,9 @@ function ascii(g, area, d, fd, sw){
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x, px = X0 + x * cw, py = Y0 + y * ch;
     if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation; what they hold in the item colour
-      const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i], iq = IQ[i];
-      if (q === 15 && !iq) rects0[lvl].push([px, py, cw, ch]);
-      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : rects0[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
+      const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i], iq = IQ[i], bq = BQ[i];
+      if (q === 15 && !(iq | bq)) rects0[lvl].push([px, py, cw, ch]);
+      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : bq & (1 << k) ? bruises : rects0[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
       continue;
     }
     rects = HZ[i] ? rectsH : rects0; const rows = HZ[i] ? rowsH : rows0;
@@ -569,6 +593,7 @@ function ascii(g, area, d, fd, sw){
     else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) rows[lvl][y][x] = RAMP[Math.min(RAMP.length - 1, q)]; }
   }
   for (const [R, col] of [[rects0, k => g.C[LCOL[k]]], [rectsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { if (!R[k].length) continue; ctx.fillStyle = col(k); for (const [rx, ry, rw, rh] of R[k]) ctx.fillRect(rx, ry, rw, rh); }
+  ctx.fillStyle = "#5c416d"; for (const [rx, ry, rw, rh] of bruises) ctx.fillRect(rx, ry, rw, rh);
   ctx.fillStyle = g.C.it; for (const [rx, ry, rw, rh] of items) ctx.fillRect(rx, ry, rw, rh);
   ctx.font = g.font; ctx.textBaseline = "alphabetic";
   const base = Math.round(ch * .8);

@@ -55,7 +55,7 @@ const lever = (x, X, down) => { box(x, .16, X, 196, X + 8, 296); rr(x, X - 6, do
 SCENE.add("tiny", {
   w:5900, name:"KITCHEN COUNTER",
   zones:[
-    {id:"fridge", name:"FRIDGE DOOR", x0:420, x1:570, y:FL},
+    {id:"fridge", name:"FRIDGE DOOR", x0:80, x1:335, y:FL},
     {id:"bread", name:"BREAD BAG", x0:610, x1:980, y:FL, in:{x:780, y:236, w:150}},
     {id:"bagtop", name:"TOP OF THE BREAD BAG", x0:700, x1:900, y:212, only:1},
     {id:"toaster", name:"TOASTER", x0:1030, x1:1300, y:FL, in:{x:1110, y:166, w:38}},   // in: where something goes in (stage.js "into")
@@ -70,7 +70,7 @@ SCENE.add("tiny", {
     {id:"jar", name:"COOKIE JAR", x0:3640, x1:3950, y:FL, in:{x:3790, y:58, w:124}},
     {id:"stove", name:"STOVE", x0:4010, x1:4630, y:FL},
     {id:"salt", name:"SALT SHAKER", x0:4660, x1:4800, y:FL},
-    {id:"sponge", name:"SPONGE", x0:4820, x1:4920, y:296},
+    {id:"sponge", name:"SPONGE", x0:4840, x1:4900, y:296},
     {id:"sink", name:"SINK", x0:4960, x1:5420, y:372, only:1, in:{x:5160, y:372, w:60, drain:1}},
     {id:"tape", name:"TAPE ROLL", x0:5460, x1:5600, y:FL},
     {id:"cake", name:"BIRTHDAY CAKE", x0:3200, x1:3580, y:FL, only:1, feast:1},   // only there for the Feast (live draws it)
@@ -188,12 +188,20 @@ SCENE.add("tiny", {
       poly(x, [[5804, hy - 22], [5812, hy - 70], [5836, hy - 34]], .56, hz); poly(x, [[5852, hy - 36], [5876, hy - 72], [5884, hy - 22]], .56, hz);   // ears
       if (awake) for (const ex of [5826, 5860]) { ell(x, ex, hy - 4, 8, 9, .95); ell(x, ex, hy - 4, 2.5, 8, .1); }   // wide awake
       else { x.strokeStyle = hz(.25); x.lineWidth = 3; for (const ex of [5826, 5860]) { x.beginPath(); x.arc(ex, hy - 4, 7, .2, Math.PI - .2); x.stroke(); } } }   // eyes shut
+    const frosting = has("frosting");
+    if (frosting) {
+      const u = Math.min(1, (t - frosting.t0) / .8), px = frosting.x + (1 - u) * 85;
+      for (let i = 0; i < 7; i++) {
+        const dy = Math.max(0, 1 - u * 1.4) * (75 + i * 5);
+        ell(x, px + (i - 3) * 14, FL - 4 - dy, 23 + 10 * u, 10 + 14 * Math.sin(u * Math.PI), .82);
+      }
+    }
     const pw = has("paw"); if (pw) { const ox = L.ev === 1 ? (L.catX ?? W - 60) - 80 : 5830, u = Math.min(1, (t - pw.t0) / .9), r = u < .5 ? u / .5 : 1 - (u - .5) / .5, px = ox - r * Math.max(0, ox - pw.x - 40);   // from the edge, or from Biscuit on the counter
       x.fillStyle = hz(.5); x.beginPath(); x.roundRect(px, FL - 34 - r * 30, ox + 10 - px, 30, 14); x.fill(); x.beginPath(); x.ellipse(px, FL - 20 - r * 30, 22, 16, 0, 0, 7); x.fill(); }
     if (L.ev === 0 || L.vacOn) { const vx = L.vacX ?? 300;   // the robot vacuum the Gamemakers set loose on the counter
       x.fillStyle = hz(.5); x.beginPath(); x.roundRect(vx - 120, 278, 240, 52, 26); x.fill(); box(x, .66, vx - 112, 292, vx + 112, 297); circ(x, vx + 70, 289, 7, .95); glow(x, vx + 70, 289, 30, .2);
       const an = t * 9; ln(x, vx - 110, 326, vx - 110 + Math.cos(an) * 28, 326 + Math.sin(an) * 5, 4, .6); }
-    if (L.ev === 1) cat(x, L.catX ?? W - 60, FL, L.catHunt || has("paw") ? "pounce" : "walk", t, L.catStep ? 1 : 0);   // Biscuit on the counter: prowls, crouches when it goes after someone
+    if (L.ev === 1) cat(x, L.catX ?? 4760, FL, L.catHunt || has("paw") ? "pounce" : "walk", t, L.catStep ? 1 : 0);   // Biscuit on the counter: prowls, crouches when it goes after someone
   }
 });
 }
