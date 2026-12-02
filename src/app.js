@@ -65,7 +65,7 @@ function adjust(i, col, d){
   const c = cast[i]; if (!c || col === 1) return;
   if (HS.adv) { if (col === 2) { const k = (ACCS.indexOf(c.acc || "") + d + ACCS.length) % ACCS.length; if (ACCS[k]) c.acc = ACCS[k]; else delete c.acc;
     echo(`set ${c.name}.accessory ${c.acc ? accName(c.acc) : "random (" + accName(CAST.accOf(c)) + ")"}`); saveCast(); return; } if (col > 2) return; }
-  if (col === 0) { const D = Math.max(12, cast.length); c.d = c.d + d > D ? 1 : c.d + d < 1 ? D : c.d + d; echo(`set ${c.name}.district ${c.d}`); }
+  if (col === 0) { const D = Math.max(12, cast.length, ...cast.map(t => t.d)); c.d = c.d + d > D ? 1 : c.d + d < 1 ? D : c.d + d; echo(`set ${c.name}.district ${c.d}`); }
   else if (col === 2) { c.g = c.g === "f" ? "m" : "f"; echo(`set ${c.name}.pronouns ${c.g === "f" ? "she/her" : "he/him"}`); }
   else { const k = STAT[col - 3]; c[k] = clamp(c[k] + d, 1, 10); echo(`set ${c.name}.${k} ${c[k]}`); }
   saveCast();
@@ -73,9 +73,12 @@ function adjust(i, col, d){
 function setStat(i, k, v){ cast[i][k] = v; saveCast(); echo(`set ${cast[i].name}.${k} ${v}`); }
 function addTribute(){
   if (cast.length >= MAXCAST) return echo(`the arena holds ${MAXCAST} tributes at most`);
-  const d = Math.max(0, ...cast.map(c => c.d)) + 1;
+  const counts = new Map();
+  for (const c of cast) counts.set(c.d, (counts.get(c.d) || 0) + 1);
+  let d = 1;
+  while ((counts.get(d) || 0) >= 2) d++;
   if (d > 99) return echo("district 99 is the limit");
-  cast.push({name:uniqueName("Tribute " + (cast.length + 1), -1), d, g:"m", str:5, wit:5, luck:5});
+  cast.push({name:uniqueName("Tribute " + (cast.length + 1), -1), d, g:cast.some(c => c.d === d && c.g === "m") ? "f" : "m", str:5, wit:5, luck:5});
   saveCast(); echo(`new tribute in district ${d}`); startEdit(cast.length - 1);
 }
 function removeTribute(i){
@@ -1034,7 +1037,12 @@ function drawHome(g, f, t){
     if (sel) g.rect(70, r, 70, 1, "f1"); else if (hv) g.rect(70, r, 70, 1, "f0");
     if (sel && fc && !editing) { const w = (HS.adv ? [4, 16, 30] : [4, 16, 3, 12, 12, 12])[HS.col]; g.rect(HX[HS.col] - 1, r, w, 1, "f2");
       if (HS.adj) { g.txt(HX[HS.col] - 1, r, "<", "f6"); g.txt(HX[HS.col] + w - 2, r, ">", "f6"); } }
-    g.txt(HX[0], r, String(c.d).padStart(2), over(HX[0], r, 2) ? "f6" : "f3"); hit(HX[0], r, 2, 1, () => { pick(i, 0); adjust(i, 0, 1); });
+    g.txt(HX[0], r, String(c.d).padStart(2), "f3");
+    for (const [offset, delta, label] of [[-1, -1, "-"], [2, 1, "+"]]) {
+      const x = HX[0] + offset;
+      g.txt(x, r, label, over(x, r, 1) ? "f6" : "f3");
+      hit(x, r, 1, 1, () => { pick(i, 0); adjust(i, 0, delta); });
+    }
     g.txt(HX[1], r, c.name, editing || sel ? "f6" : "f4"); hit(HX[1], r, 15, 1, () => startEdit(i));
     if (editing) { const k = clamp(ed.selectionStart || 0, 0, 14); if (((t * 2.2) | 0) % 2 === 0) g.rect(HX[1] + k, r, 1, 1, "f5"); }
     if (HS.adv) { const a = c.acc ? accName(c.acc) : "random", ov = over(HX[2], r, 28); g.txt(HX[2] + g.txt(HX[2], r, a, ov ? "f6" : c.acc ? "f5" : "f4"), r, c.acc ? "" : ` (${accName(CAST.accOf(c))})`, "f2");
