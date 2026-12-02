@@ -34,7 +34,7 @@ const views = new Map(), viewOf = id => { if (!views.has(id)) views.set(id, SCEN
 let screen = "home", TR = null, PLAY = null, M = {cw:8, ch:16, ox:0, oy:0};
 let hits = [], pc = -99, pr = -99, msg = null;
 const HS = {focus:"arena", row:0, col:1, adj:false, scroll:0, editing:-1, before:"", echo:"ready", echoT:0, confirm:0, adv:false};   // adv: the Advanced table (accessories, export/import)
-const hit = (c, r, w, h, fn) => hits.push({c, r, w, h, fn});
+const hit = (c, r, w, h, fn, right) => hits.push({c, r, w, h, fn, right});
 const over = (c, r, w, h = 1) => pc >= c && pc < c + w && pr >= r && pr < r + h;
 const echo = s => { HS.echo = s; HS.echoT = now(); };
 const note = s => { msg = {text:s, t:now()}; };
@@ -1037,12 +1037,9 @@ function drawHome(g, f, t){
     if (sel) g.rect(70, r, 70, 1, "f1"); else if (hv) g.rect(70, r, 70, 1, "f0");
     if (sel && fc && !editing) { const w = (HS.adv ? [4, 16, 30] : [4, 16, 3, 12, 12, 12])[HS.col]; g.rect(HX[HS.col] - 1, r, w, 1, "f2");
       if (HS.adj) { g.txt(HX[HS.col] - 1, r, "<", "f6"); g.txt(HX[HS.col] + w - 2, r, ">", "f6"); } }
-    g.txt(HX[0], r, String(c.d).padStart(2), "f3");
-    for (const [offset, delta, label] of [[-1, -1, "-"], [2, 1, "+"]]) {
-      const x = HX[0] + offset;
-      g.txt(x, r, label, over(x, r, 1) ? "f6" : "f3");
-      hit(x, r, 1, 1, () => { pick(i, 0); adjust(i, 0, delta); });
-    }
+    g.txt(HX[0], r, String(c.d).padStart(2), over(HX[0], r, 2) ? "f6" : "f3");
+    const district = delta => { pick(i, 0); adjust(i, 0, delta); };
+    hit(HX[0], r, 2, 1, () => district(1), () => district(-1));
     g.txt(HX[1], r, c.name, editing || sel ? "f6" : "f4"); hit(HX[1], r, 15, 1, () => startEdit(i));
     if (editing) { const k = clamp(ed.selectionStart || 0, 0, 14); if (((t * 2.2) | 0) % 2 === 0) g.rect(HX[1] + k, r, 1, 1, "f5"); }
     if (HS.adv) { const a = c.acc ? accName(c.acc) : "random", ov = over(HX[2], r, 28); g.txt(HX[2] + g.txt(HX[2], r, a, ov ? "f6" : c.acc ? "f5" : "f4"), r, c.acc ? "" : ` (${accName(CAST.accOf(c))})`, "f2");
@@ -1131,6 +1128,17 @@ function cellOf(e){
 addEventListener("pointermove", e => { const q = cellOf(e); pc = q ? q.c : -99; pr = q ? q.r : -99; surface.style.cursor = hits.some(h => over(h.c, h.r, h.w, h.h)) ? "pointer" : "default"; });
 addEventListener("click", e => { if (TR) return; HS.adj = false; const q = cellOf(e); if (!q) return; pc = q.c; pr = q.r;
   for (let i = hits.length - 1; i >= 0; i--) { const h = hits[i]; if (over(h.c, h.r, h.w, h.h)) { h.fn(); return; } } });
+
+surface.addEventListener("contextmenu", e => {
+  if (TR || screen !== "home") return;
+  const q = cellOf(e);
+  if (!q) return;
+  const h = hits.find(h => h.right && q.c >= h.c && q.c < h.c + h.w && q.r === h.r);
+  if (!h) return;
+  e.preventDefault();
+  HS.adj = false;
+  h.right();
+});
 
 /* ---------- frame loop: draw the grid, then show it through the glass ---------- */
 const HOMEP = {curve:.035, zoom:.95, bezel:1, glass:.8, px:1, py:1, flash:0}, PLAYP = {curve:.045, zoom:.972, bezel:0, glass:.25, px:1, py:1, flash:0};
