@@ -15,7 +15,7 @@ STAGE.add("generic", {
 "[A] and [B] fight over a backpack. [A] keeps the backpack.": "close; A tug bag ~bang; B tug - ~bang > .55 A swing bag ~bang; B flinch ~bang2",
 "[A] takes out [B] before [B] can finish saying 'wait, allies?'": "A guard; B talk ~dots > .45 A punch ~bang; B flinch ~bang2",
 "[A] grabs the first weapon [A:he] sees and uses it on [B].": "A search; B look > .35 A swing club ~bang; B flinch ~bang2",
-"[A] trips on an untied shoelace and gets trampled in the rush.": "A run ~sweat > .4 A flinch ~bang2",
+"[A] looks back at {corn} while sprinting away, trips over [A:his] own feet, and doesn't get up.": "fall collapse; A run ~sweat > .5 A tumble ~bang2",
 "[A], [B], and [C] gang up on [D].": "A,B,C guard ~bang; D scared ~bang2 > .45 A punch; B shove; C punch; D flinch",
 "[A] and [B] go for the same bag. Only [A] walks away.": "close; A tug bag ~bang; B tug - ~bang > .55 A swing bag ~bang; B flinch",
 "[A] grabs a backpack, unzips it, and finds a smaller backpack.": "A search > .4 A brandish bag ~q > .75 A look bag ~dots",

@@ -16,7 +16,7 @@ bb:[
 "[A] and [B] fight over a backpack. [A] keeps the backpack.|B<A",
 "[A] takes out [B] before [B] can finish saying 'wait, allies?'|B<A",
 "[A] grabs the first weapon [A:he] sees and uses it on [B].|B<A",
-"[A] trips on an untied shoelace and gets trampled in the rush.|A=Trampled in the rush",
+"[A] looks back at {corn} while sprinting away, trips over [A:his] own feet, and doesn't get up.|A=Looked back",
 "[A], [B], and [C] gang up on [D].|D<ABC",
 "[A] and [B] go for the same bag. Only [A] walks away.|B<A",
 "[A] grabs a backpack, unzips it, and finds a smaller backpack.",
