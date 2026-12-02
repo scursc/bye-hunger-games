@@ -24,7 +24,7 @@ const STAT = [
     "[A] finds a whole rotisserie chicken and decides not to ask questions.", "[A] finds a forgotten lunchbox with a note inside that says 'have a great day!'", "[A] finds a box of granola bars and refuses to share the news."], need:"A", give:["A","food"]},
   {t:["[A] and [B] scuffle over a water bottle. [B] limps away with it, barely.", "[A] and [B] wrestle over the last sandwich. [B] gets the sandwich and a black eye.",
     "[A] tackles [B] for a bag of pretzels. [B] keeps the pretzels, somehow.", "[A] and [B] scuffle over a juice box. [B] wins, but it costs [B:him]."], need:"AB", hurt:["B",30], give:["B","food"]},
-  {t:["[A] sprains an ankle and keeps going anyway.", "[A] twists a knee jumping off something way too tall.", "[A] gets stung by something [A:he] can't identify.",
+  {t:["[A] sprains an ankle and keeps going anyway.", "[A] twists a knee landing a jump [A:he] didn't need to make.", "[A] gets stung by something [A:he] can't identify.",
     "[A] trips over [A:his] own shoelace and lands on [A:his] face.", "[A] trips at full speed and goes face-first into the ground.", "[A] pulls a muscle trying to look cool in front of everyone."], need:"A", hurt:["A",22]},
   {t:["[A] gets a nasty cut climbing over something [A:he] shouldn't have.", "[A] gets a splinter the size of a pencil.", "[A] scrapes both knees and pretends it doesn't hurt.",
     "[A] gets a paper cut so bad it should be illegal.", "[A] burns [A:his] hand on something hot and says a word [A:his] mom wouldn't like.", "[A] slices a finger open on a can lid."], need:"A", hurt:["A",18]},
@@ -37,8 +37,16 @@ const STAT = [
 ];
 const KITUSE = ["[A] uses [A:his] first-aid kit and gets back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
   "[A] uses [A:his] first-aid kit and puts a cartoon band-aid on the worst of it.", "[A] disinfects every scrape and narrates the whole thing like a medical drama.", "[A] patches [A:himself] up, then rewards [A:himself] with a lollipop from the kit."];
+// The sign that comes before anyone starves (sim: hungerShown).
+// Breaking the news to someone who wasn't there (mourn).
+const TELLS = ["[A] finds [B] and tells [B:him] what happened to [C]. [B] has to sit down.", "[A] has to be the one to tell [B] about [C]. [A] doesn't know how to start.",
+  "[B] asks [A] if [A:he] has seen [C]. [A] has. [A] tells [B:him] everything.", "[A] tells [B] that [C] is gone. [B] doesn't believe it at first."];
+// An armed tribute who hasn't used their weapon yet gets to (genEvent).
+const WEAPONUSE = ["[A] waves [A:his] weapon at [B] from across the way. [B] decides to be somewhere else.", "[B] tries to sneak up on [A]. [A] turns around with [A:his] weapon already up. [B] backs off.", "[A] stands guard with [A:his] weapon all afternoon so [B] can rest.", "[A] practices with [A:his] weapon until [A:his] arms are sore. [B] watches from a safe distance.", "[A] points [A:his] weapon at [B] and asks for half [B:his] snacks. [B] hands them over.", "[A] chases [B] off with [A:his] weapon and doesn't even break a sweat."];
+const HUNGRY = ["[A]'s stomach growls so loud that [A:he] checks behind [A:him] for whatever made the noise.", "[A] hasn't eaten since yesterday and has to sit down every few steps.",
+  "[A] keeps patting [A:his] pockets for snacks that aren't there.", "[A] counts [A:his] snacks for the third time. There are still zero.", "[A] tightens [A:his] belt another notch and tells nobody.", "[A]'s hands are shaking. [A:He] sits on them so nobody notices.", "[A] drinks water until [A:his] stomach stops complaining. It doesn't work for long.", "[A] gets dizzy standing up too fast and has to wait it out.", "[A] describes [A:his] mom's cooking out loud, in detail, to nobody.", "[A] tries to sleep through the hunger. It doesn't let [A:him].", "[A] licks the inside of an empty wrapper, just in case.", "[A] is too hungry to keep up and falls behind, one slow step at a time."];
 const HUNGER = ["[A] collapses from hunger and exhaustion.", "[A] hasn't eaten in days. [A:He] lies down and doesn't get up.", "[A] runs out of everything at once.",
-  "[A] has been running on vibes for three days. The vibes run out.", "[A] sits down to rest, too hungry to get back up.", "[A] eats the last crumb in [A:his] pocket. It isn't enough."];
+  "[A] has been running on adrenaline for three days. The adrenaline runs out.", "[A] sits down to rest, too hungry to get back up.", "[A] eats the last crumb in [A:his] pocket. It isn't enough."];
 const smart = t => String(t).replace(/(^|[\s(\[“-])'/g, "$1‘").replace(/'/g, "’");
 const W1 = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen"];
 const W10 = ["","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety"];
@@ -49,16 +57,16 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 const recount = (t, n) => t.replace(/\b([Tt])wenty-(four|three)\b/g, (m, T, w) => { const s = words(w === "four" ? n : n - 1); return T === "T" ? cap(s) : s; });
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const cache = new Map();
+const cache = new Map(), byText = new Map();   // byText: an event's src (text only) back to its compiled line, for its tags
 function compile(s){
   let c = cache.get(s); if (c) return c;
-  const i = s.indexOf("|"), text = i < 0 ? s : s.slice(0, i), spec = i < 0 ? "" : s.slice(i + 1);
+  const parts = s.split("|"), text = parts[0], spec = parts[1] || "", tags = Object.fromEntries(parts.slice(2).map(p => p.split("=")));   // text|spec|open=kind or need=kind
   const slots = [...new Set((text.match(/\[[A-D]/g) || []).map(m => m[1]))].sort();
   let vict = [], kill = [], cause = null;
   const m = spec && spec.match(/^([A-D]+)(?:<([A-D]+))?(?:=(.+))?$/);
   if (m) { vict = m[1].split(""); kill = m[2] ? m[2].split("") : []; cause = m[3] || null; }
-  c = {s, text, slots, vict, kill, cause, other: slots.filter(k => !vict.includes(k) && !kill.includes(k))};
-  cache.set(s, c); return c;
+  c = {s, text, slots, vict, kill, cause, other: slots.filter(k => !vict.includes(k) && !kill.includes(k)), open:tags.open || null, need:tags.need || null};
+  cache.set(s, c); byText.set(text, c); return c;
 }
 
 function create(S, cast, opt = {}){
@@ -68,12 +76,12 @@ function create(S, cast, opt = {}){
   const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const wpick = (arr, w) => { const ws = arr.map(w); let r = R() * ws.reduce((s, x) => s + x, 0); for (let i = 0; i < arr.length; i++) if ((r -= ws[i]) <= 0) return arr[i]; return arr[arr.length - 1]; };
   const N = cast.length, NAMES = cast.map(c => c.name), T = {};
-  for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, weapon:0, kit:0, food:0, kills:0, alive:true, place:0};
+  for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, weapon:0, kit:0, food:0, kills:0, alive:true, place:0, hungry:0, hungerShown:false};
   const RX = new RegExp("\\b(" + NAMES.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")\\b", "g");
   // an event's text, and the template it came from (src: how act.js finds the line's staging, stage.js)
   const said = (t, map) => ({text:fill(t, map), src:t});
   const fill = (t, map) => smart(recount(t.replace(/\[([A-D])(?::(\w+))?\]/g, (m, k, f) => { const n = map[k]; return f ? (PR[T[n].g][f] || m) : n; }).replace(/\{corn\}/g, S.corn || "the Cornucopia"), N));
-  const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[], bond:{}, met:{}, mourn:[], grudge:[],
+  const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[], bond:{}, met:{}, mourn:[], grudge:[], threads:[], knows:{}, inside:{},
     pendingPower:null, powersUsed:new Set(), feastDone:false, nextArena:ri(2,3), story: opt.story && S.story ? S.story.slice() : null, storyIdx:0, place:N, since:[], winner:null, over:false};
   G.credits = G.sponsor ? 3 : 0;
   const alive = () => NAMES.filter(n => T[n].alive);
@@ -132,10 +140,13 @@ function create(S, cast, opt = {}){
     const o = {id:"night-" + day, label:"Night " + day, card:"Night " + day, sky:"night", lists:[[S.night,2],[S.any,1.5],[GEN.night,1],[GEN.any,.6]], killRate:.55, bond:.35, deaths:m <= 3 ? 0 : Math.min(m - 2, 3, Math.round(m * R() * (day >= 2 ? .2 : .15))), clock:[1200,1740]};
     const ph = G.pendingPower ? makePhase(powerPhase(o)) : makePhase(o);
     // hunger: food keeps you going, otherwise you wear down (wits soften it)
-    const starving = [];
-    for (const n of alive()) { const t = T[n];
-      if (t.food > 0) { t.food--; t.hp = Math.min(100, t.hp + 10); }
-      else { t.hp -= Math.round(ri(8,15) * lim(1.3 - .06 * t.wit)); if (t.hp <= 0) starving.push(n); } }
+    const starving = []; let signs = 0;
+    for (const n of alive().sort((a, b) => T[a].hp - T[b].hp)) { const t = T[n];
+      if (t.food > 0) { t.food--; t.hp = Math.min(100, t.hp + 10); t.hungry = 0; }
+      else { t.hungry++; t.hp -= Math.round(ri(8,15) * lim(1.3 - .06 * t.wit));
+        if (!t.hungerShown && (t.hp <= 0 || (t.hungry >= 2 && signs < 2))) { t.hungerShown = true; t.hp = Math.max(t.hp, 3); signs++;   // the sign comes first, the collapse later; two a night at most unless someone is about to drop
+          ph.forced.push({...said(line(HUNGRY, [n]), {A:n}), who:[n], vict:[], by:[]}); }
+        else if (t.hp <= 0) starving.push(n); } }
     for (const n of starving) { if (alive().length - ph.forced.length <= 1) { T[n].hp = 1; continue; }
       ph.forced.push({...said(line(HUNGER, [n]), {A:n}), who:[n], vict:[n], by:[], cause:"Hunger and exhaustion"}); }
     return ph;
@@ -150,10 +161,36 @@ function create(S, cast, opt = {}){
     return {kind:"events", id:p.id, label:p.label, card:p.title || p.label, tag:p.tag, intro:p.intro, sky:p.sky, free:new Set(evs.map((_, i) => i)), startFree:evs.length, forced:evs, clock:night ? [1200,1740] : p.id === "bloodbath" ? [480,570] : [540,1080], dayType:!night, zone:p.id === "bloodbath" ? "corn" : null};
   }
   // Pick a template for the first test [lists, ok] that has an unused one; a line comes back only once every test is used up.
+  // A thread a line opened (rumor, promise, grudge, no sleep) paid off by a need= line with the same people in the same slots.
+  function payoff(ph, free, lethalOk){
+    const lists = [...ph.lists, [GEN.any, 1], [GEN.night, 1]];
+    for (const th of shuf(G.threads.filter(th => G.evN - th.ev >= 5 && Object.values(th.who).every(n => T[n].alive && ph.free.has(n))))) {
+      const ts = lists.flatMap(([arr]) => (arr || []).map(compile)).filter(t => t.need === th.kind && t.slots.every(k => th.who[k] || free.length > 2)
+        && (!t.vict.length || (lethalOk && ph.deaths >= t.vict.length)) && !G.used.has(t.s));
+      if (!ts.length) continue;
+      const t = pk(ts), map = {...th.who}, taken = new Set(Object.values(map));
+      for (const k of t.slots) if (!map[k]) { const f = free.filter(n => !taken.has(n)); if (!f.length) return null; map[k] = pk(f); taken.add(map[k]); }
+      const who = t.slots.map(k => map[k]); who.forEach(n => ph.free.delete(n)); G.used.add(t.s); G.threads.splice(G.threads.indexOf(th), 1);
+      const victs = t.vict.map(k => map[k]); ph.deaths -= victs.length;
+      return {...said(t.text, map), who, vict:victs, by:t.kill.map(k => map[k]), cause:t.kill.length ? null : (t.cause || (victs.length ? "Eliminated" : null)), paid:th.kind};
+    }
+    return null;
+  }
+  // Who is hiding where (its line put them "into" a zone, stage.js), so sealing a container on someone else gets them too.
+  const HIDES = new Set(["corn", "toaster", "jar", "mug", "cup", "house", "bread"]);
+  function hidden(e){
+    for (const n of e.who) delete G.inside[n];   // showing up in a line means they came out
+    const d = !G.story && window.STAGE && e.src && STAGE.get(e.src); if (!d) return;
+    for (const st of d.steps) for (const it of st.into) { const n = e.who["ABCD".indexOf(it.slot)]; if (!n) continue;
+      if (!e.vict.includes(n)) { if (HIDES.has(it.to)) G.inside[n] = it.to; continue; }
+      if (!it.lid && it.to !== "toaster") continue;
+      for (const [h, z] of Object.entries(G.inside)) if (z === it.to && T[h].alive && !e.vict.includes(h) && alive().length - e.vict.length > 1) {
+        e.vict.push(h); e.text += ` ${h} was hiding in there too.`; delete G.inside[h]; } }
+  }
   function choose(...tries){
     for (const reuse of [false, true]) for (const [lists, ok] of tries) {
       const opts = [];
-      for (const [arr, w] of lists) { if (!arr || !arr.length || !w) continue; const c = arr.map(compile).filter(t => ok(t) && (reuse || !G.used.has(t.s))); if (c.length) opts.push([c, w]); }
+      for (const [arr, w] of lists) { if (!arr || !arr.length || !w) continue; const c = arr.map(compile).filter(t => !t.need && ok(t) && (reuse || !G.used.has(t.s))); if (c.length) opts.push([c, w]); }
       if (!opts.length) continue;
       let r = R() * opts.reduce((s, o) => s + o[1], 0);
       for (const [c, w] of opts) if ((r -= w) <= 0) return pk(c);
@@ -163,16 +200,22 @@ function create(S, cast, opt = {}){
   }
   const out = (ph, e) => { e.who.forEach(n => ph.free.delete(n)); return e; };
   // grief: someone close to this tribute just died
+  // who knows a death: the people in its line, anyone the app saw nearby (G.saw), everyone after The Fallen, or whoever was told
+  const knew = (a, v) => !!(G.knows[a] && G.knows[a].has(v)), learn = (a, v) => (G.knows[a] = G.knows[a] || new Set()).add(v);
   function mourn(ph){
     G.mourn = G.mourn.filter(m => T[m.a].alive);
-    const m = G.mourn.find(m => ph.free.has(m.a)); if (!m) return null;
+    let m = G.mourn.find(m => ph.free.has(m.a) && knew(m.a, m.b));
+    if (!m) { // nobody near them saw it: someone who knows can break the news
+      for (const x of G.mourn) { const t = ph.free.has(x.a) && R() < .3 && [...ph.free].find(n => n !== x.a && n !== x.b && T[n].alive && knew(n, x.b));
+        if (t) { ph.free.delete(t); ph.free.delete(x.a); learn(x.a, x.b); return {...said(line(TELLS, [t, x.a]), {A:t, B:x.a, C:x.b}), who:[t, x.a], vict:[], by:[]}; } }
+      return null; }
     G.mourn.splice(G.mourn.indexOf(m), 1);
     return out(ph, {...said(line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
   }
   // revenge: a tribute catches up with whoever killed their friend
   function revenge(ph, free){
     G.grudge = G.grudge.filter(g => T[g.a].alive && T[g.b].alive);
-    const g = G.grudge.find(g => free.includes(g.b) && (ph.reuse || free.includes(g.a)) && !bondOf(g.a, g.b));
+    const g = G.grudge.find(g => knew(g.a, g.c) && free.includes(g.b) && (ph.reuse || free.includes(g.a)) && !bondOf(g.a, g.b));
     if (!g || R() < .4) return null;
     G.grudge.splice(G.grudge.indexOf(g), 1); ph.deaths--;
     return out(ph, {...said(line(BD.revenge, [g.a, g.b, g.c]), {A:g.a, B:g.b, C:g.c}), who:[g.a, g.b], vict:[g.b], by:[g.a], cause:null, bond:"revenge"});
@@ -196,7 +239,7 @@ function create(S, cast, opt = {}){
     if (Object.values(G.bond).filter(x => T[x.a].alive && T[x.b].alive).length >= Math.max(2, Math.round(alive().length / 4))) return null;
     const roomy = free.filter(n => ties(n) < 2), A = pk(roomy), Bs = roomy.filter(n => n !== A && !bondOf(A, n) && (bb || G.met[key(A, n)] || T[A].d === T[n].d));
     if (!Bs.length) return null;
-    const B = pk(Bs), love = !bb && R() < .3 && canLove(A, B);
+    const met = Bs.filter(n => G.met[key(A, n)]), B = pk(met.length && R() < .85 ? met : Bs), love = !bb && G.met[key(A, B)] && R() < .3 && canLove(A, B);   // romance only after a shared scene; district partners are a fallback, not the default
     return out(ph, {...said(line(bb ? BD.pal.bb : love ? BD.love.start : BD.pal.start, [A, B]), {A, B}), who:[A, B], vict:[], by:[], fx:{bond:[A, B, love ? "love" : "pal"]}, bond:"start"});
   }
   function genEvent(ph){
@@ -206,6 +249,7 @@ function create(S, cast, opt = {}){
     if (!free.length || all.length <= 1) return null;
     const rush = ph.deaths > 0 && free.length <= ph.deaths;   // as many deaths left as tributes still to act: spend them now
     const m = BD && !rush && mourn(ph); if (m) return m;
+    const py = !rush && R() < .45 && payoff(ph, free, ph.deaths > 0 && ph.startFree - free.length >= ph.calm * ph.startFree); if (py) return py;
     // the opening stretch of a calm phase has no deaths: the story starts before the killing does
     const calm = ph.startFree - free.length < ph.calm * ph.startFree;
     let lethal = ph.deaths > 0 && (rush || (!calm && R() < Math.min(1, ph.deaths / Math.max(1, free.length * .45))));
@@ -234,6 +278,9 @@ function create(S, cast, opt = {}){
     }
     const stale = Object.values(G.bond).some(x => T[x.a].alive && T[x.b].alive && ph.free.has(x.a) && ph.free.has(x.b) && (G.evN || 0) - (x.last || 0) > 14);   // not seen together for a while
     const b = BD && free.length > ph.deaths + 1 && (stale || R() < ph.bond) && bondEvent(ph, free); if (b) return b;
+    const armed = free.find(n => T[n].weapon && !T[n].wUsed && G.evN - (T[n].wGot ?? G.evN) > 3);
+    if (armed && free.length > 1 && R() < .6) { const B = pk(free.filter(n => n !== armed)); ph.free.delete(armed); ph.free.delete(B); T[armed].wUsed = 1;
+      return {...said(line(WEAPONUSE, [armed, B]), {A:armed, B}), who:[armed, B], vict:[], by:[], wuse:armed}; }
     if (R() < .24) {
       const hurt = free.find(n => T[n].hp < 45 && T[n].kit);
       if (hurt && R() < .6) { ph.free.delete(hurt); return {...said(line(KITUSE, [hurt]), {A:hurt}), who:[hurt], vict:[], by:[], fx:{heal:[hurt,50], use:[hurt,"kit"]}}; }
@@ -250,7 +297,8 @@ function create(S, cast, opt = {}){
       }
     }
     const sizes = [1,1,1,1,1,1,1,2,2,2,2,2,3,3,4], n = free.length, k = Math.min(n, pk(sizes));
-    const t = choose([ph.lists, t => !t.vict.length && t.slots.length === k], [ph.lists, t => !t.vict.length && t.slots.length <= k], [ph.lists, t => !t.vict.length && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && t.slots.length <= n]) || compile("[A] keeps a low profile.");
+    // now and then, a setup that can pay off later
+    const t = (G.threads.length < 3 && R() < .07 && choose([[[GEN.any,1],[GEN.night,1]], t => t.open && !G.used.has(t.s) && t.slots.length <= n])) || choose([ph.lists, t => !t.vict.length && t.slots.length === k], [ph.lists, t => !t.vict.length && t.slots.length <= k], [ph.lists, t => !t.vict.length && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && t.slots.length <= n]) || compile("[A] keeps a low profile.");
     const fs = shuf(free.slice()), map = {}; t.slots.forEach((s, i) => map[s] = fs[i]);
     const who = t.slots.map(s => map[s]); who.forEach(n => ph.free.delete(n)); G.used.add(t.s);
     return {...said(t.text, map), who, vict:[], by:[]};
@@ -262,19 +310,23 @@ function create(S, cast, opt = {}){
   G.fateText = n => { const f = G.fate[n]; if (!f) return T[n].alive ? "Alive" : ""; return f.by && f.by.length ? "Killed by " + f.by.join(" and ") : smart(f.cause || "Eliminated"); };
   G.clock = () => { const p = G.ph; if (!p) return "D1 08:00"; const [a, b] = p.clock; const f = p.startFree ? 1 - p.free.size / p.startFree : 1; const m = Math.round(a + (b - a) * Math.min(1, f)); const d = Math.floor(m / 1440), mm = m % 1440; return `D${(G.day + d) || 1} ${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}`; };
   G.introText = t => smart(recount(t || "", N));
+  G.saw = (n, v) => { if (T[n] && T[n].alive) learn(n, v); };   // the app: n was in shot when v died
   // Next beat to play: {type:"card"|"event"|"fallen"|"winner", e?}
   G.next = () => {
     if (G.over) return null;
     if (G.inject.length) return {type:"event", e:G.inject.shift()};
-    if (G.ph && G.ph.kind === "events") { const e = genEvent(G.ph); if (e) return {type:"event", e}; }
+    if (G.ph && G.ph.kind === "events") { const e = genEvent(G.ph); if (e) { hidden(e); return {type:"event", e}; } }
     G.ph = nextPhase();
     if (G.ph.kind === "winner") { G.over = true; G.winner = alive()[0]; return {type:"winner"}; }
-    if (G.ph.kind === "fallen") return {type:"fallen", list:G.ph.list};
+    if (G.ph.kind === "fallen") { for (const n of alive()) for (const v of G.ph.list) learn(n, v); return {type:"fallen", list:G.ph.list}; }
     return {type:"card"};
   };
   // Consequences land when the line finishes typing.
   G.apply = e => {
     const fx = e.fx || {}; G.evN = (G.evN || 0) + 1;
+    const tc = e.src && byText.get(e.src);
+    for (const n of e.by) if (T[n].weapon) T[n].wUsed = 1;
+    if (tc && tc.open) G.threads.push({kind:tc.open, who:Object.fromEntries(tc.slots.map((k, i) => [k, e.who[i]])), ev:G.evN});
     for (const a of e.who) for (const b of e.who) if (a < b) { G.met[key(a, b)] = 1; const x = bondOf(a, b); if (x) x.last = G.evN; }
     if (fx.give) { const [n, it] = fx.give; T[n][it] += it === "food" ? 2 : 1; }
     if (fx.hurt) { const [n, d] = fx.hurt; T[n].hp = Math.max(5, T[n].hp - d); }
@@ -289,12 +341,13 @@ function create(S, cast, opt = {}){
       const sv = G.story ? (e.story.find(d => d[0] === v) || [])[1] : null;
       const killers = G.story ? (T[sv] ? [sv] : []) : e.by;
       G.fate[v] = {by:killers, cause:killers.length ? null : (G.story ? sv : e.cause), when:G.ph ? G.ph.label : ""};
-      G.since.push(v);
+      G.since.push(v); for (const n of e.who) learn(n, v);
       // a close friend or partner grieves, and remembers who did it
       for (const x of Object.values(G.bond)) { const p = x.a === v ? x.b : x.b === v ? x.a : null;
         if (p && T[p].alive && !killers.includes(p)) { G.mourn.push({a:p, b:v, kind:x.kind}); for (const k of killers) G.grudge.push({a:p, b:k, c:v}); } }
       for (const k of killers) { const kt = T[k]; kt.kills++; if (!G.story) { kt.hp = Math.max(5, kt.hp - ri(4,18)); if (t.weapon && !kt.weapon) { kt.weapon = 1; t.weapon = 0; } kt.food += t.food; t.food = 0; } }
     }
+    for (const t of Object.values(T)) if (!t.weapon) { t.wGot = null; t.wUsed = 0; } else if (t.wGot == null) t.wGot = G.evN;   // when they got the weapon they hold
     if (!G.story && alive().length <= 1 && G.ph && G.ph.free) G.ph.free.clear();
   };
   G.gift = kind => {

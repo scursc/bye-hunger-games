@@ -392,10 +392,12 @@ function applyBeat(P, b){
   const G = P.G, e = b.e, snap = Object.fromEntries(e.who.map(n => [n, {...G.T[n]}]));
   G.apply(e); b.L.applied = true; b.tApply = b.t; b.L.n = Infinity; if (P.rec && P.rec.cur) P.rec.cur.done = true;
   const fk = b.plan ? b.plan.fall : "fall";
-  for (const v of e.vict) { const f = P.figs.get(v); if (f && (f.toss || f.inside || intoLater(b, v))) { f.dead = true; f.emote = ""; continue; }
+  for (const v of e.vict) { const f = P.figs.get(v); if (f && !e.who.includes(v)) f.inside = true;   // a hider who dies where they were hiding, out of sight
+    if (f && (f.toss || f.inside || intoLater(b, v))) { f.dead = true; f.emote = ""; continue; }
     if (f) { f.dead = true; f.emote = ""; f.onVac = null; if (!f.fall) { f.pose = "down"; f.mv = null; f.fall = {t0:P.t, dur:{collapse:1.5, kneel:1}[fk] || .6, kind:fk}; }
     if (snap[v].weapon > 0 && f.gear) P.loot.push({kind:"loot", item:f.gear, x:f.x + 22 * (f.dir || 1), y:f.y, dir:f.dir || 1, tilt:rnd(-.15, .15), owner:v}); } }   // it falls out of their hand
   if (e.vict.length) P.flash = .32;
+  for (const v of e.vict) { const fv = P.figs.get(v); if (fv) for (const [n, f] of P.figs) if (n !== v && !f.dead && Math.abs(f.x - fv.x) < 700) G.saw(n, v); }   // whoever was close enough to see it knows
   if (e.gift) { P.chute = null; const f = P.figs.get(G.sponsor); if (f) f.pose = "cheer"; }
   // a new weapon's look: the one the line names, the one they took off someone, or something that'd be lying around this arena
   for (const n of e.who) { const a = snap[n], z = G.T[n], f = P.figs.get(n), r = b.plan && b.plan.role[n], it = r && ACT.USE[r.item] ? r.item : null; if (!z || !f) continue;
@@ -415,7 +417,7 @@ function applyBeat(P, b){
 const ATTACKS = new Set(["punch", "stab", "slash", "thrust", "swing", "shoot", "throw", "shove", "smother"]);
 // how long after a strike starts it connects (scene.js ONCE plays each strike once): a throw or a shot has to fly there first
 const IMPACT = {punch:.12, stab:.2, slash:.36, thrust:.33, swing:.5, shove:.1, smother:.6, throw:.88, shoot:1.1};
-const LOCO = new Set(["run", "dash", "walk"]);   // never shown standing still: running in place reads as floating
+const LOCO = new Set(["run", "dash", "walk", "sneak"]);   // never shown standing still: running in place reads as floating
 const CONTACT = new Set(["shove", "smother", "tug", "give", "take", "push", "punch", "stab", "slash", "thrust", "swing", "fallback", "highfive"]);
 const intoLater = (b, n) => !!(b.plan && b.plan.steps && b.plan.steps.some(s => !s.go && s.into.some(i => i.name === n)));   // still to go into something
 function fallNow(P, b, f){
@@ -432,7 +434,7 @@ function land(P, b, by, names){
 function strike(P, b, f, r){
   b.hits = b.hits || []; if (b.hits.some(h => h.by === f.id && h.pose === f.pose)) return;
   const e = b.e, tgt = r && r.at ? [r.at] : e.by.includes(f.id) ? e.vict.slice() : [], T = tgt.length && P.figs.get(tgt[0]);
-  if (T && (f.pose === "throw" || f.pose === "shoot")) { f.faceTo = f.dir = T.x >= f.x ? 1 : -1; f.reach = Math.max(30, Math.abs(T.x - f.x) - 10) / ((f.h || 80) / 80); }
+  if (T && (f.pose === "throw" || f.pose === "shoot")) { f.faceTo = f.dir = T.x >= f.x ? 1 : -1; f.reach = Math.max(30, Math.abs(T.x - f.x) - 10) / ((f.h || 80) / 80); f.drop = Math.max(0, (T.gy ?? T.y) - (f.gy ?? f.y)) / ((f.h || 80) / 80); }
   b.hits.push({by:f.id, pose:f.pose, t:P.t + (IMPACT[f.pose] ?? .3), names:tgt});
 }
 // Going somewhere in a line (stage.js moves): to a zone, beside someone, +N the way they face, out of the shot, onto the vacuum.
@@ -445,16 +447,16 @@ function moveTo(P, b, f, m, i = 0, n = 1, r){
   else if (m.to === "vac") { x = (L.vacX ?? 300) + (i - (n - 1) / 2) * 52; y = 280; }
   else if (m.to === "off") { const sh = shot(P, P.camT); x = d0 > 0 ? sh.x1 + 140 : sh.x0 - 140; }
   else if (/^[+-]\d+$/.test(m.to)) x = f.x + (+m.to) * d0;
-  else if (/^up\d+$/.test(m.to)) { x = f.x + 14 * d0; y = y0 - +m.to.slice(2); }
+  else if (/^up\d+$/.test(m.to)) { const zz = zoneOf(P, f.zone); x = f.x + 14 * d0; if (zz) x = clamp(x, zz.x0 + 20, zz.x1 - 20); y = y0 - +m.to.slice(2); }   // up the face of the thing they're at, not the air beside it
   else return null;
   x = clamp(x, 10, P.V.w - 10);
-  const how = m.how, run = how === "run" || how === "chase", pace = {run:PACE.run, chase:PACE.run, walk:PACE.hurry, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
+  const how = m.how, run = how === "run" || how === "chase", pace = {run:PACE.run, chase:PACE.run, walk:PACE.hurry, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
   if (how === "fly") { f.zone = zone; f.mv = {legs:[[x, y, true]], pace, run:true, tx:x, ty:y, tz:zone}; f.mv.end = P.t + legT(Math.abs(x - f.x), true, f.mv); leg(P, f, f.mv); }
   else if (how === "climb" && Math.abs(y - y0) > 12 && m.to !== "vac") {   // up the side of something: over to it, then hand over hand
     f.zone = zone; f.gy = y0; f.mv = {legs:[[x, y0, false], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
     f.mv.end = P.t + legT(Math.abs(x - f.x), false, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
   else walk(P, f, x, y, zone, {pace, run});
-  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
+  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
   if (m.item && (how === "carry" || how === "ride")) f.strike = m.item;
   if (how === "push") { const sp = P.sets.find(q => q.line === e && q.piece === m.item), cur = sp && sp.follow && P.figs.get(sp.follow);   // it rolls with whoever is right behind it
     if (sp && (!cur || Math.abs(sp.x - f.x) < Math.abs(sp.x - cur.x))) { sp.follow = f.id; sp.dx = sp.x - f.x; } }
@@ -499,7 +501,10 @@ function act(P, b, fr){
   if (plan.steps) {   // a directed line: the step for how far it's typed; once it's over, an attacker squares up again
     const st = plan.steps.filter(s => fr >= s.at).pop() || plan.steps[0];
     for (const s of plan.steps) if (fr >= s.at && !s.go) { s.go = 1; stepStart(P, b, s); }
-    for (const n of e.who) { const f = P.figs.get(n), r = st.role[n]; if (still(f) || !r) continue;
+    for (const n of e.who) { const f = P.figs.get(n); if (still(f)) continue;
+      // a killer who got there late still lands the blow their step was for, before the story moves on
+      const late = e.by.includes(n) && !b.L.applied && plan.steps.filter(s => fr >= s.at).map(s => s.role[n]).find(q => q && ATTACKS.has(q.pose) && !(b.hits || []).some(h => h.by === n && h.pose === q.pose && h.done));
+      const r = late || st.role[n]; if (!r) continue;
       f.emote = r.emote; f.strike = r.item || null; f.once = true;
       f.pose = show(f, b.L.applied && e.by.includes(n) && ATTACKS.has(r.pose) ? "guard" : r.pose);
       if (ATTACKS.has(f.pose)) strike(P, b, f, r); } }
@@ -631,7 +636,9 @@ function updatePlay(dt){
     if (tt >= 0) {
       if (!b.L.applied) { b.L.n = tt * CPS; const fr = b.L.n / b.e.text.length;
         act(P, b, fr);
-        if (b.L.n >= b.e.text.length) applyBeat(P, b); }
+        // a killer still climbing or running there, or a blow still in the air: the death waits for it (3 s at most)
+        const wait = tt < b.e.text.length / CPS + 3 && (b.e.by.some(n => { const f = P.figs.get(n); return f && f.mv && !f.dead; }) || (b.hits || []).some(h => !h.done));
+        if (b.L.n >= b.e.text.length && !wait) applyBeat(P, b); }
       else { act(P, b, 1); const going = b.t - b.tApply < b.hold + 4 && b.e.who.some(n => { const f = P.figs.get(n); return f && f.mv && !f.dead; }) || (P.light.haz || []).some(h => h.kind === "toast" && !h.popped);   // let them get where they were going, and the toast pop
         if (b.t - b.tApply >= b.hold && !going) endBeat(P); }
     }
@@ -866,13 +873,14 @@ function minimap(g, c, r, w, v){
 }
 function whyShort(n){ const f = PLAY.G.fate[n] || {}; return f.by && f.by.length ? "by " + f.by[0] : String(f.cause || "out").toLowerCase(); }
 function rosterCell(g, c, r, w, n){
-  const P = PLAY, T = P.G.T[n], wide = w >= 28, nw = Math.min(14, w - (wide ? 16 : 9)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;
+  const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 3, nw = Math.min(14, w - (wide ? 20 : 17)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;
   g.txt(c, r, String(T.d).padStart(2), "f2");
   if (!T.alive) { g.txt(c + 3, r, name, "f2"); g.ctx.fillStyle = C.f2; g.ctx.fillRect((c + 3) * g.cw, Math.round(r * g.ch + g.ch * .55), name.length * g.cw, Math.max(1, g.cw * .12));
     const sx = c + 4 + name.length; g.icon(sx, r, "skull", "f2"); g.txt(sx + 2, r, whyShort(n).slice(0, Math.max(0, c + w - sx - 2)), "f2"); return; }
   g.txt(c + 3, r, name, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
-  const bl = wide ? 6 : 3; g.bar(c + 4 + nw, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1");
-  let x = c + 5 + nw + bl;
+  const food = Math.max(0, 1 - (T.hungry || 0) / 3);   // nights without food: 0 full, 3+ empty
+  let x = c + 4 + nw; g.icon(x, r, "heart", T.hp < 35 ? "f5" : "f2"); g.bar(x + 2, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1"); x += 3 + bl;   // health
+  g.icon(x, r, "fork", food < .4 ? "f5" : "f2"); g.bar(x + 2, r, bl, food, food < .4 ? "f5" : "f3", "f1"); x += 3 + bl;   // hunger
   if (wide && T.weapon) { g.icon(x, r, P.figs.get(n).gear || "sword", "it"); x += 2; }
   if (T.kills) { g.icon(x, r, "star", "f4"); g.txt(x + 2, r, String(T.kills), "f4"); }
 }

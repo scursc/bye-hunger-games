@@ -33,6 +33,8 @@ const POSE = {
   think:   (t, p) => ({lean:S(t * .9 + p) * .04, head:[0, .6], arms:[[.9, 1.5], [.5, 2.9 + S(t * 4 + p) * .1]]}),
   eat:     (t, p) => { const g = (S(t * 3.5 + p) + 1) / 2; return {prop:"food", br:S(t * 2 + p) * .5, head:[0, .6 * g], arms:[[-.3, .3], [.5, 1.4 + 1.4 * g]]}; },
   phone:   (t, p) => { const j = S(t * 13 + p) * .08; return {prop:"phone", lean:.05, head:[1, 2.2], arms:[[.6, 2.0 + j], [.7, 1.9 - j]]}; },
+  // tiptoe: low, slow, knees high, hands up for balance (app.js "sneak" move)
+  sneak:   (t, p) => { const a = S(p) * .55; return {hipY:-12, lean:.32, head:[.6, 0], legs:[[a, .7 + Math.max(0, a) * 1.1], [-a, .7 + Math.max(0, -a) * 1.1]], arms:[[1.5, 1.7], [1.2, 2.0]]}; },
   crouch:  (t, p) => ({hipY:-22, lean:.55 + S(t * 1.3 + p) * .09, head:[1, 0], legs:[[1.1, 2.0], [.7, 1.9]], arms:[[1.2, 1.0], [.9, 1.3]]}),
   climb:   (t, p) => { const s = S(t * 4 + p); return {rise:9 + s * 5, lean:.05, legs:[[.7 + .5 * s, 1.5 + .4 * s], [.7 - .5 * s, 1.5 - .4 * s]], arms:[[2.9 + .25 * s, -.2], [2.9 - .25 * s, -.2]]}; },
   scared:  () => ({hipY:-37, lean:-.12, shake:.55, head:[-1, 1], legs:[[.3, .4], [-.2, .3]], arms:[[2.3, 2.3], [2.5, 2.2]]}),
@@ -228,7 +230,7 @@ function person(x, f, t){
   // a strike in a scene plays once from when it started (f.pt0), then holds its last frame instead of looping
   const rate = f.once && f.pt0 != null && ONCE[f.pose], tt = rate ? Math.min(t - f.pt0, .985 / rate) : t;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(tt, rate ? 0 : ph, f)};
-  if (f.hurt >= 3 && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
+  if (f.hurt >= 2 && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
   x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
   if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
@@ -255,7 +257,8 @@ function person(x, f, t){
   // In the front hand: the pose's own thing (phone, food), else the thing of the moment (f.strike), else their weapon (f.gear),
   // or for a weapon move, their weapon if it's the right kind, else what the move needs (q.use).
   const body = x.fillStyle, wpn = f.armed && !STOW.has(f.pose) ? f.gear || "knife" : "", fits = GEAR[wpn] && GEAR[q.use] && GEAR[wpn].kind === GEAR[q.use].kind;
-  const held = q.prop !== undefined ? q.prop : STOW.has(f.pose) ? "" : f.strike || (q.use ? (fits ? wpn : q.use) : wpn);
+  const held = q.prop !== undefined ? q.prop : STOW.has(f.pose) && !(f.pose === "climb" && GEAR[f.strike] && GEAR[f.strike].prop) ? "" :   // a small thing goes up the climb with them
+    f.strike || (q.use ? (fits ? wpn : q.use) : wpn);
   const aimOf = (k, a) => { const g = GEAR[k]; return !g ? Math.PI : g.flat ? Math.PI / 2 : g.prop ? Math.PI : g.carry === "up" ? Math.PI - .12 : a[0] + a[1] + g.carry; };
   if (held && q.under) hold(x, held, [-6, 1], Math.PI / 2, q, back, body);   // ridden: under their feet
   else if (held) hold(x, held, hand, q.aim ?? aimOf(held, q.arms[1]), q, back, body);
@@ -263,7 +266,7 @@ function person(x, f, t){
   if (q.ground) hold(x, q.ground, [10, -3], Math.PI, q, back, body);
   if (q.fly >= 0) { const v = q.fly;
     if (q.shot === "arrow") { const ax = hand[0] + 14 + v * (f.reach || 130), ay = hand[1] + v * v * 8; x.fillStyle = x.strokeStyle = ITEM; gl(x, 1.8, [ax - 15, ay], [ax, ay]); gp(x, [ax + 5, ay], [ax - 1, ay - 2.6], [ax - 1, ay + 2.6]); }
-    else hold(x, q.shot || "ball", [sh[0] + 12 + v * (f.reach || 95), sh[1] - 14 - S(v * Math.PI) * 26 + v * v * 40], Math.PI, q, back, body); }
+    else hold(x, q.shot || "ball", [sh[0] + 12 + v * (f.reach || 95), sh[1] - 14 - S(v * Math.PI) * 26 + v * v * (40 + (f.drop || 0))]   /* thrown down from up high: it falls the whole way to them */, Math.PI, q, back, body); }
   x.fillStyle = x.strokeStyle = body;
   // head + hair
   x.beginPath(); x.arc(head[0], head[1], 6.6, 0, Math.PI * 2); x.fill();
@@ -273,10 +276,10 @@ function person(x, f, t){
   // what's happened to them (app.js: f.hurt 1-3 from their HP, f.band after a first-aid kit, f.coat = frosting or flour)
   if (f.coat) { x.fillStyle = x.strokeStyle = body; for (const [dx, dy, r] of [[-4, -7, 4.6], [3, -8, 4], [-7, 0, 3.4], [sh[0] - head[0] - 7, sh[1] - head[1] + 1, 4], [sh[0] - head[0] + 7, sh[1] - head[1] + 2, 3.6]]) ge(x, [head[0] + dx, head[1] + dy], r, r, 0);
     gl(x, 3, [sh[0] + 6, sh[1] + 2], [sh[0] + 7, sh[1] + 12]); }
-  if (f.hurt || f.band) { const dk = "rgb(55,55,55)"; x.fillStyle = x.strokeStyle = dk;
-    if (f.hurt >= 1) ge(x, [head[0] + 3.4, head[1] - 1], 3.4, 2.8, 0);   // a black eye
-    if (f.hurt >= 2) { gl(x, 2.4, [sh[0] - 3, sh[1] + 5], [sh[0] + 4, sh[1] + 11]); gl(x, 2.2, [hip[0] + 2, hip[1] - 8], [hip[0] - 4, hip[1] - 3]); }   // scrapes
-    if (f.band) { gl(x, 2.6, [head[0] - 7, head[1] - 3.5], [head[0] + 7, head[1] - 1.5]); } }   // a bandage round the head
+  if (f.hurt || f.band) { x.fillStyle = x.strokeStyle = ITEM;   // the item red: the readout keeps it (dark grey vanished)
+    if (f.hurt >= 1) ge(x, [head[0] + 3.4, head[1] - 1], 4.6, 3.8, 0);   // a black eye
+    if (f.hurt >= 2) { gl(x, 3.6, [sh[0] - 4, sh[1] + 4], [sh[0] + 5, sh[1] + 13]); gl(x, 3.4, [hip[0] + 3, hip[1] - 10], [hip[0] - 5, hip[1] - 3]); }   // scrapes
+    if (f.band) { gl(x, 4, [head[0] - 8, head[1] - 3.5], [head[0] + 8, head[1] - 1.5]); } }   // a bandage round the head
   x.restore();
 }
 
@@ -299,7 +302,9 @@ const SETS = {
   mitt:    (x, X, Y) => { gp(x, [X - 40, Y], [X - 40, Y - 20], [X + 10, Y - 22], [X + 34, Y - 12], [X + 36, Y]); gp(x, [X + 6, Y - 20], [X + 14, Y - 34], [X + 22, Y - 20]); },
   candle:  (x, X, Y, d, t) => { rr(x, X - 5, Y - 66, X + 5, Y); const c = x.fillStyle; x.fillStyle = "#fff"; ge(x, [X + S(t * 9) * 1.2, Y - 75], 4.5, 8, 0); x.fillStyle = c; },
   fire:    (x, X, Y, d, t) => { gl(x, 5, [X - 18, Y - 2], [X + 18, Y - 8]); gl(x, 5, [X - 18, Y - 8], [X + 18, Y - 2]); const c = x.fillStyle; x.fillStyle = "#fff";
-    gp(x, [X - 10, Y - 8], [X + S(t * 7) * 3, Y - 34 - AB(t * 5) * 6], [X + 10, Y - 8]); x.fillStyle = c; },
+    gp(x, [X - 10, Y - 8], [X + S(t * 7) * 3, Y - 34 - AB(t * 5) * 6], [X + 10, Y - 8]);
+    for (let i = 0; i < 4; i++) { const u = (t * .45 + i / 4) % 1; x.fillStyle = gy(.55 - u * .35); x.beginPath(); x.arc(X + S(t + i * 2) * 8 + u * 14, Y - 44 - u * 110, 7 + u * 13, 0, 7); x.fill(); }   // smoke rising off it
+    x.fillStyle = c; },
   coaster: (x, X, Y) => rr(x, X - 50, Y - 4, X + 50, Y + 2),
   jar:     (x, X, Y) => { rr(x, X - 24, Y - 60, X + 24, Y); rr(x, X - 28, Y - 68, X + 28, Y - 60); },
   trap:    (x, X, Y) => { rr(x, X - 40, Y - 4, X + 40, Y + 2); gl(x, 3, [X - 30, Y - 4], [X - 10, Y - 30]); },

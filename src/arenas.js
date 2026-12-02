@@ -154,7 +154,7 @@ SCENE.add("tiny", {
     x.strokeStyle = gy(.5); x.lineWidth = 26; x.beginPath(); x.moveTo(5370, CT); x.lineTo(5370, 70); x.quadraticCurveTo(5370, 20, 5230, 20); x.lineTo(5210, 60); x.stroke();
     // a roll of tape and a rubber band near the edge
     x.strokeStyle = gy(.52); x.lineWidth = 22; x.beginPath(); x.arc(5510, 268, 54, 0, 7); x.stroke(); circ(x, 5510, 268, 32, .1);
-    x.strokeStyle = gy(.5); x.lineWidth = 5; x.beginPath(); x.ellipse(5580, 326, 30, 6, 0, 0, 7); x.stroke();
+    x.strokeStyle = gy(.72); x.lineWidth = 9; x.beginPath(); x.ellipse(5560, 318, 40, 15, -.12, 0, 7); x.stroke();   // the rubber band: thick and bright enough to survive the readout
     // past the edge: a kitchen chair pulled up to the counter (Biscuit sleeps on its seat, live), the floor far below
     vgrad(x, 5720, CT, W, H, .03, .01); x.fillStyle = hz(.5); x.fillRect(5706, CT - 4, 14, 44);   // the edge itself
     vgrad(x, 5720, 360, W, H, .1, .16); box(x, .3, 5724, 404, W, 418); box(x, .22, 5880, 120, 5896, 404);   // the chair's seat and back

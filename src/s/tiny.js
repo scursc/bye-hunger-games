@@ -44,7 +44,7 @@ any:[
 "[A] builds a house inside the empty cereal box: a bottle-cap tub and a napkin tent.",
 "[A] and [B] ride a cracker down the counter like a sled.",
 "[A] eats a single piece of cereal and is full for two days.",
-"[A] stretches the rubber band by the tape roll and slingshots [A:himself] down the counter.",
+"[A] stretches the rubber band by the tape roll and slingshots [A:himself] clear over the sink.",
 "[A] and [B] hide under an upside-down measuring cup.",
 "[A] climbs the cereal box for a better view. It takes four hours.",
 "[A] floats on [A:his] back in the sink and calls it a pool day.",
