@@ -29,7 +29,7 @@
 //                          (off the counter). lid = a lid goes on after them. A victim tumbles, anyone else hops in.
 // Example: "A,B tug rice > .65 A brandish rice ~star; B cry ~tear"
 window.STAGE = (() => {
-  const MOVE = new Set(["run", "walk", "sneak", "drag", "carry", "ride", "push", "climb", "fly"]);
+  const MOVE = new Set(["run", "walk", "sneak", "drag", "drift", "carry", "ride", "push", "climb", "fly"]);
   const D = new Map(), BY = {};   // template -> parsed; arena id -> its templates
   function parse(src){
     const out = {steps:[], sets:[], at:null, face:0, faceOf:{}, close:false, fall:null};

@@ -112,6 +112,7 @@ const POSE = {
   ride:    (t, p) => { const g = S(t * 2.2 + p); return {under:1, hipY:-31, lean:.18 + .06 * g, rise:3 + AB(t * 4 + p) * 1.5, legs:[[.7, 1.0], [-.55, .7]], head:[1.4, 0], arms:[[-1.9 + .2 * g, .4], [1.9 - .2 * g, -.3]]}; },
   flinch:  (t, p) => ({lean:-.18, shake:.4, arms:[[2.6, .9], [2.2, 1.1]]}),
   // knocked flying (app.js sets f.spin as they go)
+  row:(t, p) => ({...POSE.sit(t, p), lean:.18 + .15 * S(p), aim:.45 + .65 * S(p), arms:[[.85,.55],[1.35 + .32 * S(p),.2]]}),
   dragrun:(t, p) => ({...POSE.dash(t, p), prop:"", arms:[[-1.3,-.28,1.15],[.8,1.25]]}),
   dragged:(t, p) => ({lean:-.26, hipY:-33, prop:"", legs:[[-.52,.32],[-.15 + .22 * S(p),.65]], arms:[[-1,.6],[1.8,-.2,1.55]]}),
   snag:(t, p, f) => ({...POSE.catch(), incoming:Math.max(0, 1 - t / .5), prop:t >= .5 ? f.strike : ""}),
@@ -343,6 +344,16 @@ const SETS = {
   teabag:  (x, X, Y) => { rr(x, X - 17, Y - 34, X + 17, Y); gl(x, 1.4, [X, Y - 34], [X + 6, Y - 70]); rr(x, X + 2, Y - 80, X + 12, Y - 68); },
   shaker:  (x, X, Y) => { rr(x, X - 16, Y - 74, X + 16, Y); ge(x, [X, Y - 74], 16, 8, 0); },
   cup:     (x, X, Y, d) => { gp(x, [X - 30, Y], [X - 22, Y - 42], [X + 22, Y - 42], [X + 30, Y]); gl(x, 5, [X + 26 * d, Y - 30], [X + 46 * d, Y - 26]); },   // upside down, over them
+  raft:(x, X, Y) => {
+    rr(x, X - 66, Y - 4, X + 66, Y + 9);
+    const tone = x.fillStyle; x.fillStyle = "rgb(40,40,40)";
+    for (let i = -55; i <= 55; i += 11) ge(x, [X + i, Y + 3], 2.5, 1.7, 0);
+    x.fillStyle = tone;
+  },
+  capraft:(x, X, Y) => {
+    rr(x, X - 51, Y - 4, X + 51, Y + 8);
+    for (let i = -45; i <= 45; i += 9) rr(x, X + i, Y - 8, X + i + 3, Y - 4);
+  },
   sponge:  (x, X, Y) => rr(x, X - 44, Y - 9, X + 44, Y + 3),
   blanket: (x, X, Y) => gp(x, [X - 34, Y], [X - 30, Y - 13], [X + 26, Y - 15], [X + 34, Y]),   // a paper towel, a napkin, over someone asleep
   tent:    (x, X, Y) => gp(x, [X - 38, Y], [X, Y - 48], [X + 38, Y]),

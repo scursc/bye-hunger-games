@@ -382,7 +382,9 @@ function nextBeat(P){
   const mouths = (plan.steps || []).flatMap(s => s.into).map(i => (zoneOf(P, i.to) || {}).in).filter(m => m && !m.off);
   if (mouths.length) st.cam = frameFor(P, [...e.who.map(n => P.figs.get(n)).filter(Boolean).map(f => ({x:goal(f), y:f.mv ? f.mv.ty : f.y})), ...mouths.map(m => ({x:m.x, y:m.y}))], 60);
   for (const s of plan.sets || []) { const f = P.figs.get(s.name); if (!f) continue; const d = f.faceTo || f.dir || 1;   // the line's set pieces, where its people will be
-    P.sets.push({kind:"set", piece:s.piece, x:goal(f) + s.dx * d + (s.piece === "cap" && plan.steps?.some(step => step.role[f.id]?.pose === "sleep") ? 19 * d : 0), y:f.mv ? f.mv.ty : f.y, dir:d, back:s.back, tone:.42, end:Infinity, line:e}); }
+    const raft = s.piece === "raft" || s.piece === "capraft";
+    const x = raft ? e.who.reduce((sum, n) => sum + goal(P.figs.get(n)), 0) / e.who.length : goal(f);
+    P.sets.push({kind:"set", piece:s.piece, x:x + s.dx * d + (s.piece === "cap" && plan.steps?.some(step => step.role[f.id]?.pose === "sleep") ? 19 * d : 0), y:f.mv ? f.mv.ty : f.y, dir:d, back:s.back, tone:.42, end:Infinity, line:e}); }
   const gv = e.fx && e.fx.give, gf = gv && P.figs.get(gv[0]);
   const bagger = /(?:grabs|finds|keeps) (?:a|the) (?:backpack|bag\b)/i.test(e.src || e.text) && P.figs.get(e.who[0]);
   const grabber = bagger || gf, grab = grabber && floorNear(P, grabber, bagger ? ["bag"] : gv[1] === "weapon" ? null : [gv[1]]);
@@ -508,18 +510,19 @@ function moveTo(P, b, f, m, i = 0, n = 1, r){
   if (support && (P.V.arena.hop || support.y !== P.Z.corn.y) && m.how !== "fly") x = clamp(x, support.x0, support.x1);
   x = clamp(x, 10, P.V.arena.standEnd ?? P.V.w - 10);
   if (P.S.id === "tiny" && m.how === "fly" && x > 4948 && x < 5432) x = f.x < x ? 5432 : 4948;
-  const how = m.how, run = how === "run" || how === "chase" || how === "drag", pace = {run:PACE.run, chase:PACE.run, drag:PACE.run, walk:PACE.hurry, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
+  const how = m.how, run = how === "run" || how === "chase" || how === "drag", pace = {run:PACE.run, chase:PACE.run, drag:PACE.run, drift:100, walk:PACE.hurry, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
   if (how === "fly") { f.zone = zone; f.mv = {legs:[[x, y, true]], pace, run:true, tx:x, ty:y, tz:zone}; f.mv.end = P.t + legT(Math.abs(x - f.x), true, f.mv); leg(P, f, f.mv); }
   else if (how === "climb" && Math.abs(y - y0) > 12 && m.to !== "vac") {   // up the side of something: over to it, then hand over hand
     const acrossGap = !!P.V.arena.hop && f.zone !== zone;
     f.zone = zone; f.gy = y0; f.mv = {legs:[[x, y0, acrossGap], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
     f.mv.end = P.t + legT(Math.abs(x - f.x), acrossGap, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
   else walk(P, f, x, y, zone, {pace, run});
-  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
+  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak", drift:m.item === "capraft" ? "row" : "sit"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
   if (m.riderName) { const R = P.figs.get(m.riderName); if (f.mv) f.mv.pose = how === "drag" ? "dragrun" : "piggy";
     if (R && !R.dead && f.mv) Object.assign(R, {onBack:f.id, dragged:how === "drag", mv:null, pose:how === "drag" ? "dragged" : "rider"}); }   // a person on their back, not a thing in hand
   else if (m.item && (how === "carry" || how === "ride" || m.item === "bag")) f.strike = m.item;
-  if (how === "push") { const sp = P.sets.find(q => q.line === e && q.piece === m.item), cur = sp && sp.follow && P.figs.get(sp.follow);   // it rolls with whoever is right behind it
+  if (how === "drift" && m.item === "capraft") f.strike = "spoon";
+  if (how === "push" || how === "drift") { const sp = P.sets.find(q => q.line === e && q.piece === m.item), cur = sp && sp.follow && P.figs.get(sp.follow);   // it rolls with whoever is right behind it
     if (sp && (!cur || Math.abs(sp.x - f.x) < Math.abs(sp.x - cur.x))) { sp.follow = f.id; sp.dx = sp.x - f.x; } }
   const hitT = T && e.by.includes(f.id) && e.vict.includes(T.id) && !(r && ATTACKS.has(r.pose));   // a charge or a push that runs them down
   f.onArrive = () => { if (m.to === "vac") f.onVac = f.x - (P.light.vacX ?? f.x); if (hitT) land(P, b, f.id, [T.id]); };
