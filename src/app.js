@@ -662,7 +662,8 @@ function world(P, gd){
   if (P.S.id !== "tiny") return;
   L.clock = P.G.clock();
   if (L.ev === 0) { if (L.vacX == null) L.vacX = 300;
-    if (P.vacT != null) { const d = P.vacT - L.vacX; L.vacX += Math.sign(d) * Math.min(Math.abs(d), (P.vacFast ? 260 : 150) * gd);
+    const brace = [...P.figs.values()].some(f => f.pose === "push" && !f.dead && Math.abs(f.x - L.vacX) < 210);   // someone braced against the bumper: it stalls, wheels grinding
+    if (P.vacT != null) { const d = P.vacT - L.vacX; L.vacX += Math.sign(d) * Math.min(Math.abs(d), (P.vacFast ? 260 : 150) * gd * (brace ? .08 : 1));
       if (P.vacGo && ![...P.figs.values()].some(f => f.mv && f.mv.toVac)) { P.vacGo = false; P.vacT = null; P.vacFast = false; } }
     else { const b = P.beat, xs = b && b.type === "event" ? b.e.who.map(n => P.figs.get(n)).filter(f => f && !f.dead && !f.inside).map(f => f.x) : [];
       if (xs.some(x => Math.abs(x - L.vacX) < 340 && Math.sign(x - L.vacX) === (P.vacD || 1))) P.vacD = -(P.vacD || 1);   // roams around a scene it isn't in, never through it

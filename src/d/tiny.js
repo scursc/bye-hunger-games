@@ -135,7 +135,7 @@ STAGE.add("tiny", {
 "[A] rides the vacuum's bumper and waves to [B] on the way past.": "at vac; A climb to vac ~star; B look > .6 A wave ~star; B wave; haz vacgo",
 "[A], [B], and [C] hop onto the vacuum's back and ride it to the far end of the counter.": "at vac; A,B,C climb to vac ~sweat > .5 A,B,C cheer ~star; haz vacgo",
 "[A] shoves [B] under the vacuum and climbs on top.": "at vac; A guard; B look > .35 A shove at B ~bang > .45 into B vac > .7 A climb to vac ~star",
-"[A] tries to stop the vacuum with one hand on its bumper.": "at vac; A push ~bang; haz vac@A > .6 into A vac",
+"[A] tries to stop the vacuum with one hand on its bumper.": "at vac; A push ~bang; haz vac@A > .5 A push ~sweat > .7 A flinch ~bang2 > .8 into A vac",
 // Biscuit the cat
 "[A] plays dead. Biscuit loses interest.": "at cat; A scared ~bang2 > .25 A playdead > .8 haz catgo",
 "[A] and [B] hide inside the bread bag.": "at bread; close; A,B crouch ~bang2 > .3 into A bread; into B bread; haz cat@A",
