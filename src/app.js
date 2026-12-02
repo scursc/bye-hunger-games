@@ -228,6 +228,10 @@ function stepToss(P, f){
   if (u < up) { const v = u / up; f.x = lerp(k.x0, k.x1, ease(v)); f.y = f.gy = lerp(k.y0, k.y1 - k.h, Math.sin(v * Math.PI / 2)); }
   else { const v = (u - up) / (1 - up); f.x = k.x1 + (k.off ? v * 8 * k.d : 0); f.y = f.gy = lerp(k.y1 - k.h, k.y1 + (k.off ? 420 : 115), v * v); if (k.clip) f.clipY = k.y1; }
   f.pose = k.pose; f.spin = k.pose === "tumble" ? u * 2.4 * k.d : 0; f.emote = "";
+  if (k.lava && !k.splashed && f.y >= k.y1) {
+    k.splashed = true;
+    P.light.haz = [...(P.light.haz || []), {kind:"lavaSplash", x:k.x1, t0:P.t}];
+  }
   if (u < 1) return;
   f.toss = null; f.clipY = null; f.inside = true;
   if (k.lid) P.sets.push({kind:"set", piece:"lid", x:k.x1, y:k.y1, w:k.w, dir:1, tone:.5, end:Infinity, keep:true});
@@ -507,8 +511,9 @@ function moveTo(P, b, f, m, i = 0, n = 1, r){
   const how = m.how, run = how === "run" || how === "chase" || how === "drag", pace = {run:PACE.run, chase:PACE.run, drag:PACE.run, walk:PACE.hurry, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
   if (how === "fly") { f.zone = zone; f.mv = {legs:[[x, y, true]], pace, run:true, tx:x, ty:y, tz:zone}; f.mv.end = P.t + legT(Math.abs(x - f.x), true, f.mv); leg(P, f, f.mv); }
   else if (how === "climb" && Math.abs(y - y0) > 12 && m.to !== "vac") {   // up the side of something: over to it, then hand over hand
-    f.zone = zone; f.gy = y0; f.mv = {legs:[[x, y0, false], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
-    f.mv.end = P.t + legT(Math.abs(x - f.x), false, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
+    const acrossGap = !!P.V.arena.hop && f.zone !== zone;
+    f.zone = zone; f.gy = y0; f.mv = {legs:[[x, y0, acrossGap], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
+    f.mv.end = P.t + legT(Math.abs(x - f.x), acrossGap, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
   else walk(P, f, x, y, zone, {pace, run});
   if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
   if (m.riderName) { const R = P.figs.get(m.riderName); if (f.mv) f.mv.pose = how === "drag" ? "dragrun" : "piggy";
@@ -589,9 +594,15 @@ const FLOOR_VAC = 326;   // under the robot vacuum
 function into(P, b, it){
   const f = P.figs.get(it.name); if (!f || f.inside || f.toss) return;
   const d = f.dir || 1, z = zoneOf(P, it.to), set = it.to === "set" && P.sets.find(s => s.line === b.e);
-  const vx = P.light.vacX ?? 300, m = it.to === "vac" ? {x:vx + 70 * (f.x >= vx ? 1 : -1), y:FLOOR_VAC, w:60, low:1} : z && z.in ? z.in : set ? {x:set.x, y:set.y - ((SCENE.kit.SETTOP || {})[set.piece] ?? 20), w:30} : {x:f.x + 46 * d, y:f.y, w:24};
+  const platform = zoneOf(P, f.zone);
+  const attacker = b.e.by.map(n => P.figs.get(n)).find(Boolean);
+  const away = attacker ? Math.sign(f.x - attacker.x) || d : d;
+  const lip = platform ? (away > 0 ? platform.x1 : platform.x0) : f.x;
+  const splash = it.to === "lava" && P.V.arena.lavaLevel
+    ? {x:clamp(lip + away * 27, 12, P.V.w - 12), y:P.V.arena.lavaLevel(P.light), lava:true} : null;
+  const vx = P.light.vacX ?? 300, m = splash || (it.to === "vac" ? {x:vx + 70 * (f.x >= vx ? 1 : -1), y:FLOOR_VAC, w:60, low:1} : z && z.in ? z.in : set ? {x:set.x, y:set.y - ((SCENE.kit.SETTOP || {})[set.piece] ?? 20), w:30} : {x:f.x + 46 * d, y:f.y, w:24});
   f.mv = null; f.zone = z ? z.id : f.zone;
-  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? (b.e.src?.includes("sleepwalks") ? 0 : 40) : 50, low:!!m.low, t0:P.t, dur:m.off ? 1.1 : m.low ? .55 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid,
+  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? (b.e.src?.includes("sleepwalks") ? 0 : 40) : 50, low:!!m.low, t0:P.t, dur:m.off ? 1.1 : m.low ? .55 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid, lava:m.lava,
     pose:b.e.vict.includes(f.id) || /flinch|scared|cry/.test(f.pose) ? "tumble" : "jump"};
 }
 /* ---------- life in the background ---------- */

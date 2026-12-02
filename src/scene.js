@@ -156,6 +156,8 @@ const gp = (x, ...p) => { x.beginPath(); x.moveTo(...p[0]); for (let i = 1; i < 
 const ge = (x, c, ru, rv, rot) => { x.beginPath(); x.ellipse(c[0], c[1], ru, rv, rot, 0, Math.PI * 2); x.fill(); };
 const gr = (x, pt, u0, v0, u1, v1) => gp(x, pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1));
 const GEAR = {
+  remote:{prop:1, draw:(x, pt) => { gr(x, pt, -3, -3, 13, 3); ge(x, pt(10, 0), 2, 2, 0); }},
+  sock:{prop:1, draw:(x, pt) => gp(x, pt(0,-3), pt(10,-3), pt(10,6), pt(16,6), pt(16,11), pt(5,11), pt(5,3), pt(0,3))},
   knife:  {kind:"blade", carry:.9, draw:(x, pt) => { gl(x, 3.4, pt(-5, 0), pt(1, 0)); gl(x, 2.2, pt(1.5, -4), pt(1.5, 4)); gp(x, pt(2, -2.6), pt(14, -2.4), pt(21, 0), pt(2, 2.4)); }},
   sword:  {kind:"blade", carry:.5, draw:(x, pt) => { gl(x, 3.2, pt(-5, 0), pt(1, 0)); gl(x, 2.6, pt(1.5, -5.5), pt(1.5, 5.5)); gp(x, pt(2, -1.8), pt(28, -1.4), pt(33, 0), pt(28, 1.4), pt(2, 1.8)); }},
   axe:    {kind:"blade", carry:.4, draw:(x, pt) => { gl(x, 2.8, pt(-4, 0), pt(27, 0)); gp(x, pt(18, 0), pt(15, 10), pt(28, 11.5), pt(26, 0)); gp(x, pt(20, 0), pt(21, -3.5), pt(24, -3.5), pt(25, 0)); }},
@@ -404,6 +406,7 @@ function slab(x, x0, y0, x1, y1, a, top = .2){
 }
 A.lava = {
   w:2640, floor:340, name:"LIVING ROOM", hop:true,
+  lavaLevel:L => 340 - ((L.rise || 0) + (L.ev === 0 ? Math.min(.3, (L.et || 0) * .05) : 0)) * 230,
   zones:[
     {id:"armchair", name:"ARMCHAIR", x0:96, x1:196, y:300},
     {id:"couch", name:"COUCH", x0:316, x1:604, y:300},
@@ -468,7 +471,7 @@ A.lava = {
     grain(x, W, .03);
   },
   live(x, t, L, v){
-    const W = this.w, lv = 340 - ((L.rise || 0) + (L.ev === 0 ? Math.min(.3, (L.et || 0) * .05) : 0)) * 230;
+    const W = this.w, lv = this.lavaLevel(L);
     if (L.ev === 1) { // Mom, home early, in the doorway. She is not bothered by the lava.
       x.fillStyle = gy(.2); person(x, {x:44, y:340, h:132, dir:1, hair:"long", pose:"stand"}, t); }
     // lava light climbing the wall and the furniture
@@ -492,6 +495,15 @@ A.lava = {
       }
     }
     box(x, 1, 0, lv - 1, W, lv + 2);
+    for (const h of L.haz || []) {
+      const u = (t - h.t0) / .6;
+      if (h.kind !== "lavaSplash" || u < 0 || u > 1) continue;
+      x.fillStyle = hz(.93 - .35 * u);
+      for (let i = -2; i <= 2; i++) {
+        const dx = i * (8 + u * 30), dy = (35 - Math.abs(i) * 6) * Math.sin(Math.PI * u);
+        ge(x, [h.x + dx, lv - dy], 3.5, 5, i * .4);
+      }
+    }
     for (let i = 0; i < 7; i++) { const k = (t * .4 + hash(i)) % 1, bx = hash(i * 13 + Math.floor(t * .4 + hash(i))) * W; x.strokeStyle = gy(.3); x.lineWidth = 2.5; x.beginPath(); x.arc(bx, lv + 6 - k * 8, 3 + k * 8, Math.PI, 0); x.stroke(); }
     // the cat walks across the lava like it's nothing
     const cx = ((t * 26) % (W + 200)) - 100, cy = lv - 1, st = Math.sin(t * 9) * 3;
