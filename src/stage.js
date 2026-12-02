@@ -16,6 +16,7 @@
 //                          climb. The place: a zone, a person (B: stops beside them), +N / -N (that far the way they face),
 //                          off (out of the shot), vac (onto the robot vacuum), up150 (that high, up the thing they're at).
 //                          fly: a flung arc (the rubber band). The step's pose for them starts when they arrive.
+//   A drag B to +200      A runs with B behind, joined at the hand.
 //   B chase A              B runs after A (A needs a move of their own in the same step).
 //   A throw orb at B       aimed: the thing flies to B (throw, shoot). Any strike lands on its target (else the line's victims):
 //                          a victim goes down then, not when the line ends; anyone else flinches.
@@ -28,7 +29,7 @@
 //                          (off the counter). lid = a lid goes on after them. A victim tumbles, anyone else hops in.
 // Example: "A,B tug rice > .65 A brandish rice ~star; B cry ~tear"
 window.STAGE = (() => {
-  const MOVE = new Set(["run", "walk", "sneak", "carry", "ride", "push", "climb", "fly"]);
+  const MOVE = new Set(["run", "walk", "sneak", "drag", "carry", "ride", "push", "climb", "fly"]);
   const D = new Map(), BY = {};   // template -> parsed; arena id -> its templates
   function parse(src){
     const out = {steps:[], sets:[], at:null, face:0, faceOf:{}, close:false, fall:null};

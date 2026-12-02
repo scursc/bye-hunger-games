@@ -112,6 +112,24 @@ const POSE = {
   ride:    (t, p) => { const g = S(t * 2.2 + p); return {under:1, hipY:-31, lean:.18 + .06 * g, rise:3 + AB(t * 4 + p) * 1.5, legs:[[.7, 1.0], [-.55, .7]], head:[1.4, 0], arms:[[-1.9 + .2 * g, .4], [1.9 - .2 * g, -.3]]}; },
   flinch:  (t, p) => ({lean:-.18, shake:.4, arms:[[2.6, .9], [2.2, 1.1]]}),
   // knocked flying (app.js sets f.spin as they go)
+  dragrun:(t, p) => ({...POSE.dash(t, p), prop:"", arms:[[-1.3,-.28,1.15],[.8,1.25]]}),
+  dragged:(t, p) => ({lean:-.26, hipY:-33, prop:"", legs:[[-.52,.32],[-.15 + .22 * S(p),.65]], arms:[[-1,.6],[1.8,-.2,1.55]]}),
+  snag:(t, p, f) => ({...POSE.catch(), incoming:Math.max(0, 1 - t / .5), prop:t >= .5 ? f.strike : ""}),
+  pocket:(t) => ({...POSE.stand(t, 0), prop:"", incoming:Math.max(0, 1 - t / .5), pocket:1}),
+  pushup: (t) => {
+    const dip = (1 - Math.cos(t * Math.PI * 2)) / 2;
+    return {prop:"", joints:{
+      hip:[-8, -16 + 8 * dip], shoulder:[20 - 5 * dip, -28 + 19 * dip],
+      head:[32 - 5 * dip, -30 + 19 * dip],
+      legs:[[[ -24, -9 + 4 * dip], [-43, -3]], [[-22, -7 + 3 * dip], [-39, -3]]],
+      arms:[[[8 - 4 * dip,-22 + 14 * dip],[-3,-17 + 8 * dip]], [[20 - 15 * dip,-15 + 4 * dip],[22,-3]]]
+    }};
+  },
+  flipland:(t) => {
+    const u = Math.min(1, 1.45 * t);
+    return {rot:-2 * Math.PI * u, rise:Math.sin(Math.PI * u) * 72, hipY:-40, legs:[[.75,1.3],[.7,1.25]], arms:[[2.4,.65],[-2.4,.65]]};
+  },
+  sketch: (t) => ({hipY:-23, lean:.63, head:[3,4], legs:[[1.4,1.2],[0,1.5]], arms:[[1.15,.9],[.7 + .2 * S(t * 11),1.15]]}),
   backflip:(t) => ({rot:-Math.PI * 1.35 * Math.min(1, 1.45 * t), rise:Math.sin(Math.PI * Math.min(1, 1.45 * t)) * 64, hipY:-39, legs:[[.8, 1.4], [.7, 1.3]], arms:[[2.4, .7], [-2.4, .7]]}),
   tumble:  (t, p, f) => ({rot:(f && f.spin) || 0, legs:[[.9, 1.1], [-.7, .8]], head:[0, 1], arms:[[2.7, .5], [-2.5, .6]]}),
   // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
@@ -125,7 +143,7 @@ const POSE = {
 POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
 // strikes that play once in a scene (cycles a second): app.js times the hit from these (IMPACT)
-const ONCE = {backflip:1.45, punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
+const ONCE = {backflip:1.45, flipland:1.45, pushup:1, snag:1, pocket:1, punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
 const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
 
 /* ---------- what people hold ---------- */
@@ -238,18 +256,19 @@ function person(x, f, t){
   x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
   if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
-  const hip = [0, q.hipY], sh = [S(q.lean) * 24, q.hipY - 23 + q.br], head = [sh[0] + S(q.lean) * 8 + q.head[0], sh[1] - 12.5 + q.head[1]];
+  const j = q.joints, hip = j?.hip || [0, q.hipY], sh = j?.shoulder || [S(q.lean) * 24, q.hipY - 23 + q.br];
+  const head = j?.head || [sh[0] + S(q.lean) * 8 + q.head[0], sh[1] - 12.5 + q.head[1]];
   // the top of the head in world coordinates, so name tags ride on the head whatever the pose (sitting, mid-leap, lying down)
   const rs = S(q.rot), rc = Math.cos(q.rot), hb = [head[0] + q.slide, head[1] - 7];
   f.hx = f.x + (f.dir || 1) * s * (hb[0] * rc - hb[1] * rs); f.hy = f.y - q.rise + s * (hb[0] * rs + hb[1] * rc);
-  const leg = ([a, k]) => {
+  const leg = ([a, k], i) => {
     const kn = [hip[0] + S(a) * 20, hip[1] + Math.cos(a) * 20], ft = [kn[0] + S(a - k) * 20, kn[1] + Math.cos(a - k) * 20];
-    x.beginPath(); x.moveTo(...hip); x.lineTo(...kn); x.lineTo(...ft); x.stroke();
+    x.beginPath(); x.moveTo(...hip); x.lineTo(...(j?.legs[i][0] || kn)); x.lineTo(...(j?.legs[i][1] || ft)); x.stroke();
   };
-  const arm = ([a, k, len = 1]) => {
+  const arm = ([a, k, len = 1], i) => {
     const el = [sh[0] + S(a) * 12 * len, sh[1] + Math.cos(a) * 12 * len], hd = [el[0] + S(a + k) * 12 * len, el[1] + Math.cos(a + k) * 12 * len];
-    x.beginPath(); x.moveTo(...sh); x.lineTo(...el); x.lineTo(...hd); x.stroke();
-    return hd;
+    x.beginPath(); x.moveTo(...sh); x.lineTo(...(j?.arms[i][0] || el)); x.lineTo(...(j?.arms[i][1] || hd)); x.stroke();
+    return j?.arms[i][1] || hd;
   };
   const acc = ACC[f.acc], body0 = x.fillStyle;
   if (acc && acc.back) { x.fillStyle = x.strokeStyle = accTone(f); acc.draw(x, head, sh, hip, t + ph); x.fillStyle = x.strokeStyle = body0; }
@@ -257,16 +276,21 @@ function person(x, f, t){
   x.lineWidth = 13; x.beginPath(); x.moveTo(hip[0], hip[1] - 3); x.lineTo(sh[0], sh[1] + 2); x.stroke();
   // shoulders wider than the head: at small sizes a figure standing still otherwise reads as a post
   x.lineWidth = 8; x.beginPath(); x.moveTo(sh[0] - 5.5, sh[1] + 3); x.lineTo(sh[0] + 5.5, sh[1] + 3); x.stroke();
-  x.lineWidth = 5; const back = arm(q.arms[0]), hand = arm(q.arms[1]);
+  x.lineWidth = 5; const back = arm(q.arms[0], 0), hand = arm(q.arms[1], 1);
   // In the front hand: the pose's own thing (phone, food), else the thing of the moment (f.strike), else their weapon (f.gear),
   // or for a weapon move, their weapon if it's the right kind, else what the move needs (q.use).
-  const body = x.fillStyle, wpn = f.armed && !STOW.has(f.pose) ? f.gear || "knife" : "", fits = GEAR[wpn] && GEAR[q.use] && GEAR[wpn].kind === GEAR[q.use].kind;
+  const body = x.fillStyle, wpn = f.armed && !j && !STOW.has(f.pose) ? f.gear || "knife" : "", fits = GEAR[wpn] && GEAR[q.use] && GEAR[wpn].kind === GEAR[q.use].kind;
   const held = q.prop !== undefined ? q.prop : STOW.has(f.pose) && !(f.pose === "climb" && GEAR[f.strike] && GEAR[f.strike].prop) ? "" :   // a small thing goes up the climb with them
     f.strike || (q.use ? (fits ? wpn : q.use) : wpn);
   const aimOf = (k, a) => { const g = GEAR[k]; return !g ? Math.PI : g.flat ? Math.PI / 2 : g.prop ? Math.PI : g.carry === "up" ? Math.PI - .12 : a[0] + a[1] + g.carry; };
   if (held && q.under) hold(x, held, [-6, 1], Math.PI / 2, q, back, body);   // ridden: under their feet
   else if (held) hold(x, held, hand, q.aim ?? aimOf(held, q.arms[1]), q, back, body);
   if (wpn && held !== wpn && (!GEAR[held] || GEAR[held].prop)) hold(x, wpn, back, aimOf(wpn, q.arms[0]), q, back, body);   // a prop in the front hand: the weapon's in the other
+  if (q.incoming > 0) {
+    const target = q.pocket ? [hip[0] - 4, hip[1] + 4] : hand;
+    const u = q.incoming;
+    hold(x, f.strike || "food", [target[0] - (q.pocket ? 19 * u : 0), target[1] - 90 * u], Math.PI, q, back, body);
+  }
   if (q.ground) hold(x, q.ground, [10, -3], Math.PI, q, back, body);
   if (q.fly >= 0) { const v = q.fly;
     if (q.shot === "arrow") { const ax = hand[0] + 14 + v * (f.reach || 130), ay = hand[1] + v * v * 8; x.fillStyle = x.strokeStyle = ITEM; gl(x, 1.8, [ax - 15, ay], [ax, ay]); gp(x, [ax + 5, ay], [ax - 1, ay - 2.6], [ax - 1, ay + 2.6]); }
@@ -284,7 +308,7 @@ function person(x, f, t){
       x.fillStyle = "#8540ff";
       ge(x, [head[0] + 3.6, head[1] + .7], 3.5, 2.1, -.25);
     }
-    if (f.band) { x.strokeStyle = "#fff"; gl(x, 4, [sh[0] - 5, sh[1] + 11], [sh[0] + 5, sh[1] + 12]); } }
+    if (f.band) { x.strokeStyle = "#ff8080"; gl(x, 4, [hand[0] * .64 + sh[0] * .36 - 3, hand[1] * .64 + sh[1] * .36], [hand[0] * .64 + sh[0] * .36 + 3, hand[1] * .64 + sh[1] * .36 - 2]); } }
   x.restore();
 }
 
@@ -292,6 +316,17 @@ function person(x, f, t){
 // Things a hand-directed line puts in the scene (stage.js "set"), drawn in the figure's tone at f.x, f.y (the ground), facing f.dir.
 const tub = (x, X, Y, w, h) => { x.beginPath(); x.ellipse(X, Y - h, w, h, 0, 0, Math.PI); x.fill(); };   // a bowl's lower half
 const SETS = {
+  heavybag:(x, X, Y, d, t, w, f) => {
+    const lifting = f.liftAt == null ? 0 : cl01((t - f.liftAt) / .65);
+    const drop = f.dropAt == null ? 0 : cl01((t - f.dropAt) / .32);
+    const base = Y - 77 * lifting * (1 - drop * drop), px = X - d * 17 * drop;
+    rr(x, px - 23, base - 28, px + 23, base);
+    const tone = x.fillStyle;
+    x.strokeStyle = "rgb(35,35,35)";
+    gl(x, 3, [px - 16, base - 20], [px + 16, base - 20]);
+    x.strokeStyle = tone;
+    gl(x, 3, [px - 7, base - 28], [px - 5, base - 35], [px + 5, base - 35], [px + 7, base - 28]);
+  },
   birds:   (x, X, Y, d, t) => {
     for (let i = 0; i < 3; i++) {
       const bx = X + (i - 1) * 35 + Math.sin(t * 1.8 + i) * 10, by = Y - 113 - i * 12;
@@ -543,12 +578,12 @@ function ascii(g, area, d, fd, sw){
       for (let xx = 0; xx < 2; xx++) { const j = o + xx * 4, v = d[j]; s += v; if (yy < 2) tp += v; if (d[j + 1] < v - 30) hc++;
         const fa = fd[j + 3], held = fd[j + 1] > fd[j] + 80, bit = 1 << ((yy >> 1) * 2 + xx); f += fa;   // held: ITEM green
         if (!held) { ft += fd[j] * fa; fw += fa; }
-        if (fa > 100) { q |= bit; if (held) iq |= bit; else if (fd[j + 2] > fd[j] + 55) bq |= bit; } } }
+        if (fa > 100) { q |= bit; if (held) iq |= bit; else if (fd[j + 2] > fd[j] + 55) bq |= bit; else if (fd[j] > fd[j + 2] + 55) bq |= bit << 4; } } }
     const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq; BQ[i] = bq; HZ[i] = hc >= 3;
   }
   const ctx = g.ctx, cw = g.cw, ch = g.ch, X0 = area.c * cw, Y0 = area.r * ch;
   const rows = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" ")));
-  const rows0 = rows, rowsH = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" "))), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [], bruises = [];
+  const rows0 = rows, rowsH = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" "))), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [], bruises = [], bandages = [];
   let rects = rects0;   // [x, y, w, h] in px
   const at = (A, x, y) => A[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
   const edge = (A, x, y) => {
@@ -563,7 +598,7 @@ function ascii(g, area, d, fd, sw){
     if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation; what they hold in the item colour
       const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i], iq = IQ[i], bq = BQ[i];
       if (q === 15 && !(iq | bq)) rects0[lvl].push([px, py, cw, ch]);
-      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : bq & (1 << k) ? bruises : rects0[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
+      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : bq & (1 << k) ? bruises : bq & (16 << k) ? bandages : rects0[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
       continue;
     }
     rects = HZ[i] ? rectsH : rects0; const rows = HZ[i] ? rowsH : rows0;
@@ -594,6 +629,7 @@ function ascii(g, area, d, fd, sw){
   }
   for (const [R, col] of [[rects0, k => g.C[LCOL[k]]], [rectsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { if (!R[k].length) continue; ctx.fillStyle = col(k); for (const [rx, ry, rw, rh] of R[k]) ctx.fillRect(rx, ry, rw, rh); }
   ctx.fillStyle = "#5c416d"; for (const [rx, ry, rw, rh] of bruises) ctx.fillRect(rx, ry, rw, rh);
+  ctx.fillStyle = "#92b8b0"; for (const [rx, ry, rw, rh] of bandages) ctx.fillRect(rx, ry, rw, rh);
   ctx.fillStyle = g.C.it; for (const [rx, ry, rw, rh] of items) ctx.fillRect(rx, ry, rw, rh);
   ctx.font = g.font; ctx.textBaseline = "alphabetic";
   const base = Math.round(ch * .8);

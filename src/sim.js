@@ -39,6 +39,11 @@ const APTITUDE = {
   str:["[A] lifts a heavy pack with one hand and immediately pretends it was empty.", "[A] does a one-handed push-up and quietly checks if anybody saw."],
   wit:["[A] draws a map in the dirt, spots an error, and blames the dirt.", "[A] sorts supplies into three piles and labels one of them deeply suspicious."],
   luck:["[A] tosses a crumb over [A:his] shoulder. It lands in [A:his] pocket.", "[A] catches a falling snack without looking and decides to retire undefeated."]};
+const COMBO = [
+  {stats:["str","wit"], text:"[A] uses a spoon as a lever and lifts a heavy pack without breaking a sweat."},
+  {stats:["wit","luck"], text:"[A] sketches a map just as a falling crumb lands exactly where the supplies are."},
+  {stats:["str","luck"], text:"[A] lands a full backflip, sticks the landing, and feels ready for another round.", heal:8}
+];
 const DISTRICT_GRIEF = ["[A] hears what happened to [B] and sets aside a moment for [A:his] district partner.", "[A] misses hearing [B] say their district number like it was a team chant."];
 const KITUSE = ["[A] uses [A:his] first-aid kit and gets back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
   "[A] uses [A:his] first-aid kit and puts a cartoon band-aid on the worst of it.", "[A] disinfects every scrape and narrates the whole thing like a medical drama.", "[A] patches [A:himself] up, then rewards [A:himself] with a lollipop from the kit."];
@@ -289,6 +294,11 @@ function create(S, cast, opt = {}){
     const aptitude = !rush && R() < .13 && free.find(n => Math.max(T[n].str, T[n].wit, T[n].luck) >= 8);
     if (aptitude) {
       const a = T[aptitude], best = Math.max(a.str, a.wit, a.luck);
+      const combos = COMBO.filter(e => e.stats.every(stat => a[stat] >= 8) && !G.used.has(e.text));
+      if (combos.length && R() < .65) {
+        const e = pk(combos); G.used.add(e.text);
+        return out(ph, {...said(e.text, {A:aptitude}), who:[aptitude], vict:[], by:[], ...(e.heal ? {fx:{heal:[aptitude,e.heal]}} : {})});
+      }
       const pool = best === a.str ? APTITUDE.str : best === a.wit ? APTITUDE.wit : APTITUDE.luck;
       return out(ph, {...said(line(pool, [aptitude]), {A:aptitude}), who:[aptitude], vict:[], by:[]});
     }

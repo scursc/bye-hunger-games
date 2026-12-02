@@ -50,10 +50,10 @@ function seg7(x, s, X, Y, h, l){
 //   L.haz = [{kind, x, y, t0}]  a line's moment: paw (a swipe over the edge), toast (lever down, then it pops), burner (on)
 //   L.clock  the microwave clock
 {
-const CT = 312, FL = 334;   // counter top, feet
+const CT = 312, FL = 334, END = 5720;   // counter top, feet
 const lever = (x, X, down) => { box(x, .16, X, 196, X + 8, 296); rr(x, X - 6, down ? 270 : 214, 34, 14, 4, .62); };
 SCENE.add("tiny", {
-  w:5900, name:"KITCHEN COUNTER",
+  w:5900, standEnd:END - 30, name:"KITCHEN COUNTER",
   zones:[
     {id:"fridge", name:"FRIDGE DOOR", x0:80, x1:335, y:FL},
     {id:"bread", name:"BREAD BAG", x0:610, x1:980, y:FL, in:{x:780, y:236, w:150}},
@@ -75,7 +75,7 @@ SCENE.add("tiny", {
     {id:"tape", name:"TAPE ROLL", x0:5460, x1:5600, y:FL},
     {id:"cake", name:"BIRTHDAY CAKE", x0:3200, x1:3580, y:FL, only:1, feast:1},   // only there for the Feast (live draws it)
     {id:"caketop", name:"TOP OF THE CAKE", x0:3290, x1:3490, y:172, only:1, feast:1},
-    {id:"edge", name:"COUNTER EDGE", x0:5600, x1:5670, y:FL, in:{x:5700, y:FL, off:1}},
+    {id:"edge", name:"COUNTER EDGE", x0:5600, x1:5670, y:FL, in:{x:END + 4, y:FL, off:1}},
   ],
   paint(x, L){
     const a = L.amb, W = this.w;

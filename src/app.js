@@ -173,7 +173,7 @@ function walk(P, f, x, y, zone, o = {}){
     x = clamp(x, support.x0, support.x1);
   }
   if (P.S.id === "tiny") {
-    x = clamp(x, 10, 5700);
+    x = clamp(x, 10, P.V.arena.standEnd);
     if (zone !== "sink" && x > 4948 && x < 5432) x = f.x < 5190 ? 4948 : 5432;
     if (from === zone && Math.min(x, f.x) <= 4948 && Math.max(x, f.x) >= 5432) x = f.x < 5190 ? 4948 : 5432;
   }
@@ -407,7 +407,7 @@ function inPlace(P, b){
     })) return false;
   }
   const left = Math.max(0, ...b.e.who.map(n => { const f = P.figs.get(n); return f && f.mv ? f.mv.end - P.t : 0; }));
-  return left <= (b.e.vict.length || b.e.gift ? 0 : 1.2);
+  return left <= (b.plan.steps || b.e.vict.length || b.e.gift ? 0 : 1.2);
 }
 // Things lying about (scene.js draws {kind:"loot"}): the Cornucopia's spread at the start, and whatever the fallen drop (owner).
 const PROPS = new Set(["kit", "food", "bag"]);
@@ -490,6 +490,7 @@ function strike(P, b, f, r){
 // Going somewhere in a line (stage.js moves): to a zone, beside someone, +N the way they face, out of the shot, onto the vacuum.
 // Returns where they'll end up, or null.
 function moveTo(P, b, f, m, i = 0, n = 1, r){
+  if (f.dragged) { f.dragged = false; f.onBack = null; }
   const e = b.e, T = m.toName && P.figs.get(m.toName), z = !T && zoneOf(P, m.to), d0 = f.faceTo || f.dir || 1, L = P.light, y0 = f.gy ?? f.y;
   let x, y = y0, zone = f.zone;
   if (T) { const tx = goal(T), sd = Math.sign(tx - f.x) || 1; x = tx - sd * (m.how === "chase" ? 40 : (m.how === "push" ? 58 : 34) + i * 30); y = T.mv ? T.mv.ty : T.y; zone = T.mv ? T.mv.tz : T.zone; }
@@ -501,16 +502,17 @@ function moveTo(P, b, f, m, i = 0, n = 1, r){
   else return null;
   const support = zoneOf(P, zone);
   if (support && (P.V.arena.hop || support.y !== P.Z.corn.y) && m.how !== "fly") x = clamp(x, support.x0, support.x1);
-  x = clamp(x, 10, P.S.id === "tiny" ? 5700 : P.V.w - 10);
+  x = clamp(x, 10, P.V.arena.standEnd ?? P.V.w - 10);
   if (P.S.id === "tiny" && m.how === "fly" && x > 4948 && x < 5432) x = f.x < x ? 5432 : 4948;
-  const how = m.how, run = how === "run" || how === "chase", pace = {run:PACE.run, chase:PACE.run, walk:PACE.hurry, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
+  const how = m.how, run = how === "run" || how === "chase" || how === "drag", pace = {run:PACE.run, chase:PACE.run, drag:PACE.run, walk:PACE.hurry, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
   if (how === "fly") { f.zone = zone; f.mv = {legs:[[x, y, true]], pace, run:true, tx:x, ty:y, tz:zone}; f.mv.end = P.t + legT(Math.abs(x - f.x), true, f.mv); leg(P, f, f.mv); }
   else if (how === "climb" && Math.abs(y - y0) > 12 && m.to !== "vac") {   // up the side of something: over to it, then hand over hand
     f.zone = zone; f.gy = y0; f.mv = {legs:[[x, y0, false], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
     f.mv.end = P.t + legT(Math.abs(x - f.x), false, f.mv) + legT(Math.abs(y - y0), "climb", f.mv); leg(P, f, f.mv); }
   else walk(P, f, x, y, zone, {pace, run});
   if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
-  if (m.riderName) { const R = P.figs.get(m.riderName); if (f.mv) f.mv.pose = "piggy"; if (R && !R.dead) Object.assign(R, {onBack:f.id, mv:null, pose:"rider", emote:R.emote}); }   // a person on their back, not a thing in hand
+  if (m.riderName) { const R = P.figs.get(m.riderName); if (f.mv) f.mv.pose = how === "drag" ? "dragrun" : "piggy";
+    if (R && !R.dead && f.mv) Object.assign(R, {onBack:f.id, dragged:how === "drag", mv:null, pose:how === "drag" ? "dragged" : "rider"}); }   // a person on their back, not a thing in hand
   else if (m.item && (how === "carry" || how === "ride" || m.item === "bag")) f.strike = m.item;
   if (how === "push") { const sp = P.sets.find(q => q.line === e && q.piece === m.item), cur = sp && sp.follow && P.figs.get(sp.follow);   // it rolls with whoever is right behind it
     if (sp && (!cur || Math.abs(sp.x - f.x) < Math.abs(sp.x - cur.x))) { sp.follow = f.id; sp.dx = sp.x - f.x; } }
@@ -525,6 +527,11 @@ function hazOn(P, b, h){
   if (h.kind === "vac") { const L = P.light, v = L.vacX ?? x; if (Math.abs(v - x) > 560) L.vacX = x - 560 * Math.sign(x - v);   // far off screen: it is already on its way, close enough to arrive during the line
     P.vacT = x; P.vacFast = true; return; }
   if (h.kind === "cat") { P.catT = x + 200; return; }
+  if (h.kind === "packlift" || h.kind === "packdrop") {
+    const pack = P.sets.find(q => q.line === b.e && q.piece === "heavybag");
+    if (pack) pack[h.kind === "packlift" ? "liftAt" : "dropAt"] = P.t;
+    return;
+  }
   if (h.kind === "trap") { const trap = P.sets.find(q => q.line === b.e && q.piece === "trap"); if (trap) trap.snap = P.t; return; }
   if (h.kind === "bury") { if (f) { f.coat = 1; f.clipY = f.y - 28; } return; }
   if (h.kind === "coat") { if (f) f.coat = 1; return; }
@@ -584,7 +591,7 @@ function into(P, b, it){
   const d = f.dir || 1, z = zoneOf(P, it.to), set = it.to === "set" && P.sets.find(s => s.line === b.e);
   const vx = P.light.vacX ?? 300, m = it.to === "vac" ? {x:vx + 70 * (f.x >= vx ? 1 : -1), y:FLOOR_VAC, w:60, low:1} : z && z.in ? z.in : set ? {x:set.x, y:set.y - ((SCENE.kit.SETTOP || {})[set.piece] ?? 20), w:30} : {x:f.x + 46 * d, y:f.y, w:24};
   f.mv = null; f.zone = z ? z.id : f.zone;
-  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? 40 : 50, low:!!m.low, t0:P.t, dur:m.off ? 1.1 : m.low ? .55 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid,
+  f.toss = {x0:f.x, y0:f.y, x1:m.x, y1:m.y, w:m.w || 30, h:m.off ? (b.e.src?.includes("sleepwalks") ? 0 : 40) : 50, low:!!m.low, t0:P.t, dur:m.off ? 1.1 : m.low ? .55 : .9, d:m.x >= f.x ? 1 : -1, off:!!m.off, clip:!m.off, lid:it.lid,
     pose:b.e.vict.includes(f.id) || /flinch|scared|cry/.test(f.pose) ? "tumble" : "jump"};
 }
 /* ---------- life in the background ---------- */
@@ -716,6 +723,19 @@ function world(P, gd){
   const b = P.beat; if (b && b.type === "event" && !P.pan && !P.replay) { const fs = b.e.who.map(n => P.figs.get(n)).filter(f => f && !f.inside && !f.gone && !(f.mv && f.mv.off));
     if (fs.some(f => f.mv)) { const xs = fs.map(f => f.x), lo = Math.min(...fs.map(f => f.gy ?? f.y)); P.camT.x = clamp((Math.min(...xs) + Math.max(...xs)) / 2, 0, P.V.w); P.camT.y = Math.min(210, 210 + lo - 300); } }   // and up, after a climber
   for (const q of P.sets) if (q.follow) { const f = P.figs.get(q.follow); if (f) { const nx = f.x + q.dx; q.spin = (q.spin || 0) + (nx - q.x) / 22; q.x = nx; } }
+  for (const f of P.figs.values()) if (f.onBack) { const C = P.figs.get(f.onBack);   // riding piggyback: stuck to the carrier's back until they get there
+    if (!C || C.dead || f.dead || f.toss) { f.onBack = null; continue; }
+    const d = C.dir || 1;
+    if (f.dragged) {
+      const x = C.x - 50 * d;
+      f.ph = (f.ph || 0) + Math.abs(x - f.x) * .08;
+      Object.assign(f, {x, y:C.y, gy:C.gy, dir:d, zone:C.zone, pose:"dragged"});
+      if (!C.mv) { f.onBack = null; f.dragged = false; f.pose = "stand"; }
+      continue;
+    }
+    f.dir = d; f.pose = "rider"; f.x = C.x - 16 * d; f.gy = C.gy ?? C.y; f.y = f.gy - 50;
+    if (P.inv.delete(f.id)) f.invBack = true;   // drawn in amber while riding, or the two read as one white blob
+    if (!C.mv) { f.onBack = null; f.x = C.x - 34 * d; f.y = f.gy; f.pose = "stand"; if (f.invBack) { P.inv.add(f.id); f.invBack = false; } } }
   if (P.S.id !== "tiny") return;
   L.clock = P.G.clock();
   if (L.ev === 0) { if (L.vacX == null) L.vacX = 300;
@@ -728,13 +748,11 @@ function world(P, gd){
   if (L.ev === 1) { if (L.catX == null) L.catX = 4760;
     if (P.catT == null && (P.catW == null || Math.abs(L.catX - P.catW) < 8)) P.catW = rnd(1400, 4760);
     const d = clamp(P.catT ?? P.catW, 180, 4760) - L.catX; L.catStep = Math.abs(d) > 4; L.catHunt = P.catT != null; L.catX += Math.sign(d) * Math.min(Math.abs(d), (P.catT != null ? 170 : 45) * gd); }   // prowls; comes fast when it's after someone
-  for (const f of P.figs.values()) if (f.onBack) { const C = P.figs.get(f.onBack);   // riding piggyback: stuck to the carrier's back until they get there
-    if (!C || C.dead || f.dead || f.toss) { f.onBack = null; continue; }
-    const d = C.dir || 1; f.dir = d; f.pose = "rider"; f.x = C.x - 16 * d; f.gy = C.gy ?? C.y; f.y = f.gy - 50;
-    if (P.inv.delete(f.id)) f.invBack = true;   // drawn in amber while riding, or the two read as one white blob
-    if (!C.mv) { f.onBack = null; f.x = C.x - 34 * d; f.y = f.gy; f.pose = "stand"; if (f.invBack) { P.inv.add(f.id); f.invBack = false; } } }
   for (const f of P.figs.values()) if (f.onVac != null && (f.mv || f.toss)) f.onVac = null;   // they got off
-  for (const f of P.figs.values()) if (f.onVac != null && !f.dead) { f.x = (L.vacX ?? f.x) + f.onVac; f.y = f.gy = 280; }
+  for (const f of P.figs.values()) {
+    if (f.onVac != null && !f.dead) { f.x = (L.vacX ?? f.x) + f.onVac; f.y = f.gy = 280; }
+    if (!f.toss && !f.inside && f.x > P.V.arena.standEnd) f.x = P.V.arena.standEnd;
+  }
   const hx = L.ev === 0 ? L.vacX : L.ev === 1 ? L.catX + 20 : null, hr = L.ev === 1 ? 215 : 190;   // the whole cat: head ~catX-120 to tail ~catX+160
   if (hx != null) for (const f of P.figs.values()) {
     if (f.dead || f.gone || f.inside || f.toss || f.mv || f.onVac != null || P.inv.has(f.id) || Math.abs(f.x - hx) > hr || (f.gy ?? f.y) < 300) continue;
@@ -936,15 +954,15 @@ function minimap(g, c, r, w, v){
     g.ctx.fillStyle = inv ? C.f6 : f.id === P.G.sponsor ? C.f5 : C.f3; g.ctx.fillRect(X(f.x) * g.cw - s / 2, y + g.ch / 2 - s / 2, s, s); }
 }
 function whyShort(n){ const f = PLAY.G.fate[n] || {}; return f.by && f.by.length ? "by " + f.by[0] : String(f.cause || "out").toLowerCase(); }
+const HUNGER_COLORS = [C.f5, "#ffac53", "#ff7950", C.it];
 function rosterCell(g, c, r, w, n){
   const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 3, nw = Math.min(14, w - (wide ? 20 : 17)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;
   g.txt(c, r, String(T.d).padStart(2), "f2");
   if (!T.alive) { g.txt(c + 3, r, name, "f2"); g.ctx.fillStyle = C.f2; g.ctx.fillRect((c + 3) * g.cw, Math.round(r * g.ch + g.ch * .55), name.length * g.cw, Math.max(1, g.cw * .12));
     const sx = c + 4 + name.length; g.icon(sx, r, "skull", "f2"); g.txt(sx + 2, r, whyShort(n).slice(0, Math.max(0, c + w - sx - 2)), "f2"); return; }
   g.txt(c + 3, r, name, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
-  const food = Math.max(0, 1 - (T.hungry || 0) / 3);   // nights without food: 0 full, 3+ empty
   let x = c + 4 + nw; g.icon(x, r, "heart", T.hp < 35 ? "f5" : "f2"); g.bar(x + 2, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1"); x += 3 + bl;   // health
-  g.icon(x, r, "fork", food < .4 ? "f5" : "f2"); g.bar(x + 2, r, bl, food, food < .4 ? "f5" : "f3", "f1"); x += 3 + bl;   // hunger
+  g.icon(x, r, "fork", HUNGER_COLORS[clamp(T.hungry || 0, 0, 3)]); x += 2;
   if (wide && T.weapon) { g.icon(x, r, P.figs.get(n).gear || "sword", "it"); x += 2; }
   if (T.kills) { g.icon(x, r, "star", "f4"); g.txt(x + 2, r, String(T.kills), "f4"); }
 }
