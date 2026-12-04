@@ -95,7 +95,7 @@ function directed(e, d, s){
   }
   for (const n of who) { const s0 = steps[0].role[n]; role[n] = {...s0, item:steps.map(x => x.role[n].item).find(it => USE[it]) || s0.item}; }
   const fall = d.fall || (COLLAPSE.test(s) && !FALL.test(s) ? "collapse" : "fall");
-  return {role, steps, close:d.close, fight:null, fall, at:d.at, face:d.face, faceOf:Object.fromEntries(Object.entries(d.faceOf || {}).map(([k, v]) => [slot(k), v]).filter(([n]) => n)), sets:d.sets.map(x => ({...x, name:slot(x.slot)})).filter(x => x.name)};
+  return {role, steps, close:d.close, fight:null, fall, at:d.at, atDx:d.atDx || 0, face:d.face, faceOf:Object.fromEntries(Object.entries(d.faceOf || {}).map(([k, v]) => [slot(k), v]).filter(([n]) => n)), sets:d.sets.map(x => ({...x, name:slot(x.slot)})).filter(x => x.name)};
 }
 function plan(e){
   const s = (e.text + " " + (e.cause || "")).toLowerCase(), who = e.who, role = {}, set = (n, pose, emote = "") => { role[n] = {pose, emote}; };

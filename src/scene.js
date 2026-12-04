@@ -21,6 +21,7 @@ const lerp1 = (a, b, u) => a + (b - a) * u, ss = v => v * v * (3 - 2 * v), STANC
 const POSE = {
   stand:   (t, p) => ({br:S(t * 2 + p) * .7}),
   walk:    (t, p) => { const a = S(p) * .5; return {lean:.06, legs:[[a, Math.max(0, a) * .6], [-a, Math.max(0, -a) * .6]], arms:[[-a, -.3], [a, -.3]]}; },
+  sleepwalk:(t, p) => { const a = S(p) * .32; return {lean:-.03, head:[1, 2], legs:[[a, Math.max(0, a) * .35], [-a, Math.max(0, -a) * .35]], arms:[[1.45, -.05], [1.62, -.05]]}; },   // arms out in front, short shuffling steps
   jump:    () => ({hipY:-30, legs:[[.9, 1.9], [.5, 1.6]], arms:[[-2.2, .4], [2.0, -.4]]}),
   // looks around, now and then a hand over the eyes
   look:    (t, p) => { const w = S(t * .8 + p); return {br:S(t * 2 + p) * .7, lean:w * .04, head:[w * 1.6, 0], arms:[[-.4, .3], w > .35 ? [2.4, 1.4] : [.5, -.25]]}; },
@@ -86,7 +87,8 @@ const POSE = {
     return {prop:u < .62 ? it : "", shot:it, fly:u < .62 ? -1 : (u - .62) / .38, lean:u < .55 ? -.15 * u / .55 : .3 * (1 - (u - .55)), legs:STANCE, arms:[[1.2, .3], [a, -.2]]}; },
   shove:   (t, p) => { const u = fr(t * 2 + p / 6), e = u < .2 ? u / .2 : u < .45 ? 1 : 1 - (u - .45) / .55;
     return {lean:.1 + .3 * e, legs:[[.5, .2], [-.4, 0]], arms:[[1.45, .9 * (1 - e)], [1.6, .9 * (1 - e)]]}; },
-  smother: (t, p) => ({hipY:-34, lean:.55, shake:.2, legs:STANCE, arms:[[1.1, .3], [1.2, .2]]}),
+  smother: (t, p, f) => f && f.low ? {hipY:-12, lean:.6, shake:.15, head:[2, 5], legs:[[.93, 2.5], [.8, 2.35]], arms:[[.25, .1], [.3, .05]]}   // kneeling over someone lying down, pressing down
+    : {hipY:-34, lean:.55, shake:.2, legs:STANCE, arms:[[1.1, .3], [1.2, .2]]},
   // for hand-directed lines (stage.js): a thing held out in front as a shield, braced
   shield:  (t, p) => { const b = S(t * 3 + p) * .05; return {hipY:-34, lean:.12 + b, head:[1, 1.4], legs:[[.5, .55], [-.4, .3]], aim:Math.PI / 2, arms:[[1.1, 1.3], [1.5, .15]]}; },
   // both hands on something, leaning back and pulling (the other one does the same, facing them)
@@ -146,7 +148,7 @@ POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
 // strikes that play once in a scene (cycles a second): app.js times the hit from these (IMPACT)
 const ONCE = {trip:2,backflip:1.45, flipland:1.45, pushup:1, snag:1, pocket:1, punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
-const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
+const ITEM = "#00ff00", DARK = "#3010c0", WRAP = "#ff2020";   // DARK/WRAP: injury marks on the figure layer (blue-led / red-led), painted by ascii() in the shiner and bandage colours   // marks what someone holds on the figure layer: ascii() draws it in the item colour
 
 /* ---------- what people hold ---------- */
 // Each look is drawn from the hand outward: pt(u, v) = u along it from the grip, v across it (v > 0 faces forward when it points up).
@@ -256,7 +258,7 @@ function person(x, f, t){
   // a strike in a scene plays once from when it started (f.pt0), then holds its last frame instead of looping
   const rate = f.once && f.pt0 != null && ONCE[f.pose], tt = rate ? Math.min(t - f.pt0, .985 / rate) : t;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(tt, rate ? 0 : ph, f)};
-  if ((f.injury === "leg" || f.hurt >= 2) && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
+  if ((f.injury === "leg" || f.hurt >= 2) && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += f.hurt >= 3 ? .24 : .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
   x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
   if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
@@ -309,11 +311,17 @@ function person(x, f, t){
   // what's happened to them (app.js: f.hurt 1-3 from their HP, f.band after a first-aid kit, f.coat = frosting or flour)
   if (f.coat) { x.fillStyle = x.strokeStyle = body; for (const [dx, dy, r] of [[-4, -7, 4.6], [3, -8, 4], [-7, 0, 3.4], [sh[0] - head[0] - 7, sh[1] - head[1] + 1, 4], [sh[0] - head[0] + 7, sh[1] - head[1] + 2, 3.6]]) ge(x, [head[0] + dx, head[1] + dy], r, r, 0);
     gl(x, 3, [sh[0] + 6, sh[1] + 2], [sh[0] + 7, sh[1] + 12]); }
-  if (f.injury || f.hurt || f.band) { if (f.injury === "eye") {
-      x.fillStyle = "#8540ff";
-      ge(x, [head[0] + 3.6, head[1] + .7], 3, 1.6, -.25);
-    }
-    if (f.band) { x.strokeStyle = "#ff8080"; gl(x, 4, [hand[0] * .64 + sh[0] * .36 - 3, hand[1] * .64 + sh[1] * .36], [hand[0] * .64 + sh[0] * .36 + 3, hand[1] * .64 + sh[1] * .36 - 2]); } }
+  if (f.injury || f.hurt || f.band) {   // a shiner, dark scuffs that add up as HP drops, a white wrap after a kit
+    const [a, , l = 1] = q.arms[1], el = j?.arms[1][0] || [sh[0] + S(a) * 12 * l, sh[1] + Math.cos(a) * 12 * l];
+    const kn = i => j?.legs[i][0] || [hip[0] + S(q.legs[i][0]) * 20, hip[1] + Math.cos(q.legs[i][0]) * 20], dark = (c, r) => ge(x, c, r, r * .9, 0);
+    x.fillStyle = DARK;
+    if (f.injury === "eye") dark([head[0] + 3.3, head[1] - .3], 2.6);
+    if (f.hurt >= 1) dark(el, 2.3);
+    if (f.hurt >= 2) dark(kn(0), 2.6);
+    if (f.hurt >= 3) dark([sh[0] + 2, sh[1] + 9], 2.8);
+    if (f.injury === "leg") dark(kn(1), 2.6);   // the twisted knee (the dragged leg)
+    if (f.band) { x.strokeStyle = WRAP; gl(x, 6.5, [el[0] + (hand[0] - el[0]) * .2, el[1] + (hand[1] - el[1]) * .2], [el[0] + (hand[0] - el[0]) * .75, el[1] + (hand[1] - el[1]) * .75]); }
+  }
   x.restore();
 }
 
@@ -347,7 +355,7 @@ const SETS = {
   saltcover:(x) => {
     // Reveal the painted shaker in front of the crouching group.
     x.save(); x.globalCompositeOperation = "destination-out";
-    x.beginPath(); x.roundRect(4690,160,90,170,12); x.fill();
+    x.beginPath(); x.roundRect(4690,160,90,178,12); x.fill();   // down past their feet: they're behind its base too
     x.beginPath(); x.roundRect(4686,140,98,30,10); x.fill(); x.restore();
   },
   shaker:  (x, X, Y) => { rr(x, X - 16, Y - 74, X + 16, Y); ge(x, [X, Y - 74], 16, 8, 0); },
@@ -534,10 +542,16 @@ A.lava = {
     for (const [lx, o] of [[-9, 0], [-4, 1], [7, 1], [12, 0]]) { x.beginPath(); x.moveTo(cx + lx, cy - 8); x.lineTo(cx + lx + (o ? st : -st) * .6, cy); x.stroke(); }
   }
 };
-// Cell-sized grain so flat areas read as varied letters instead of stripes.
+// Cell-sized grain so flat areas read as varied letters instead of stripes. Drawn once per arena and scale, then stamped:
+// as ~49k separate fills it was half of every repaint.
+let grainC = null, grainK = "";
 function grain(x, W, amp){
-  for (let gx = 0; gx < W; gx += 6) for (let gy2 = 0; gy2 < H; gy2 += 8) { const v = hash(gx * 7.1 + gy2 * 13.3) - .5;
-    x.fillStyle = v > 0 ? `rgba(255,255,255,${v * amp * 2})` : `rgba(0,0,0,${-v * amp * 2.4})`; x.fillRect(gx, gy2, 6, 8); }
+  const s = x.getTransform().a, k = [W, amp, s].join();
+  if (k !== grainK) { grainK = k; grainC = document.createElement("canvas"); grainC.width = Math.ceil(W * s); grainC.height = Math.ceil(H * s);
+    const g = grainC.getContext("2d", {willReadFrequently:true}); g.setTransform(s, 0, 0, s, 0, 0);
+    for (let gx = 0; gx < W; gx += 6) for (let gy2 = 0; gy2 < H; gy2 += 8) { const v = hash(gx * 7.1 + gy2 * 13.3) - .5;
+      g.fillStyle = v > 0 ? `rgba(255,255,255,${v * amp * 2})` : `rgba(0,0,0,${-v * amp * 2.4})`; g.fillRect(gx, gy2, 6, 8); } }
+  x.drawImage(grainC, 0, 0, grainC.width / s, grainC.height / s);
 }
 // Upholstered piece: rounded body, light top edge, dark seam at the bottom.
 function piece(x, x0, y0, x1, y1, r, l){
@@ -555,50 +569,23 @@ const GEN = id => ({
 });
 
 /* ---------- ASCII readout ---------- */
-// A pair of usable landmarks at the far end of each map. The kitchen has its own chair and drop there.
-const extensions = {
-  lava:["Laundry basket","Ironing board"], dino:["Fossil crate","Field workbench"],
-  chat:["Draft folder","Archived thread"], haunted:["Steamer trunk","Seance table"],
-  pirates:["Cargo chest","Dock bench"], finals:["Equipment locker","Lab table"],
-  thanksgiving:["Picnic hamper","Dessert table"], warehouse:["Shipping crate","Packing bench"],
-  dmv:["Records cabinet","Forms counter"]
-};
-function expandedArena(id, original){
-  const names = extensions[id];
-  if (!names) return original;
-  const start = original.w, floor = original.floor ?? 344;
-  const raised = names.map((name,i) => ({id:i ? "worktable" : "storage", name:name.toUpperCase(),
-    x0:start+100+i*320, x1:start+285+i*320, y:floor-(i ? 100 : 66)}));
-  return {...original, w:start+720, zones:original.zones.concat(raised),
-    floorAt(x,Z){ return x < start && original.floorAt ? original.floorAt(x,Z) : floor; },
-    paint(x,L){
-      original.paint.call(original,x,L);
-      vgrad(x,start,0,this.w,floor,.14*L.amb+.05,.24*L.amb+.08);
-      box(x,.24,start,floor,this.w,H);
-      for (const [i,z] of raised.entries()) {
-        if (i) {
-          box(x,.36,z.x0+8,z.y,z.x0+21,floor); box(x,.36,z.x1-21,z.y,z.x1-8,floor);
-        } else {
-          box(x,.32,z.x0,z.y,z.x1,floor);
-          for (const offset of [16,148]) box(x,.53,z.x0+offset,z.y,z.x0+offset+8,floor);
-        }
-        piece(x,z.x0,z.y,z.x1,z.y+10,3,.58);
-      }
-    },
-    live(x,t,L,v){ original.live.call(id === "lava" ? this : original,x,t,L,v); }
-  };
-}
 function view(id){
-  const AR = expandedArena(id, A[id] || GEN(id));
-  const stat = document.createElement("canvas"), samp = document.createElement("canvas"), figc = document.createElement("canvas");
+  const AR = A[id] || GEN(id);
+  let stat = document.createElement("canvas"), spare = document.createElement("canvas"), fade = null;   // fade: the old lighting's picture, fading out
+  const samp = document.createElement("canvas"), figc = document.createElement("canvas");
   const sx = samp.getContext("2d", {willReadFrequently:true}), fx = figc.getContext("2d", {willReadFrequently:true});
   let statKey = "";
   function paintStatic(L){
-    const key = [L.sky, L.amb.toFixed(2), (L.lamp || 0).toFixed(2)].join();
-    if (key === statKey) return; statKey = key;
-    stat.width = Math.ceil(AR.w * PS); stat.height = H * PS;
-    const x = stat.getContext("2d"); x.setTransform(PS, 0, 0, PS, 0, 0); x.fillStyle = "#000"; x.fillRect(0, 0, AR.w, H);
-    AR.paint(x, L);
+    // Painted once, at the lighting it's heading to (ambT), and faded into from the old picture (render). Each repaint is ~30 ms of
+    // drawing once the picture is used, so repainting per step of a dimming made every frame of it slow.
+    const amb = L.ambT ?? L.amb, key = [L.sky, amb.toFixed(2), (L.lamp || 0).toFixed(2)].join();
+    if (key === statKey) return;
+    fade = statKey && Math.abs(L.amb - amb) > .01 ? {from:stat, a0:L.amb, a1:amb} : null; if (fade) [stat, spare] = [spare, stat];
+    statKey = key;
+    const w = Math.ceil(AR.w * PS), x = stat.getContext("2d", {willReadFrequently:true});
+    if (stat.width !== w) { stat.width = w; stat.height = H * PS; } else x.reset();   // same size: reset, don't reallocate the ~21 MB bitmap (~30 ms a repaint)
+    x.setTransform(PS, 0, 0, PS, 0, 0); x.fillStyle = "#000"; x.fillRect(0, 0, AR.w, H);   // on the CPU like samp: a GPU canvas here was read back every frame (2/3 of all CPU time)
+    AR.paint(x, {...L, amb});
   }
   function frame(area, cam){
     const vh = H / Math.max(1, cam.z), vw = vh * (area.w * 2) / (area.h * 4) * 1; // samples are square: cell = 2x4 samples
@@ -614,7 +601,9 @@ function view(id){
     const v = frame(area, cam), k = sw / v.vw;
     sx.setTransform(1, 0, 0, 1, 0, 0); sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = "high";
     sx.fillStyle = "#000"; sx.fillRect(0, 0, sw, sh);
-    sx.drawImage(stat, v.x0 * PS, v.y0 * PS, v.vw * PS, v.vh * PS, 0, 0, sw, sh);
+    const fk = fade ? Math.min(1, Math.max(0, (L.amb - fade.a0) / (fade.a1 - fade.a0))) : 1;
+    if (fk < .99) { sx.drawImage(fade.from, v.x0 * PS, v.y0 * PS, v.vw * PS, v.vh * PS, 0, 0, sw, sh); sx.globalAlpha = fk; } else if (fade) { fade = null; spare.width = spare.height = 0; }
+    sx.drawImage(stat, v.x0 * PS, v.y0 * PS, v.vw * PS, v.vh * PS, 0, 0, sw, sh); sx.globalAlpha = 1;
     sx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
     AR.live(sx, t, L, v);
     if (L.feast) { const z = AR.zones.find(z => z.id === "cake") || AR.zones.find(z => z.id === "corn"), cx = (z.x0 + z.x1) / 2, g = sx.createRadialGradient(cx, z.y - 60, 8, cx, z.y - 60, 190);
@@ -695,8 +684,8 @@ function ascii(g, area, d, fd, sw){
     else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) (rows[lvl][y] ||= new Array(w).fill(" "))[x] = RAMP[Math.min(RAMP.length - 1, q)]; }
   }
   for (const [R, col] of [[rects0, k => g.C[LCOL[k]]], [rectsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { if (!R[k].length) continue; ctx.fillStyle = col(k); for (const [rx, ry, rw, rh] of R[k]) ctx.fillRect(rx, ry, rw, rh); }
-  ctx.fillStyle = "#5c416d"; for (const [rx, ry, rw, rh] of bruises) ctx.fillRect(rx, ry, rw, rh);
-  ctx.fillStyle = "#92b8b0"; for (const [rx, ry, rw, rh] of bandages) ctx.fillRect(rx, ry, rw, rh);
+  ctx.fillStyle = "#1c1008"; for (const [rx, ry, rw, rh] of bruises) ctx.fillRect(rx, ry, rw, rh);   // shiners and scuffs: the screen's own near-black
+  ctx.fillStyle = "#e4ecf4"; for (const [rx, ry, rw, rh] of bandages) ctx.fillRect(rx, ry, rw, rh);
   ctx.fillStyle = g.C.it; for (const [rx, ry, rw, rh] of items) ctx.fillRect(rx, ry, rw, rh);
   ctx.font = g.font; ctx.textBaseline = "alphabetic";
   const base = Math.round(ch * .8);

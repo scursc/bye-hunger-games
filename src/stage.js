@@ -29,7 +29,7 @@
 //                          (off the counter). lid = a lid goes on after them. A victim tumbles, anyone else hops in.
 // Example: "A,B tug rice > .65 A brandish rice ~star; B cry ~tear"
 window.STAGE = (() => {
-  const MOVE = new Set(["run", "walk", "sneak", "drag", "drift", "carry", "ride", "push", "climb", "fly"]);
+  const MOVE = new Set(["run", "walk", "sleepwalk", "sneak", "drag", "drift", "carry", "ride", "push", "climb", "fly"]);
   const D = new Map(), BY = {};   // template -> parsed; arena id -> its templates
   function parse(src){
     const out = {steps:[], sets:[], at:null, face:0, faceOf:{}, close:false, fall:null};
@@ -43,7 +43,7 @@ window.STAGE = (() => {
         const w = c.split(/\s+/);
         if (w[0] === "set") { const q = w[1].match(/^(\w+)@([A-D])([+-]\d+)?$/); if (!q) throw new Error(`bad set "${c}": ${src}`);
           out.sets.push({piece:q[1], slot:q[2], dx:+(q[3] || 0), back:w[2] === "back"}); continue; }
-        if (w[0] === "at") { out.at = w[1]; continue; }
+        if (w[0] === "at") { out.at = w[1]; if (/^[+-]\d+$/.test(w[2] || "")) out.atDx = +w[2]; continue; }
         if (w[0] === "into") { if (!/^[A-D]$/.test(w[1]) || !w[2]) throw new Error(`bad into "${c}": ${src}`); step.into.push({slot:w[1], to:w[2], lid:w[3] === "lid"}); continue; }
         if (w[0] === "face" && /^[A-D]$/.test(w[1])) { out.faceOf[w[1]] = w[2] === "l" ? -1 : 1; continue; }
         if (w[0] === "face") { out.face = w[1] === "l" ? -1 : 1; continue; }

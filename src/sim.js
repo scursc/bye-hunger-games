@@ -36,15 +36,20 @@ const STAT = [
     "[A] does some stretches. Several things crack. Everything feels better.", "[A] sits in the shade and lets [A:his] heart rate come back down.", "[A] finds a quiet corner and does nothing for an hour. Best hour of the Games."], need:"A", heal:["A",15]}
 ];
 const APTITUDE = {
-  str:["[A] lifts a heavy pack with one hand and immediately pretends it was empty.", "[A] does a one-handed push-up and quietly checks if anybody saw."],
-  wit:["[A] draws a map in the dirt, spots an error, and blames the dirt.", "[A] sorts supplies into three piles and labels one of them deeply suspicious."],
-  luck:["[A] tosses a crumb over [A:his] shoulder. It lands in [A:his] pocket.", "[A] catches a falling snack without looking and decides to retire undefeated."]};
+  str:["[A] lifts a heavy pack with one hand and immediately pretends it was empty.", "[A] does a one-handed push-up and quietly checks if anybody saw.", "[A] lifts a plank over [A:his] head just to see if [A:he] can. [A:He] can. [A:He] keeps holding it, just in case.", "[A] twists the cap off a stuck bottle on the first try, then pretends it was already loose.", "[A] carries every bag [A:he] can find at once, takes four steps, and calls it training."],
+  wit:["[A] draws a map in the dirt, spots an error, and blames the dirt.", "[A] sorts supplies into three piles and labels one of them deeply suspicious.", "[A] builds a tiny alarm out of a spoon and some string. It goes off once, at [A].", "[A] counts the supplies twice, writes it all down, and gets two different totals.", "[A] wins a debate against [A:himself] and is still annoyed about the losing side."],
+  luck:["[A] tosses a crumb over [A:his] shoulder. It lands in [A:his] pocket.", "[A] catches a falling snack without looking and decides to retire undefeated.", "[A] walks the whole way with [A:his] eyes closed and somehow doesn't bump into anything.", "[A] plays rock-paper-scissors against [A:himself] and wins both times.", "[A] gets lost on purpose and still ends up exactly where [A:he] meant to go."]};
 const COMBO = [
   {stats:["str","wit"], text:"[A] uses a spoon as a lever and lifts a heavy pack without breaking a sweat."},
   {stats:["wit","luck"], text:"[A] sketches a map just as a falling crumb lands exactly where the supplies are."},
-  {stats:["str","luck"], text:"[A] lands a full backflip, sticks the landing, and feels ready for another round.", heal:8}
+  {stats:["str","luck"], text:"[A] lands a full backflip, sticks the landing, and feels ready for another round.", heal:8},
+  {stats:["str","wit"], text:"[A] works out the smartest way to lift a heavy box, explains it out loud to nobody, then lifts it with one hand."},
+  {stats:["wit","luck"], text:"[A] guesses the combination to a locked box on the first try. It was 1234. [A] still counts it."},
+  {stats:["str","luck"], text:"[A] slips, turns it into a cartwheel, and sticks the landing like it was the plan all along."},
+  {stats:["str","wit","luck"], text:"[A] is strong, smart, and lucky, and spends a whole hour trying very hard not to brag about it. [A:He] fails."}
 ];
-const DISTRICT_GRIEF = ["[A] hears what happened to [B] and sets aside a moment for [A:his] district partner.", "[A] misses hearing [B] say their district number like it was a team chant."];
+const DISTRICT_GRIEF = ["[A] hears what happened to [B] and sets aside a moment for [A:his] district partner.", "[A] misses hearing [B] say their district number like it was a team chant.",
+  "[A] counts who's left from [A:his] district. It doesn't take long.", "[A] finds out about [B] and says okay four times, quieter each time.", "[A] saves [B] a seat out of habit, then remembers.", "[A] hears about [B] and stares at nothing for a while. District pride is a solo act now."];
 const KITUSE = ["[A] uses [A:his] first-aid kit and gets back on [A:his] feet.", "[A] patches [A:himself] up with a medkit and some optimism.", "[A] bandages [A:his] own arm with surprising skill.",
   "[A] uses [A:his] first-aid kit and puts a cartoon band-aid on the worst of it.", "[A] disinfects every scrape and narrates the whole thing like a medical drama.", "[A] patches [A:himself] up, then rewards [A:himself] with a lollipop from the kit."];
 // The sign that comes before anyone starves (sim: hungerShown).
@@ -89,7 +94,7 @@ function create(S, cast, opt = {}){
   for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, mood:"calm", weapon:0, kit:0, food:0, kills:0, alive:true, place:0, hungry:0, hungerShown:false};
   const RX = new RegExp("\\b(" + NAMES.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")\\b", "g");
   // an event's text, and the template it came from (src: how act.js finds the line's staging, stage.js)
-  const said = (t, map) => ({text:fill(t, map), src:t});
+  const said = (t, map) => { const s = t.includes("|") ? compile(t).text : t; return {text:fill(s, map), src:s}; };   // a tagged line from a raw pool: compiled, so its |tags never show and it opens its thread (a bare text isn't, or it would replace its tagged twin in byText)
   const fill = (t, map) => smart(recount(t.replace(/\[([A-D])(?::(\w+))?\]/g, (m, k, f) => { const n = map[k]; return f ? (PR[T[n].g][f] || m) : n; }).replace(/\{corn\}/g, S.corn || "the Cornucopia"), N));
   const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[], bond:{}, met:{}, mourn:[], grudge:[], threads:[], knows:{}, inside:{},
     pendingPower:null, powersUsed:new Set(), feastDone:false, nextArena:ri(2,3), story: opt.story && S.story ? S.story.slice() : null, storyIdx:0, place:N, since:[], winner:null, over:false};
@@ -103,13 +108,14 @@ function create(S, cast, opt = {}){
   // one romance per tribute, and only a couple or two per game
   const canLove = (a, b) => { const ls = Object.values(G.bond).filter(x => x.kind === "love"); return ls.length < Math.max(1, Math.round(N / 12)) && !ls.some(x => [a, b].includes(x.a) || [a, b].includes(x.b)); };
   // a line nobody has heard yet if possible; lines that say "bro" only go to two guys
-  const line = (arr, ns) => { const ok = arr.filter(s => !/\bbro/i.test(s) || ns.every(n => T[n].g === "m")), fresh = ok.filter(s => !G.used.has(s)), s = pk(fresh.length ? fresh : ok); G.used.add(s); return s; };
+  const line = (arr, ns) => { const ok = arr.filter(s => !/\|need=/.test(s) && (!/\bbro/i.test(s) || ns.every(n => T[n].g === "m"))), fresh = ok.filter(s => !G.used.has(s)), s = pk(fresh.length ? fresh : ok); G.used.add(s); return s; };   // payoff lines only play through payoff()
 
   /* ---- how stats tip the odds (5 is neutral) ---- */
   const lim = x => Math.max(.25, x);
   const vW = n => { const t = T[n]; return (t.hp < 25 ? 4 : t.hp < 50 ? 2 : 1) * (t.weapon ? .45 : 1) * (n === G.sponsor && t.kit ? .7 : 1) * lim(1.55 - .11 * t.str) * lim(1.45 - .09 * t.luck); };
   const envW = n => { const t = T[n]; return (t.hp < 25 ? 3 : t.hp < 50 ? 1.6 : 1) * lim(1.6 - .12 * t.wit) * lim(1.45 - .09 * t.luck); };
-  const kW = n => { const t = T[n]; return (t.weapon ? 3 : 1) * (t.hp > 60 ? 1.5 : t.hp < 30 ? .5 : 1) * (1 + .3 * t.kills) * (.35 + .13 * t.str) * (.8 + .04 * t.wit); };
+  const MOODFADE = {hopeful:4, wary:4, shaken:3, grieving:8}, feel = (n, m) => { T[n].mood = m; T[n].moodN = G.evN || 0; };   // events later, a mood fades to calm
+  const kW = n => { const t = T[n]; return ({wary:1.3, shaken:.6, grieving:.6, hopeful:.8}[t.mood] || 1) * (t.weapon ? 3 : 1) * (t.hp > 60 ? 1.5 : t.hp < 30 ? .5 : 1) * (1 + .3 * t.kills) * (.35 + .13 * t.str) * (.8 + .04 * t.wit); };
   const findW = n => (T[n].wit + T[n].luck) / 10;
   const hurtW = n => lim(1.6 - .12 * T[n].luck);
 
@@ -320,7 +326,7 @@ function create(S, cast, opt = {}){
     const sizes = [1,1,1,2,2,2,2,3,3,4], n = free.length, k = Math.min(n, pk(sizes));
     const fitsGroup = t => !t.group || free.filter(n => T[n].g === t.group).length >= t.slots.length;
     // now and then, a setup that can pay off later
-    const t = (G.threads.length < 4 && R() < .13 && choose([[[GEN.any,1],[GEN.night,1]], t => t.open && !G.used.has(t.s) && t.slots.length <= n])) || choose([ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length === k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && fitsGroup(t) && t.slots.length <= n]) || compile("[A] keeps a low profile.");
+    const t = (G.threads.length < 4 && R() < .2 && choose([[[GEN.any,1],[GEN.night,1]], t => t.open && !G.used.has(t.s) && t.slots.length <= n])) || choose([ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length === k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && fitsGroup(t) && t.slots.length <= n]) || compile("[A] keeps a low profile.");
     const group = t.group ? free.filter(n => T[n].g === t.group) : free;
     const fs = shuf(group.slice()), map = {}; t.slots.forEach((s, i) => map[s] = fs[i]);
     const who = t.slots.map(s => map[s]); who.forEach(n => ph.free.delete(n)); G.used.add(t.s);
@@ -334,7 +340,8 @@ function create(S, cast, opt = {}){
   G.fateText = n => { const f = G.fate[n]; if (!f) return T[n].alive ? "Alive" : ""; return f.by && f.by.length ? "Killed by " + f.by.join(" and ") : smart(f.cause || "Eliminated"); };
   G.clock = () => { const p = G.ph; if (!p) return "D1 08:00"; const [a, b] = p.clock; const f = p.startFree ? 1 - p.free.size / p.startFree : 1; const m = Math.round(a + (b - a) * Math.min(1, f)); const d = Math.floor(m / 1440), mm = m % 1440; return `D${(G.day + d) || 1} ${String(Math.floor(mm / 60)).padStart(2, "0")}:${String(mm % 60).padStart(2, "0")}`; };
   G.introText = t => smart(recount(t || "", N));
-  G.saw = (n, v) => { if (T[n] && T[n].alive) learn(n, v); };   // the app: n was in shot when v died
+  G.bondOf = bondOf;
+  G.saw = (n, v) => { if (T[n] && T[n].alive) { learn(n, v); if (/calm|hopeful/.test(T[n].mood)) feel(n, "shaken"); } };   // the app: n was in shot when v died
   // Next beat to play: {type:"card"|"event"|"fallen"|"winner", e?}
   G.next = () => {
     if (G.over) return null;
@@ -353,10 +360,11 @@ function create(S, cast, opt = {}){
     if (tc && tc.open) G.threads.push({kind:tc.open, who:Object.fromEntries(tc.slots.map((k, i) => [k, e.who[i]])), ev:G.evN});
     for (const a of e.who) for (const b of e.who) if (a < b) { G.met[key(a, b)] = 1; const x = bondOf(a, b); if (x) x.last = G.evN; }
     for (const n of e.who) {
-      if (fx.hurt?.[0] === n || fx.steal?.[1] === n) T[n].mood = "wary";
-      else if (e.vict.length && !e.by.includes(n)) T[n].mood = "shaken";
-      else if (fx.heal?.[0] === n || fx.bond || fx.give?.[0] === n) T[n].mood = "hopeful";
+      if (fx.hurt?.[0] === n || fx.steal?.[1] === n || e.by.includes(n) && e.vict.length) feel(n, "wary");   // hurt, robbed, or just killed someone: watching their back
+      else if (e.vict.length) feel(n, "shaken");
+      else if (fx.heal?.[0] === n || fx.bond || fx.give?.[0] === n) feel(n, "hopeful");
     }
+    for (const n of alive()) if (T[n].mood !== "calm" && G.evN - (T[n].moodN || 0) > MOODFADE[T[n].mood]) T[n].mood = "calm";
     if (fx.give) { const [n, it] = fx.give; T[n][it] += it === "food" ? 2 : 1; }
     if (fx.hurt) { const [n, d] = fx.hurt; T[n].hp = Math.max(5, T[n].hp - d); }
     if (fx.heal) { const [n, d] = fx.heal; T[n].hp = Math.min(100, T[n].hp + d); }
@@ -373,12 +381,12 @@ function create(S, cast, opt = {}){
       G.since.push(v); for (const n of e.who) learn(n, v);
       // a close friend or partner grieves, and remembers who did it
       for (const x of Object.values(G.bond)) { const p = x.a === v ? x.b : x.b === v ? x.a : null;
-        if (p && T[p].alive && !killers.includes(p)) { G.mourn.push({a:p, b:v, kind:x.kind}); for (const k of killers) G.grudge.push({a:p, b:k, c:v}); } }
+        if (p && T[p].alive && !killers.includes(p)) { feel(p, "grieving"); G.mourn.push({a:p, b:v, kind:x.kind}); for (const k of killers) G.grudge.push({a:p, b:k, c:v}); } }
       if (!G.story) for (const p of alive()) {
         const mate = T[p];
         if (mate.d !== t.d || killers.includes(p) || G.mourn.some(m => m.a === p && m.b === v)) continue;
         if (R() < .25 + (mate.wit + t.wit + mate.luck) / 60) {
-          mate.mood = "grieving"; G.mourn.push({a:p, b:v, kind:"district"});
+          feel(p, "grieving"); G.mourn.push({a:p, b:v, kind:"district"});
           for (const k of killers) G.grudge.push({a:p, b:k, c:v});
         }
       }

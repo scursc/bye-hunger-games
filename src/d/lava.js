@@ -32,7 +32,7 @@ STAGE.add("lava", {
   "[A] watches the lava glow and finds it kind of relaxing.": "at corn; A look ~q > .5 A sit ~zz",
   "[A] counts lava bubbles to fall asleep.": "at couch; A sit ~dots > .58 A sleep ~zz",
   "[A] shoves [B] off the couch in the middle of the night.": "at couch; close; A guard; B sleep ~zz > .32 A shove at B ~bang > .45 into B lava",
-  "[A] sleepwalks. Even asleep, [A:he] should have known.": "at couch; face r; A walk to +135 ~zz > .64 into A lava",
+  "[A] sleepwalks. Even asleep, [A:he] should have known.": "at couch; face r; A sleepwalk to +135 ~zz > .64 into A lava",
   "[A] stays on the ottoman. The ottoman is now under lava.": "at ottoman; A sit ~zz > .52 A scared ~bang2 > .65 into A lava",
   "[A] and [B] climb the bookshelf. It's decorative, but today it holds.": "at recliner; A,B climb to shelf ~sweat > .75 A,B wave ~star",
   "[A] pushes [B] off the last dry chair.": "at armchair; close; A guard; B scared ~bang2 > .32 A shove at B ~bang > .48 into B lava"

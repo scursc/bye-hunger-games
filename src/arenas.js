@@ -53,10 +53,11 @@ function seg7(x, s, X, Y, h, l){
 const CT = 312, FL = 334, END = 5720;   // counter top, feet
 const lever = (x, X, down) => { box(x, .16, X, 196, X + 8, 296); rr(x, X - 6, down ? 270 : 214, 34, 14, 4, .62); };
 SCENE.add("tiny", {
-  w:5900, standEnd:END - 30, name:"KITCHEN COUNTER",
+  w:5900, standStart:410, standEnd:END - 30, name:"KITCHEN COUNTER",   // the counter runs from the fridge's side (x 400) to its end
   floorAt(x, {sink}){
     if (x >= sink.x0 && x <= sink.x1) return sink.y;
     if (x >= END) return x >= END + 4 ? 404 : H + 80;
+    if (x < 400) return H + 80;   // in front of the fridge door: nothing to stand on
     return FL;
   },
   // Physical tops wider than a staging zone, or without a scene of their own.
@@ -69,7 +70,7 @@ SCENE.add("tiny", {
     {id:"cake", x0:3196, x1:3584, y:236, feast:1}, {id:"caketop", x0:3264, x1:3516, y:172, feast:1}
   ],
   zones:[
-    {id:"fridge", name:"FRIDGE DOOR", x0:80, x1:335, y:FL},
+    {id:"fridge", name:"FRIDGE DOOR", x0:410, x1:570, y:FL, holds:[357, 262]},   // on the counter beside it; holds: where climbers go up (the handle, the magnet under the recipe card)
     {id:"bread", name:"BREAD BAG", x0:610, x1:980, y:FL, in:{x:780, y:236, w:150}},
     {id:"bagtop", name:"TOP OF THE BREAD BAG", x0:700, x1:900, y:212, only:1},
     {id:"toaster", name:"TOASTER", x0:1030, x1:1300, y:FL, in:{x:1110, y:166, w:38}},   // in: where something goes in (stage.js "into")
@@ -83,7 +84,7 @@ SCENE.add("tiny", {
     {id:"micro", name:"MICROWAVE", x0:3180, x1:3600, y:FL},
     {id:"jar", name:"COOKIE JAR", x0:3640, x1:3950, y:FL, in:{x:3790, y:58, w:124}},
     {id:"stove", name:"STOVE", x0:4010, x1:4630, y:FL},
-    {id:"salt", name:"SALT SHAKER", x0:4660, x1:4800, y:FL},
+    {id:"salt", name:"SALT SHAKER", x0:4670, x1:4800, y:FL},   // centred on the painted shaker (4690-4780)
     {id:"sponge", name:"SPONGE", x0:4840, x1:4900, y:296},
     {id:"sink", name:"SINK", x0:4960, x1:5420, y:372, only:1, in:{x:5160, y:372, w:60, drain:1}},
     {id:"tape", name:"TAPE ROLL", x0:5460, x1:5600, y:FL},

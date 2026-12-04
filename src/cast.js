@@ -6,8 +6,9 @@ window.CAST = (() => {
   const KEY = "bhg.cast.v1";
   // Accessories (drawn by scene.js ACC). Left on random, the name picks one, so the same tribute looks the same every game.
   const ACC = ["tophat", "cap", "partyhat", "propeller", "viking", "crown", "chef", "headphones", "antennae", "groucho", "mustache", "beard", "shades", "clownnose", "tie", "bowtie", "cape", "backpack", "wings", "floatie"];
-  const accOf = c => { if (ACC.includes(c.acc)) return c.acc; if (c.name === "Jen") return "headphones"; let h = 2166136261; for (const ch of c.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);   // FNV-1a, then mixed so similar names spread out
-    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return ACC[(h >>> 0) % ACC.length]; };
+  const accOf = c => { if (ACC.includes(c.acc)) return c.acc; let h = 2166136261; for (const ch of c.name) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);   // FNV-1a, then mixed so similar names spread out
+    h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; const a = ACC[(h >>> 0) % ACC.length], hair = /mustache|beard|groucho/;   // random, but no fake facial hair on the women (Jen's groucho looked wrong)
+    const ok = ACC.filter(q => !hair.test(q)); return c.g === "f" && hair.test(a) ? ok[(h >>> 0) % ok.length] : a; };
   const clean = c => ({name:String(c.name || "").trim().slice(0, 14), d:Math.max(1, Math.min(99, c.d | 0 || 1)), g:c.g === "f" ? "f" : "m",
     str:Math.max(1, Math.min(10, c.str | 0 || 5)), wit:Math.max(1, Math.min(10, c.wit | 0 || 5)), luck:Math.max(1, Math.min(10, c.luck | 0 || 5)), ...(ACC.includes(c.acc) ? {acc:c.acc} : {})});
   function load(){
