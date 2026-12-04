@@ -118,12 +118,12 @@ const POSE = {
   snag:(t, p, f) => ({...POSE.catch(), incoming:Math.max(0, 1 - t / .5), prop:t >= .5 ? f.strike : ""}),
   pocket:(t) => ({...POSE.stand(t, 0), prop:"", incoming:Math.max(0, 1 - t / .5), pocket:1}),
   pushup: (t) => {
-    const dip = (1 - Math.cos(t * Math.PI * 2)) / 2;
+    const dip = (1 - Math.cos(t * Math.PI * 4)) / 2;
     return {prop:"", joints:{
       hip:[-8, -16 + 8 * dip], shoulder:[20 - 5 * dip, -28 + 19 * dip],
       head:[32 - 5 * dip, -30 + 19 * dip],
       legs:[[[ -24, -9 + 4 * dip], [-43, -3]], [[-22, -7 + 3 * dip], [-39, -3]]],
-      arms:[[[8 - 4 * dip,-22 + 14 * dip],[-3,-17 + 8 * dip]], [[20 - 15 * dip,-15 + 4 * dip],[22,-3]]]
+      arms:[[[3,-40 + 14 * dip],[-8,-23 + 8 * dip]], [[20 - 15 * dip,-15 + 4 * dip],[22,-3]]]
     }};
   },
   flipland:(t) => {
@@ -132,6 +132,7 @@ const POSE = {
   },
   sketch: (t) => ({hipY:-23, lean:.63, head:[3,4], legs:[[1.4,1.2],[0,1.5]], arms:[[1.15,.9],[.7 + .2 * S(t * 11),1.15]]}),
   backflip:(t) => ({rot:-Math.PI * 1.35 * Math.min(1, 1.45 * t), rise:Math.sin(Math.PI * Math.min(1, 1.45 * t)) * 64, hipY:-39, legs:[[.8, 1.4], [.7, 1.3]], arms:[[2.4, .7], [-2.4, .7]]}),
+  trip:(t) => { const u = Math.min(1, t * 2); return {rot:1.48*u, hipY:-36, legs:[[.45,1.45],[-.45,.9]], arms:[[1.55*u,.2],[1.8*u,.3]]}; },
   tumble:  (t, p, f) => ({rot:(f && f.spin) || 0, legs:[[.9, 1.1], [-.7, .8]], head:[0, 1], arms:[[2.7, .5], [-2.5, .6]]}),
   // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
   // f.fall = {t0, dur, kind} times it.
@@ -144,7 +145,7 @@ const POSE = {
 POSE.attack = POSE.punch;
 const LEGS = [[.2, 0], [-.2, 0]], ARMS = [[-.5, .25], [.5, -.25]];
 // strikes that play once in a scene (cycles a second): app.js times the hit from these (IMPACT)
-const ONCE = {backflip:1.45, flipland:1.45, pushup:1, snag:1, pocket:1, punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
+const ONCE = {trip:2,backflip:1.45, flipland:1.45, pushup:1, snag:1, pocket:1, punch:2.2, stab:1.8, slash:1.4, thrust:1.5, swing:1.1, shoot:.9, throw:1.1, shove:2, highfive:1.4};
 const ITEM = "#00ff00";   // marks what someone holds on the figure layer: ascii() draws it in the item colour
 
 /* ---------- what people hold ---------- */
@@ -274,6 +275,7 @@ function person(x, f, t){
     return j?.arms[i][1] || hd;
   };
   const acc = ACC[f.acc], body0 = x.fillStyle;
+  if (f.pack && f.acc !== "backpack") { x.fillStyle = x.strokeStyle = accTone(f); ACC.backpack.draw(x,head,sh,hip,t); x.fillStyle = x.strokeStyle = body0; }
   if (acc && acc.back) { x.fillStyle = x.strokeStyle = accTone(f); acc.draw(x, head, sh, hip, t + ph); x.fillStyle = x.strokeStyle = body0; }
   x.lineWidth = 7.5; q.legs.forEach(leg);
   x.lineWidth = 13; x.beginPath(); x.moveTo(hip[0], hip[1] - 3); x.lineTo(sh[0], sh[1] + 2); x.stroke();
@@ -307,9 +309,9 @@ function person(x, f, t){
   // what's happened to them (app.js: f.hurt 1-3 from their HP, f.band after a first-aid kit, f.coat = frosting or flour)
   if (f.coat) { x.fillStyle = x.strokeStyle = body; for (const [dx, dy, r] of [[-4, -7, 4.6], [3, -8, 4], [-7, 0, 3.4], [sh[0] - head[0] - 7, sh[1] - head[1] + 1, 4], [sh[0] - head[0] + 7, sh[1] - head[1] + 2, 3.6]]) ge(x, [head[0] + dx, head[1] + dy], r, r, 0);
     gl(x, 3, [sh[0] + 6, sh[1] + 2], [sh[0] + 7, sh[1] + 12]); }
-  if (f.hurt || f.band) { if (f.injury === "eye") {
+  if (f.injury || f.hurt || f.band) { if (f.injury === "eye") {
       x.fillStyle = "#8540ff";
-      ge(x, [head[0] + 3.6, head[1] + .7], 3.5, 2.1, -.25);
+      ge(x, [head[0] + 3.6, head[1] + .7], 3, 1.6, -.25);
     }
     if (f.band) { x.strokeStyle = "#ff8080"; gl(x, 4, [hand[0] * .64 + sh[0] * .36 - 3, hand[1] * .64 + sh[1] * .36], [hand[0] * .64 + sh[0] * .36 + 3, hand[1] * .64 + sh[1] * .36 - 2]); } }
   x.restore();
@@ -342,6 +344,12 @@ const SETS = {
   eggshell:(x, X, Y) => { tub(x, X, Y, 24, 18); gp(x, [X - 24, Y - 18], [X - 14, Y - 26], [X - 6, Y - 18], [X + 4, Y - 27], [X + 12, Y - 18], [X + 24, Y - 18]); },
   spoon:   (x, X, Y, d) => { tub(x, X, Y, 26, 12); gl(x, 4, [X - 24 * d, Y - 10], [X - 70 * d, Y - 22]); },
   teabag:  (x, X, Y) => { rr(x, X - 17, Y - 34, X + 17, Y); gl(x, 1.4, [X, Y - 34], [X + 6, Y - 70]); rr(x, X + 2, Y - 80, X + 12, Y - 68); },
+  saltcover:(x) => {
+    // Reveal the painted shaker in front of the crouching group.
+    x.save(); x.globalCompositeOperation = "destination-out";
+    x.beginPath(); x.roundRect(4690,160,90,170,12); x.fill();
+    x.beginPath(); x.roundRect(4686,140,98,30,10); x.fill(); x.restore();
+  },
   shaker:  (x, X, Y) => { rr(x, X - 16, Y - 74, X + 16, Y); ge(x, [X, Y - 74], 16, 8, 0); },
   cup:     (x, X, Y, d) => { gp(x, [X - 30, Y], [X - 22, Y - 42], [X + 22, Y - 42], [X + 30, Y]); gl(x, 5, [X + 26 * d, Y - 30], [X + 46 * d, Y - 26]); },   // upside down, over them
   raft:(x, X, Y) => {
@@ -547,8 +555,41 @@ const GEN = id => ({
 });
 
 /* ---------- ASCII readout ---------- */
+// A pair of usable landmarks at the far end of each map. The kitchen has its own chair and drop there.
+const extensions = {
+  lava:["Laundry basket","Ironing board"], dino:["Fossil crate","Field workbench"],
+  chat:["Draft folder","Archived thread"], haunted:["Steamer trunk","Seance table"],
+  pirates:["Cargo chest","Dock bench"], finals:["Equipment locker","Lab table"],
+  thanksgiving:["Picnic hamper","Dessert table"], warehouse:["Shipping crate","Packing bench"],
+  dmv:["Records cabinet","Forms counter"]
+};
+function expandedArena(id, original){
+  const names = extensions[id];
+  if (!names) return original;
+  const start = original.w, floor = original.floor ?? 344;
+  const raised = names.map((name,i) => ({id:i ? "worktable" : "storage", name:name.toUpperCase(),
+    x0:start+100+i*320, x1:start+285+i*320, y:floor-(i ? 100 : 66)}));
+  return {...original, w:start+720, zones:original.zones.concat(raised),
+    floorAt(x,Z){ return x < start && original.floorAt ? original.floorAt(x,Z) : floor; },
+    paint(x,L){
+      original.paint.call(original,x,L);
+      vgrad(x,start,0,this.w,floor,.14*L.amb+.05,.24*L.amb+.08);
+      box(x,.24,start,floor,this.w,H);
+      for (const [i,z] of raised.entries()) {
+        if (i) {
+          box(x,.36,z.x0+8,z.y,z.x0+21,floor); box(x,.36,z.x1-21,z.y,z.x1-8,floor);
+        } else {
+          box(x,.32,z.x0,z.y,z.x1,floor);
+          for (const offset of [16,148]) box(x,.53,z.x0+offset,z.y,z.x0+offset+8,floor);
+        }
+        piece(x,z.x0,z.y,z.x1,z.y+10,3,.58);
+      }
+    },
+    live(x,t,L,v){ original.live.call(id === "lava" ? this : original,x,t,L,v); }
+  };
+}
 function view(id){
-  const AR = A[id] || GEN(id);
+  const AR = expandedArena(id, A[id] || GEN(id));
   const stat = document.createElement("canvas"), samp = document.createElement("canvas"), figc = document.createElement("canvas");
   const sx = samp.getContext("2d", {willReadFrequently:true}), fx = figc.getContext("2d", {willReadFrequently:true});
   let statKey = "";
@@ -580,8 +621,11 @@ function view(id){
       g.addColorStop(0, "rgba(255,255,255,.34)"); g.addColorStop(1, "rgba(255,255,255,0)"); sx.fillStyle = g; sx.fillRect(cx - 190, z.y - 250, 380, 380); }
     fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, sw, sh);
     fx.setTransform(k, 0, 0, k, -v.x0 * k, -v.y0 * k);
-    for (const f of figs) { if (f.x < v.x0 - 200 || f.x > v.x0 + v.vw + 200) continue; const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; if (f.clipY != null) { fx.save(); fx.beginPath(); fx.rect(-1e4, -1e4, 2e4, f.clipY + 1e4); fx.clip(); }   // sinking into something: only what's above its rim shows
-      (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); if (f.clipY != null) fx.restore(); }
+    for (const f of figs) { if (f.x < v.x0 - 200 || f.x > v.x0 + v.vw + 200) continue; const tn = Math.round(255 * (f.tone == null ? 1 : f.tone)); fx.fillStyle = `rgb(${tn},${tn},${tn})`; const basin = id === "tiny" && !f.kind && f.y >= 368 && f.x >= 4960 && f.x <= 5420 && !["row","sit"].includes(f.pose);
+      const clip = f.clipY ?? (basin ? 360 : null);
+      if (clip != null) { fx.save(); fx.beginPath(); fx.rect(-1e4, -1e4, 2e4, clip + 1e4); fx.clip(); }   // sinking into something: only what's above its rim shows
+      (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); if (clip != null) fx.restore();
+      if (basin) { fx.fillStyle = gy(.48); fx.fillRect(f.x - 17,360,34,2); } }
     ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw);
     return {v, at:(wx, wy) => ({c:area.c + (wx - v.x0) / v.vw * area.w, r:area.r + (wy - v.y0) / v.vh * area.h})};
   }
@@ -605,8 +649,8 @@ function ascii(g, area, d, fd, sw){
     const i = cy * w + cx; Lm[i] = s / 2040; Tp[i] = tp / 1020; Bt[i] = (s - tp) / 1020; F[i] = f / 2040; FT[i] = fw ? ft / fw / 255 : 0; Q[i] = q; IQ[i] = iq; BQ[i] = bq; HZ[i] = hc >= 3;
   }
   const ctx = g.ctx, cw = g.cw, ch = g.ch, X0 = area.c * cw, Y0 = area.r * ch;
-  const rows = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" ")));
-  const rows0 = rows, rowsH = LCOL.map(() => Array.from({length:h}, () => new Array(w).fill(" "))), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [], bruises = [], bandages = [];
+  const rows = LCOL.map(() => new Array(h));
+  const rows0 = rows, rowsH = LCOL.map(() => new Array(h)), rects0 = LCOL.map(() => []), rectsH = LCOL.map(() => []), items = [], bruises = [], bandages = [];
   let rects = rects0;   // [x, y, w, h] in px
   const at = (A, x, y) => A[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
   const edge = (A, x, y) => {
@@ -635,7 +679,7 @@ function ascii(g, area, d, fd, sw){
       if (Math.abs(Tp[i] - Bt[i]) > .28) c = Bt[i] > Tp[i] ? "_" : "^";
       else if (m > 1.1) c = dirCh(gx, gyy);
       else c = RAMP70[Math.max(1, Math.min(RAMP70.length - 1, Math.round(v * (RAMP70.length - 1))))];
-      rows[lvl][y][x] = c; continue;
+      (rows[lvl][y] ||= new Array(w).fill(" "))[x] = c; continue;
     }
     const lt = lvlOf(Tp[i]), lb = lvlOf(Bt[i]);
     if (STYLE === "half" || lt >= 5 || lb >= 5) {      // light sources (lava, lamps): solid half blocks
@@ -646,9 +690,9 @@ function ascii(g, area, d, fd, sw){
     if (lvl < 0) continue;                              // everything else: letters, dense only where it's lit
     const [m, gx, gyy] = edge(Lm, x, y);
     const tv = Math.pow(Math.min(1, v / .72), 1.5);
-    if (Math.abs(Tp[i] - Bt[i]) > .22 && Math.max(Tp[i], Bt[i]) > .25) rows[Math.min(6, lvl + 1)][y][x] = Bt[i] > Tp[i] ? "_" : "^";
-    else if (m > .7 && v > .14) rows[Math.min(6, lvl + 1)][y][x] = dirCh(gx, gyy);
-    else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) rows[lvl][y][x] = RAMP[Math.min(RAMP.length - 1, q)]; }
+    if (Math.abs(Tp[i] - Bt[i]) > .22 && Math.max(Tp[i], Bt[i]) > .25) (rows[Math.min(6, lvl + 1)][y] ||= new Array(w).fill(" "))[x] = Bt[i] > Tp[i] ? "_" : "^";
+    else if (m > .7 && v > .14) (rows[Math.min(6, lvl + 1)][y] ||= new Array(w).fill(" "))[x] = dirCh(gx, gyy);
+    else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) (rows[lvl][y] ||= new Array(w).fill(" "))[x] = RAMP[Math.min(RAMP.length - 1, q)]; }
   }
   for (const [R, col] of [[rects0, k => g.C[LCOL[k]]], [rectsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { if (!R[k].length) continue; ctx.fillStyle = col(k); for (const [rx, ry, rw, rh] of R[k]) ctx.fillRect(rx, ry, rw, rh); }
   ctx.fillStyle = "#5c416d"; for (const [rx, ry, rw, rh] of bruises) ctx.fillRect(rx, ry, rw, rh);
@@ -657,7 +701,7 @@ function ascii(g, area, d, fd, sw){
   ctx.font = g.font; ctx.textBaseline = "alphabetic";
   const base = Math.round(ch * .8);
   for (const [RW, col] of [[rows0, k => g.C[LCOL[k]]], [rowsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { ctx.fillStyle = col(k);
-    for (let y = 0; y < h; y++) { const s = RW[k][y].join(""); if (s.trim()) ctx.fillText(s, X0, Y0 + y * ch + base); } }
+    for (let y = 0; y < h; y++) { if (!RW[k][y]) continue; const s = RW[k][y].join(""); if (s.trim()) ctx.fillText(s, X0, Y0 + y * ch + base); } }
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },

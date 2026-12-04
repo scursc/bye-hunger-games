@@ -86,7 +86,7 @@ function create(S, cast, opt = {}){
   const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const wpick = (arr, w) => { const ws = arr.map(w); let r = R() * ws.reduce((s, x) => s + x, 0); for (let i = 0; i < arr.length; i++) if ((r -= ws[i]) <= 0) return arr[i]; return arr[arr.length - 1]; };
   const N = cast.length, NAMES = cast.map(c => c.name), T = {};
-  for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, weapon:0, kit:0, food:0, kills:0, alive:true, place:0, hungry:0, hungerShown:false};
+  for (const c of cast) T[c.name] = {name:c.name, g:c.g === "f" ? "f" : "m", d:c.d, str:c.str||5, wit:c.wit||5, luck:c.luck||5, hp:100, mood:"calm", weapon:0, kit:0, food:0, kills:0, alive:true, place:0, hungry:0, hungerShown:false};
   const RX = new RegExp("\\b(" + NAMES.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")\\b", "g");
   // an event's text, and the template it came from (src: how act.js finds the line's staging, stage.js)
   const said = (t, map) => ({text:fill(t, map), src:t});
@@ -291,7 +291,7 @@ function create(S, cast, opt = {}){
     const armed = free.find(n => T[n].weapon && !T[n].wUsed && G.evN - (T[n].wGot ?? G.evN) > 3);
     if (armed && free.length > 1 && R() < .6) { const B = pk(free.filter(n => n !== armed)); ph.free.delete(armed); ph.free.delete(B); T[armed].wUsed = 1;
       return {...said(line(WEAPONUSE, [armed, B]), {A:armed, B}), who:[armed, B], vict:[], by:[], wuse:armed}; }
-    const aptitude = !rush && R() < .13 && free.find(n => Math.max(T[n].str, T[n].wit, T[n].luck) >= 8);
+    const aptitude = !rush && R() < .22 && free.find(n => Math.max(T[n].str, T[n].wit, T[n].luck) >= 8);
     if (aptitude) {
       const a = T[aptitude], best = Math.max(a.str, a.wit, a.luck);
       const combos = COMBO.filter(e => e.stats.every(stat => a[stat] >= 8) && !G.used.has(e.text));
@@ -317,7 +317,7 @@ function create(S, cast, opt = {}){
         }
       }
     }
-    const sizes = [1,1,1,1,1,1,1,2,2,2,2,2,3,3,4], n = free.length, k = Math.min(n, pk(sizes));
+    const sizes = [1,1,1,2,2,2,2,3,3,4], n = free.length, k = Math.min(n, pk(sizes));
     const fitsGroup = t => !t.group || free.filter(n => T[n].g === t.group).length >= t.slots.length;
     // now and then, a setup that can pay off later
     const t = (G.threads.length < 4 && R() < .13 && choose([[[GEN.any,1],[GEN.night,1]], t => t.open && !G.used.has(t.s) && t.slots.length <= n])) || choose([ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length === k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= k], [ph.lists, t => !t.vict.length && fitsGroup(t) && t.slots.length <= n], [[[GEN.any,1]], t => !t.vict.length && fitsGroup(t) && t.slots.length <= n]) || compile("[A] keeps a low profile.");
@@ -352,6 +352,11 @@ function create(S, cast, opt = {}){
     for (const n of e.by) if (T[n].weapon) T[n].wUsed = 1;
     if (tc && tc.open) G.threads.push({kind:tc.open, who:Object.fromEntries(tc.slots.map((k, i) => [k, e.who[i]])), ev:G.evN});
     for (const a of e.who) for (const b of e.who) if (a < b) { G.met[key(a, b)] = 1; const x = bondOf(a, b); if (x) x.last = G.evN; }
+    for (const n of e.who) {
+      if (fx.hurt?.[0] === n || fx.steal?.[1] === n) T[n].mood = "wary";
+      else if (e.vict.length && !e.by.includes(n)) T[n].mood = "shaken";
+      else if (fx.heal?.[0] === n || fx.bond || fx.give?.[0] === n) T[n].mood = "hopeful";
+    }
     if (fx.give) { const [n, it] = fx.give; T[n][it] += it === "food" ? 2 : 1; }
     if (fx.hurt) { const [n, d] = fx.hurt; T[n].hp = Math.max(5, T[n].hp - d); }
     if (fx.heal) { const [n, d] = fx.heal; T[n].hp = Math.min(100, T[n].hp + d); }
@@ -373,7 +378,7 @@ function create(S, cast, opt = {}){
         const mate = T[p];
         if (mate.d !== t.d || killers.includes(p) || G.mourn.some(m => m.a === p && m.b === v)) continue;
         if (R() < .25 + (mate.wit + t.wit + mate.luck) / 60) {
-          G.mourn.push({a:p, b:v, kind:"district"});
+          mate.mood = "grieving"; G.mourn.push({a:p, b:v, kind:"district"});
           for (const k of killers) G.grudge.push({a:p, b:k, c:v});
         }
       }

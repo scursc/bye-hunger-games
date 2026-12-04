@@ -54,6 +54,20 @@ const CT = 312, FL = 334, END = 5720;   // counter top, feet
 const lever = (x, X, down) => { box(x, .16, X, 196, X + 8, 296); rr(x, X - 6, down ? 270 : 214, 34, 14, 4, .62); };
 SCENE.add("tiny", {
   w:5900, standEnd:END - 30, name:"KITCHEN COUNTER",
+  floorAt(x, {sink}){
+    if (x >= sink.x0 && x <= sink.x1) return sink.y;
+    if (x >= END) return x >= END + 4 ? 404 : H + 80;
+    return FL;
+  },
+  // Physical tops wider than a staging zone, or without a scene of their own.
+  ledges:[
+    {id:"spice", x0:2370, x1:2740, y:104}, {id:"spice", x0:2370, x1:2740, y:214},
+    {id:"sponge", x0:4810, x1:4930, y:296}, {id:"bagtop", x0:660, x1:900, y:212},
+    {id:"toaster", x0:1040, x1:1272, y:166}, {id:"house", x0:1800, x1:1980, y:196},
+    {id:"micro", x0:3170, x1:3620, y:40}, {id:"jar", x0:3642, x1:3938, y:44},
+    {id:"salt", x0:4690, x1:4780, y:140},
+    {id:"cake", x0:3196, x1:3584, y:236, feast:1}, {id:"caketop", x0:3264, x1:3516, y:172, feast:1}
+  ],
   zones:[
     {id:"fridge", name:"FRIDGE DOOR", x0:80, x1:335, y:FL},
     {id:"bread", name:"BREAD BAG", x0:610, x1:980, y:FL, in:{x:780, y:236, w:150}},
@@ -269,7 +283,7 @@ function rex(x, cx, fy, step, jaw){
   x.strokeStyle = gy(.4); x.lineWidth = 7; x.beginPath(); x.moveTo(cx - 40, fy - 142); x.lineTo(cx - 58, fy - 122); x.lineTo(cx - 50, fy - 112); x.stroke();
 }
 SCENE.add("dino", {
-  w:2000, name:"DINOSAUR ISLAND",
+  w:2000, floor:346, name:"DINOSAUR ISLAND",
   zones:[
     {id:"beach", name:"BEACH", x0:300, x1:520, y:344},
     {id:"corn", name:"SUPPLY CRATE", x0:640, x1:880, y:344},
@@ -350,7 +364,7 @@ function bubble(x, x0, y0, w, h, sent, lines = 2){
   for (let k = 0; k < lines; k++) box(x, sent ? .64 : .52, x0 + 18, y0 + 14 + k * 14, x0 + w - 24 - hash(x0 + k) * w * .35, y0 + 21 + k * 14);
 }
 SCENE.add("chat", {
-  w:1700, name:"THE GROUP CHAT",
+  w:1700, floor:355, name:"THE GROUP CHAT",
   zones:[
     {id:"reply", name:"REPLY THREAD", x0:100, x1:310, y:248},
     {id:"poll", name:"POLL", x0:400, x1:620, y:296},
@@ -399,7 +413,7 @@ SCENE.add("chat", {
 /* ---------- Haunted Mansion ---------- */
 const PORTRAITS = [[96, 70, 70, 96], [182, 54, 74, 112], [272, 74, 62, 88]];
 SCENE.add("haunted", {
-  w:1900, name:"GRAND HALL",
+  w:1900, floor:344, name:"GRAND HALL",
   zones:[
     {id:"portraits", name:"PORTRAITS", x0:90, x1:320, y:344},
     {id:"library", name:"LIBRARY", x0:420, x1:620, y:344},
@@ -479,6 +493,12 @@ function tentacle(x, bx, by, h, dir, t){
 }
 SCENE.add("pirates", {
   w:2000, name:"THE SHIP",
+  floorAt(x){
+    if (x >= 1150 && x <= 1420) return 223;
+    if (x >= 300 && x < 1150) return 287;
+    if (x >= 100 && x <= 232) return 293;
+    return H + 80;
+  },
   zones:[
     {id:"plank", name:"THE PLANK", x0:110, x1:196, y:293},
     {id:"cannons", name:"CANNONS", x0:300, x1:540, y:287},
