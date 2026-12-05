@@ -38,7 +38,7 @@ function seg7(x, s, X, Y, h, l){
   const w = h * .55, t = h * .15; let cx = X;
   for (const ch of s) { const on = SEG[ch] || "";
     const sg = {a:[0, 0, w, t], b:[w - t, 0, t, h / 2], c:[w - t, h / 2, t, h / 2], d:[0, h - t, w, t], e:[0, h / 2, t, h / 2], f:[0, 0, t, h / 2], g:[0, h / 2 - t / 2, w, t]};
-    for (const k in sg) { const [a, b, c, d] = sg[k]; box(x, on.includes(k) ? l : .06, cx + a, Y + b, cx + a + c, Y + b + d); }
+    for (const lit of [false, true]) for (const k in sg) if (on.includes(k) === lit) { const [a, b, c, d] = sg[k]; box(x, lit ? l : .06, cx + a, Y + b, cx + a + c, Y + b + d); }   // lit last, so an unlit bar never notches a lit one (a 1 read as "!")
     cx += w + t * 2.4; }
 }
 

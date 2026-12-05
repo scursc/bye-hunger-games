@@ -9,14 +9,21 @@ function forklift(x, fx, dir, beacon, l = 0){
   circ(x, fx - 30 * s, 334, 14, .14); circ(x, fx + 56 * s, 334, 14, .14); if (beacon) { circ(x, fx, 192, 7, .95); glow(x, fx, 192, 40, .2); }
 }
 SCENE.add("warehouse", {
-  w:2100, name:"WAREHOUSE STORE",
+  w:4400, name:"WAREHOUSE STORE",
   zones:[
     {id:"corn", name:"ENTRANCE PALLET", x0:170, x1:400, y:344},
     {id:"samples", name:"SAMPLES", x0:500, x1:690, y:344},
     {id:"aisle", name:"AISLE 12", x0:826, x1:1000, y:196},
     {id:"forklift", name:"FORKLIFT LANE", x0:1110, x1:1310, y:344},
     {id:"chicken", name:"ROTISSERIE", x0:1420, x1:1590, y:344},
-    {id:"checkout", name:"CHECKOUT", x0:1720, x1:1980, y:344}
+    {id:"checkout", name:"CHECKOUT", x0:1720, x1:1980, y:344},
+    {id:"tires", name:"TIRE CENTER", x0:2150, x1:2360, y:344},
+    {id:"tvwall", name:"TV WALL", x0:2470, x1:2730, y:344},
+    {id:"towels", name:"PAPER TOWELS", x0:2850, x1:3010, y:154},
+    {id:"hottub", name:"HOT TUB", x0:3130, x1:3310, y:264},
+    {id:"bakery", name:"BAKERY", x0:3510, x1:3730, y:344},
+    {id:"foodcourt", name:"FOOD COURT", x0:3860, x1:4060, y:344},
+    {id:"exit", name:"RECEIPT CHECK", x0:4110, x1:4240, y:344}
   ],
   paint(x, L){
     const a = L.amb, W = this.w, night = L.sky === "night";
@@ -45,6 +52,34 @@ SCENE.add("warehouse", {
       box(x, .36, cx + 100, 230, cx + 104, 262); box(x, .62, cx + 92, 218, cx + 118, 236); ln(x, cx + 10, 270, cx + 10, 150, 3.5, .38); box(x, .78, cx - 4, 136, cx + 24, 154); }
     const cart = cx => { x.strokeStyle = gy(.5); x.lineWidth = 3; x.strokeRect(cx, 270, 120, 56); x.beginPath(); for (let k = 1; k < 6; k++) { x.moveTo(cx + k * 20, 270); x.lineTo(cx + k * 20, 326); } x.moveTo(cx, 298); x.lineTo(cx + 120, 298); x.moveTo(cx + 120, 270); x.lineTo(cx + 138, 252); x.stroke(); circ(x, cx + 12, 336, 7, .3); circ(x, cx + 108, 336, 7, .3); };
     cart(410); cart(1620);
+    // tire center: dark service bay, tire stacks, one tire standing on display
+    box(x, .1, 2140, 130, 2390, 344); for (let y = 140; y < 340; y += 16) box(x, .16, 2140, y, 2390, y + 3);
+    for (let s = 0; s < 3; s++) for (let i = 0; i < 5 + s; i++) { const sx = 2152 + s * 74, sy = 344 - (i + 1) * 24; rr(x, sx, sy, 66, 22, 9, .5); box(x, .28, sx + 6, sy + 10, sx + 60, sy + 12); }
+    circ(x, 2338, 300, 44, .5); ln(x, 2200, 40, 2200, 90, 2, .34); ln(x, 2330, 40, 2330, 90, 2, .34); rr(x, 2180, 90, 170, 30, 4, .56); circ(x, 2338, 300, 28, .14); circ(x, 2338, 300, 18, .54); circ(x, 2338, 300, 6, .24);
+    // TV wall on a long display table (the screens are painted in live)
+    box(x, .1, 2448, 66, 2752, 290); rg(x, 2440, 296, 320, 48, 3, .44, .34); box(x, .56, 2436, 290, 2764, 298);
+    // pallet tower of paper towels; people stand on top
+    box(x, .34, 2830, 330, 3030, 344); for (let k = 0; k < 6; k++) box(x, .48, 2834 + k * 33, 330, 2856 + k * 33, 334);
+    for (let lv = 0; lv < 4; lv++) for (let b = 0; b < 2; b++) { const bx = 2834 + b * 98, by = 330 - (lv + 1) * 44;
+      rr(x, bx, by + 2, 94, 42, 5, .52); for (let r = 1; r < 5; r++) box(x, .36, bx + r * 19, by + 4, bx + r * 19 + 2.5, by + 42); box(x, .38, bx, by + 16, bx + 94, by + 26); }
+    // hot tub display with a patio umbrella and chair
+    rg(x, 3120, 272, 200, 72, 6, .46, .34); box(x, .6, 3112, 262, 3328, 272); for (let k = 0; k < 5; k++) box(x, .3, 3134 + k * 38, 282, 3138 + k * 38, 336);
+    box(x, .42, 3328, 316, 3362, 344); box(x, .42, 3328, 294, 3346, 316);
+    ln(x, 3420, 344, 3420, 150, 4, .42); poly(x, [[3340, 176], [3420, 122], [3500, 176]], .46); for (let k = 0; k < 4; k++) ln(x, 3340 + k * 40, 176, 3420, 124, 2, .3);
+    rr(x, 3440, 292, 50, 12, 3, .48); ln(x, 3446, 304, 3446, 344, 3.5, .44); ln(x, 3486, 304, 3486, 344, 3.5, .44); ln(x, 3488, 296, 3496, 250, 4, .44);
+    // bakery: bread racks, lit sheet-cake case, hanging sign
+    for (const ux of [3510, 3726]) box(x, .38, ux, 120, ux + 6, 236); for (const sy of [160, 206]) box(x, .44, 3510, sy, 3732, sy + 5);
+    for (const sy of [160, 206]) for (let k = 0; k < 8; k++) ell(x, 3534 + k * 27, sy - 10, 11, 9, .5);
+    rg(x, 3500, 290, 240, 54, 4, .42, .34); box(x, .72, 3506, 236, 3734, 290); box(x, .5, 3500, 230, 3740, 237);
+    for (let k = 0; k < 4; k++) { rr(x, 3516 + k * 56, 262, 46, 26, 3, .42); box(x, .56, 3516 + k * 56, 260, 3562 + k * 56, 265); }
+    ln(x, 3580, 40, 3580, 76, 2, .34); ln(x, 3660, 40, 3660, 76, 2, .34); rr(x, 3560, 76, 120, 30, 4, .56);
+    // food court: backlit hot dog sign, tables under umbrellas
+    for (const px of [3900, 4040]) box(x, .38, px, 140, px + 6, 168); rr(x, 3870, 62, 210, 80, 8, .72);
+    ell(x, 3975, 108, 78, 20, .42); ell(x, 3975, 100, 88, 10, .56); x.strokeStyle = gy(.3); x.lineWidth = 3; x.beginPath(); for (let k = 0; k <= 10; k++) x.lineTo(3905 + k * 14, 98 + (k % 2) * 5); x.stroke();
+    for (const tx of [3890, 4030]) { box(x, .5, tx - 34, 292, tx + 34, 298); ln(x, tx, 298, tx, 344, 4, .42); ln(x, tx, 292, tx, 196, 3, .42); poly(x, [[tx - 62, 218], [tx, 186], [tx + 62, 218]], .44); }
+    // exit: receipt checker podium, daylight doors, lit exit sign
+    rg(x, 4160, 272, 40, 72, 3, .46, .36); box(x, .58, 4154, 266, 4206, 274); box(x, .62, 4168, 256, 4186, 266);
+    box(x, .04, 4248, 118, 4400, 344); vgrad(x, 4256, 128, 4392, 340, night ? .08 : .74, night ? .05 : .6); box(x, .06, 4321, 128, 4327, 340); box(x, .8, 4290, 94, 4358, 110);
     vgrad(x, 0, 344, W, H, .28, .16); for (let lx = 0; lx < W; lx += 70) box(x, .56, lx, 372, lx + 38, 376);
     grain(x, W, .03);
   },
@@ -55,9 +90,11 @@ SCENE.add("warehouse", {
     for (let k = 0; k < 4; k++) { const an = t * 1.2 + k * Math.PI / 2; ell(x, 1500 + Math.cos(an) * 46, 232 + Math.sin(an) * 26, 22, 14, .34); }
     for (let k = 0; k < 4; k++) box(x, .3, 1412, 190 + k * 30, 1588, 192 + k * 30);
     steam(x, 584, 262, 50, t, 2, 14);
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const k = r * 3 + c, sx = 2460 + c * 96, sy = 76 + r * 70; const h = hash(k + Math.floor(t * 1.5 + k * .37));
+      box(x, .44, sx - 3, sy - 3, sx + 87, sy + 63); box(x, .14 + .06 * h, sx, sy, sx + 84, sy + 60); box(x, .36 + .1 * h, sx, sy + 44, sx + 84, sy + 60); circ(x, sx + 24 + 36 * hash(k * 3), sy + 18, 8, .72 + .2 * h); }
     if ((t % 1.2) < .6) { circ(x, 1240, 192, 6, .9); glow(x, 1240, 192, 30, .16); }
-    if (L.ev === 0) { const fx = 1050 + Math.sin(et * .5) * 860, dir = Math.cos(et * .5) >= 0 ? 1 : -1; forklift(x, fx, dir, (t % .5) < .25, .1); }
-    if (closing) { shade(x, W, Math.min(.45, et / 40)); const sh = Math.min(1, et / 26) * 222; box(x, .36, 0, 118, 152, 118 + sh); for (let y = 126; y < 118 + sh; y += 10) box(x, .2, 0, y, 152, y + 2.5);
+    if (L.ev === 0) { const fx = 2200 + Math.sin(et * .3) * 2000, dir = Math.cos(et * .3) >= 0 ? 1 : -1; forklift(x, fx, dir, (t % .5) < .25, .1); }
+    if (closing) { shade(x, W, Math.min(.45, et / 40)); const sh = Math.min(1, et / 26) * 222; for (const dx of [0, 4248]) { box(x, .36, dx, 118, dx + 152, 118 + sh); for (let y = 126; y < 118 + sh; y += 10) box(x, .2, dx, y, dx + 152, y + 2.5); }
       if ((t % 1) < .5) { circ(x, 162, 110, 7, .95); glow(x, 162, 110, 60, .25); } }
   }
 });

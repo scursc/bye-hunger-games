@@ -440,7 +440,7 @@ function slab(x, x0, y0, x1, y1, a, top = .2){
   box(x, (.42 + top) * a + .08, x0, y0, x1, y0 + 3);
 }
 A.lava = {
-  w:2640, floor:340, name:"LIVING ROOM", hop:true,
+  w:5320, floor:340, name:"LIVING ROOM", hop:true,
   lavaLevel:L => 340 - ((L.rise || 0) + (L.ev === 0 ? Math.min(.3, (L.et || 0) * .05) : 0)) * 230,
   zones:[
     {id:"armchair", name:"ARMCHAIR", x0:96, x1:196, y:300},
@@ -452,7 +452,13 @@ A.lava = {
     {id:"sill", name:"WINDOWSILL", x0:1640, x1:1770, y:214},
     {id:"cabinet", name:"RECORD CABINET", x0:1860, x1:2070, y:246},
     {id:"bench", name:"PIANO BENCH", x0:2160, x1:2308, y:292},
-    {id:"piano", name:"UPRIGHT PIANO", x0:2360, x1:2560, y:172}
+    {id:"piano", name:"UPRIGHT PIANO", x0:2360, x1:2560, y:172},
+    {id:"boxes", name:"MOVING BOXES", x0:2700, x1:2980, y:250},
+    {id:"island", name:"KITCHEN ISLAND", x0:3090, x1:3510, y:256},
+    {id:"fridge", name:"FRIDGE", x0:3620, x1:3860, y:96},
+    {id:"counter", name:"COUNTER", x0:3960, x1:4420, y:226},
+    {id:"tank", name:"FISH TANK", x0:4520, x1:4840, y:210},
+    {id:"chest", name:"TOY CHEST", x0:4940, x1:5180, y:280}
   ],
   paint(x, L){
     const a = L.amb, W = this.w, day = L.sky === "day";
@@ -503,6 +509,45 @@ A.lava = {
     piece(x, 2347, 172, 2573, 330, 7, .32);
     piece(x, 2340, 251, 2580, 275, 4, .45);
     for (let i = 0; i < 22; i++) box(x, i % 5 < 2 ? .28 : .66, 2350 + i * 10, 247, 2357 + i * 10, 254);
+    // through the archway: the kitchen. Plain wall, tiled backsplash, no wallpaper
+    vgrad(x, 2668, 31, W, 316, .08 + .04 * a, .12 + .06 * a);
+    for (let ty = 150; ty < 226; ty += 19) { box(x, .06, 2668, ty, W, ty + 2); for (let tx = 2668 + (ty / 19 % 2) * 20; tx < W; tx += 40) box(x, .06, tx, ty, tx + 2, ty + 19); }
+    box(x, .3 + .1 * a, 2596, 31, 2612, 316); box(x, .3 + .1 * a, 2652, 31, 2668, 316); box(x, .3 + .1 * a, 2596, 31, 2668, 44);   // archway trim
+    box(x, .04, 2612, 44, 2652, 316);
+    // moving boxes: two below, one wide on top, tape down the middle
+    for (const [bx0, by0, bx1, l] of [[2694, 296, 2836, .44], [2840, 290, 2986, .5], [2698, 250, 2982, .54]]) { piece(x, bx0, by0, bx1, by0 === 250 ? 288 : 340, 2, l); box(x, l - .16, (bx0 + bx1) / 2 - 5, by0, (bx0 + bx1) / 2 + 5, by0 + 14); }
+    // kitchen island with two stools, pendant lamps over it
+    piece(x, 3100, 270, 3500, 340, 3, .38);
+    for (let i = 1; i < 5; i++) box(x, .24, 3100 + i * 80, 278, 3102 + i * 80, 332);
+    piece(x, 3084, 256, 3516, 270, 3, .56);
+    for (const sx of [3036, 3564]) { piece(x, sx - 18, 282, sx + 18, 292, 4, .5); box(x, .36, sx - 14, 292, sx - 10, 340); box(x, .36, sx + 10, 292, sx + 14, 340); box(x, .36, sx - 14, 318, sx + 14, 321); }
+    for (const px of [3200, 3300, 3400]) { box(x, .12, px - 1, 31, px + 1, 146); x.fillStyle = gy(.38 + .54 * L.lamp); x.beginPath(); x.moveTo(px - 8, 146); x.lineTo(px + 8, 146); x.lineTo(px + 20, 170); x.lineTo(px - 20, 170); x.fill(); }
+    // side-by-side fridge: centre seam, two handles, a couple of magnets
+    piece(x, 3614, 96, 3866, 340, 6, .5);
+    box(x, .3, 3738, 98, 3742, 338); box(x, .62, 3722, 150, 3728, 250); box(x, .62, 3752, 150, 3758, 250);
+    box(x, .34, 3650, 196, 3672, 214); box(x, .64, 3800, 204, 3812, 216);
+    // counter: upper cabinets, window over the sink, lower cabinets, faucet
+    piece(x, 3970, 64, 4080, 140, 3, .36); piece(x, 4300, 64, 4410, 140, 3, .36);
+    box(x, .22, 4024, 68, 4026, 136); box(x, .22, 4354, 68, 4356, 136);
+    windowPane(x, 4130, 92, 120, 90, L);
+    piece(x, 3956, 236, 4424, 340, 3, .4);
+    for (let i = 1; i < 7; i++) box(x, .24, 3956 + i * 66, 244, 3958 + i * 66, 332);
+    piece(x, 3952, 226, 4428, 238, 2, .55);
+    box(x, .5, 4186, 196, 4192, 226); box(x, .5, 4186, 194, 4210, 200); box(x, .5, 4204, 194, 4210, 206);
+    // long fish tank on a low stand: lid, water, gravel, weeds (the fish swim in live)
+    piece(x, 4516, 290, 4844, 340, 3, .36);
+    vgrad(x, 4522, 218, 4838, 290, .26, .18);
+    box(x, .42, 4522, 280, 4838, 290);
+    for (const wx of [4548, 4566, 4700, 4790, 4808]) { x.strokeStyle = gy(.38); x.lineWidth = 4; x.beginPath(); x.moveTo(wx, 282); x.quadraticCurveTo(wx + 12, 256, wx - 2, 232); x.stroke(); }
+    box(x, .5, 4518, 218, 4522, 290); box(x, .5, 4838, 218, 4842, 290);
+    piece(x, 4514, 210, 4846, 220, 2, .52);
+    // toy chest with a latch
+    piece(x, 4936, 280, 5184, 340, 8, .44);
+    piece(x, 4932, 280, 5188, 294, 6, .54);
+    box(x, .64, 5052, 294, 5066, 306);
+    // stairs going up out of the room
+    for (let i = 0; i < 6; i++) { const sx = 5218 + i * 18; box(x, .38, sx, 316 - i * 30, W, 340); box(x, .5, sx, 316 - i * 30, W, 319 - i * 30); }
+    box(x, .34, 5216, 236, 5220, 316); x.strokeStyle = gy(.34); x.lineWidth = 4; x.beginPath(); x.moveTo(5218, 236); x.lineTo(W, 70); x.stroke();
     grain(x, W, .03);
   },
   live(x, t, L, v){
@@ -519,6 +564,9 @@ A.lava = {
     const fr = Math.floor(t * 12);
     for (let i = 0; i < 46; i++) { const tx = 1166 + hash(i + fr * 46) * 122, ty = 126 + hash(i * 7 + fr) * 70; box(x, .25 + hash(i + fr) * .45, tx, ty, tx + 10, ty + 3); }
     if (L.lamp > .2) { const lg = x.createRadialGradient(686, 246, 6, 686, 246, 110); lg.addColorStop(0, `rgba(255,255,255,${.26 * L.lamp})`); lg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = lg; x.fillRect(570, 130, 230, 210); }
+    // fish in the tank, back and forth
+    for (let i = 0; i < 5; i++) { const p = (t * (.05 + i * .02) + hash(i * 5)) % 2, u = p < 1 ? p : 2 - p, d = p < 1 ? 1 : -1, fx = 4540 + u * 280, fy = 236 + (i % 3) * 14 + (i > 2 ? 6 : 0);
+      x.fillStyle = gy(.6); x.beginPath(); x.ellipse(fx, fy, 9, 5, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(fx - d * 7, fy); x.lineTo(fx - d * 15, fy - 6); x.lineTo(fx - d * 15, fy + 6); x.fill(); }
     // lava: bright and moving, cooler crust drifting across it
     for (let y = lv; y < H; y += 4) {
       const d = (y - lv) / (H - lv + 1), sc = .7 + d * 1.6;
