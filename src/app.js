@@ -1117,7 +1117,7 @@ const HUNGER_COLORS = [C.f5, "#ffac53", "#ff7950", C.it];
 // District tint: names (tags, roster) and bodies (scene.js, via f.hue) lean a little toward their district's own hue.
 const tintOf = (d, base, k = .32) => SCENE.kit.tintMix(C[base], SCENE.kit.hueOf(d), k);
 function rosterCell(g, c, r, w, n){
-  const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 2, nw = Math.min(14, w - (wide ? 20 : 14)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;   // narrow (Maximize strip): a shorter health bar so whole names fit
+  const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 3, nw = Math.min(14, w - (wide ? 20 : 15)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;   // narrow (Maximize strip, 25 wide): name, heart, bar, fork and kills use every column, so 10-letter names fit
   g.txt(c, r, String(T.d).padStart(2), "f2");
   if (!T.alive) { g.txt(c + 3, r, name, "f2"); g.ctx.fillStyle = C.f2; g.ctx.fillRect((c + 3) * g.cw, Math.round(r * g.ch + g.ch * .55), name.length * g.cw, Math.max(1, g.cw * .12));
     const sx = c + 4 + name.length; g.icon(sx, r, "skull", "f2"); g.txt(sx + 2, r, whyShort(n).slice(0, Math.max(0, c + w - sx - 2)), "f2"); return; }
