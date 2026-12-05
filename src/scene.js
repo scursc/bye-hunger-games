@@ -440,25 +440,25 @@ function slab(x, x0, y0, x1, y1, a, top = .2){
   box(x, (.42 + top) * a + .08, x0, y0, x1, y0 + 3);
 }
 A.lava = {
-  w:5320, floor:340, name:"LIVING ROOM", hop:true,
+  w:6220, floor:340, name:"LIVING ROOM", hop:true,
   lavaLevel:L => 340 - ((L.rise || 0) + (L.ev === 0 ? Math.min(.3, (L.et || 0) * .05) : 0)) * 230,
   zones:[
-    {id:"armchair", name:"ARMCHAIR", x0:96, x1:196, y:300},
-    {id:"couch", name:"COUCH", x0:316, x1:604, y:300},
-    {id:"corn", name:"COFFEE TABLE", x0:756, x1:964, y:306},
-    {id:"ottoman", name:"OTTOMAN", x0:1040, x1:1120, y:312},
-    {id:"recliner", name:"RECLINER", x0:1204, x1:1318, y:294},
-    {id:"shelf", name:"BOOKSHELF", x0:1446, x1:1546, y:108},
-    {id:"sill", name:"WINDOWSILL", x0:1640, x1:1770, y:214},
-    {id:"cabinet", name:"RECORD CABINET", x0:1860, x1:2070, y:246},
-    {id:"bench", name:"PIANO BENCH", x0:2160, x1:2308, y:292},
-    {id:"piano", name:"UPRIGHT PIANO", x0:2360, x1:2560, y:172},
-    {id:"boxes", name:"MOVING BOXES", x0:2700, x1:2980, y:250},
-    {id:"island", name:"KITCHEN ISLAND", x0:3090, x1:3510, y:256},
-    {id:"fridge", name:"FRIDGE", x0:3620, x1:3860, y:96},
-    {id:"counter", name:"COUNTER", x0:3960, x1:4420, y:226},
-    {id:"tank", name:"FISH TANK", x0:4520, x1:4840, y:210},
-    {id:"chest", name:"TOY CHEST", x0:4940, x1:5180, y:280}
+    {id:"armchair", name:"ARMCHAIR", x0:90, x1:300, y:300},
+    {id:"couch", name:"COUCH", x0:410, x1:830, y:300},
+    {id:"corn", name:"COFFEE TABLE", x0:950, x1:1250, y:306},
+    {id:"ottoman", name:"OTTOMAN", x0:1350, x1:1470, y:312},
+    {id:"recliner", name:"RECLINER", x0:1570, x1:1780, y:294},
+    {id:"shelf", name:"BOOKSHELF", x0:1890, x1:2050, y:108},
+    {id:"sill", name:"WINDOWSILL", x0:2160, x1:2340, y:214},
+    {id:"cabinet", name:"RECORD CABINET", x0:2450, x1:2750, y:246},
+    {id:"bench", name:"PIANO BENCH", x0:2850, x1:3060, y:292},
+    {id:"piano", name:"UPRIGHT PIANO", x0:3120, x1:3400, y:172},
+    {id:"boxes", name:"MOVING BOXES", x0:3600, x1:3880, y:250},
+    {id:"island", name:"KITCHEN ISLAND", x0:3990, x1:4410, y:256},
+    {id:"fridge", name:"FRIDGE", x0:4520, x1:4760, y:96},
+    {id:"counter", name:"COUNTER", x0:4860, x1:5320, y:226},
+    {id:"tank", name:"FISH TANK", x0:5420, x1:5740, y:210},
+    {id:"chest", name:"TOY CHEST", x0:5840, x1:6080, y:280}
   ],
   paint(x, L){
     const a = L.amb, W = this.w, day = L.sky === "day";
@@ -469,46 +469,47 @@ A.lava = {
     box(x, .16 + .1 * a, 0, 26, W, 31);                       // crown moulding
     box(x, .07, 0, 316, W, 340);                              // skirting
     // windows: bright panes in dark frames, wide curtain folds
-    windowPane(x, 470, 96, 170, 118, L);
-    windowPane(x, 1640, 92, 128, 104, L);
-    box(x, .3 + .12 * a, 1628, 206, 1782, 216);               // sill ledge (people stand here)
-    for (const [cx, cw] of [[430, 36], [646, 36], [1600, 32], [1774, 30]]) for (let i = 0; i < cw; i += 12) box(x, (.12 + (i / 12 % 2) * .06) * (.6 + .4 * a), cx + i, 80, cx + i + 12, 296);
-    box(x, .05, 420, 72, 694, 80); box(x, .05, 1592, 72, 1810, 80);
+    windowPane(x, 534, 96, 170, 118, L);
+    windowPane(x, 2186, 92, 128, 104, L);
+    box(x, .3 + .12 * a, 2148, 206, 2352, 216);               // sill ledge (people stand here)
+    for (const [cx, cw] of [[494, 36], [710, 36], [2146, 32], [2320, 30]]) for (let i = 0; i < cw; i += 12) box(x, (.12 + (i / 12 % 2) * .06) * (.6 + .4 * a), cx + i, 80, cx + i + 12, 296);
+    box(x, .05, 484, 72, 758, 80); box(x, .05, 2138, 72, 2356, 80);
     // picture frames
-    for (const [fx, fy, fw, fh] of [[222, 112, 108, 80], [1010, 104, 120, 84]]) { box(x, .03, fx, fy, fx + fw, fy + fh); vgrad(x, fx + 7, fy + 7, fx + fw - 7, fy + fh - 7, .22 + .14 * a, .1 + .08 * a); box(x, .05, fx + 7, fy + fh * .6, fx + fw - 7, fy + fh - 7); }
-    // armchair: back, arms, seat
-    piece(x, 84, 244, 208, 340, 18, .3); piece(x, 76, 282, 112, 340, 10, .36); piece(x, 180, 282, 216, 340, 10, .36); piece(x, 110, 300, 182, 324, 6, .44);
-    // couch: back, arms, three cushions with seams
-    piece(x, 296, 252, 624, 340, 20, .3);
-    piece(x, 284, 278, 326, 340, 12, .37); piece(x, 594, 278, 636, 340, 12, .37);
-    for (let i = 0; i < 3; i++) piece(x, 328 + i * 89, 300, 326 + (i + 1) * 89, 326, 7, .46);
+    for (const [fx, fy, fw, fh] of [[140, 112, 108, 80], [1290, 104, 120, 84], [2560, 120, 96, 70]]) { box(x, .03, fx, fy, fx + fw, fy + fh); vgrad(x, fx + 7, fy + 7, fx + fw - 7, fy + fh - 7, .22 + .14 * a, .1 + .08 * a); box(x, .05, fx + 7, fy + fh * .6, fx + fw - 7, fy + fh - 7); }
+    // armchair: back, arms, wide seat
+    piece(x, 78, 244, 312, 340, 18, .3); piece(x, 70, 282, 110, 340, 10, .36); piece(x, 280, 282, 320, 340, 10, .36); piece(x, 108, 300, 282, 324, 6, .44);
+    // couch: back, arms, four cushions with seams
+    piece(x, 390, 252, 850, 340, 20, .3);
+    piece(x, 378, 278, 420, 340, 12, .37); piece(x, 820, 278, 862, 340, 12, .37);
+    for (let i = 0; i < 4; i++) piece(x, 422 + i * 99, 300, 420 + (i + 1) * 99, 326, 7, .46);
     // end table + lamp
-    piece(x, 654, 296, 718, 340, 4, .26);
-    box(x, .14, 682, 256, 690, 296);
-    x.fillStyle = gy(.3 + .62 * L.lamp); x.beginPath(); x.moveTo(658, 258); x.lineTo(714, 258); x.lineTo(700, 220); x.lineTo(672, 220); x.fill();
+    piece(x, 870, 296, 930, 340, 4, .26);
+    box(x, .14, 896, 256, 904, 296);
+    x.fillStyle = gy(.3 + .62 * L.lamp); x.beginPath(); x.moveTo(872, 258); x.lineTo(928, 258); x.lineTo(914, 220); x.lineTo(886, 220); x.fill();
     // coffee table (the Cornucopia): slab, legs, the pile of pillows and snacks
-    box(x, .12, 764, 316, 774, 340); box(x, .12, 946, 316, 956, 340);
-    piece(x, 746, 304, 974, 318, 3, .55);
-    const pile = [[812, 34, 26, .62], [846, 30, 34, .5], [876, 36, 24, .7], [906, 26, 30, .44], [834, 22, 18, .78], [868, 20, 22, .58]];
+    box(x, .12, 958, 316, 968, 340); box(x, .12, 1232, 316, 1242, 340); box(x, .12, 1095, 316, 1105, 340);
+    piece(x, 940, 304, 1260, 318, 3, .55);
+    const pile = [[1052, 34, 26, .62], [1086, 30, 34, .5], [1116, 36, 24, .7], [1146, 26, 30, .44], [1074, 22, 18, .78], [1108, 20, 22, .58]];
     for (const [px, pw, ph, l] of pile) { x.fillStyle = gy(l); x.beginPath(); x.ellipse(px, 304 - ph / 2, pw / 2, ph / 2, 0, 0, 7); x.fill(); }
-    // ottoman, recliner (back tipped)
-    piece(x, 1034, 310, 1126, 340, 10, .42);
-    piece(x, 1196, 292, 1326, 340, 12, .38);
-    x.fillStyle = gy(.3); x.beginPath(); x.moveTo(1298, 296); x.lineTo(1330, 296); x.lineTo(1356, 218); x.lineTo(1322, 212); x.fill();
+    // ottoman, recliner (back tipped, footrest out)
+    piece(x, 1344, 310, 1476, 340, 10, .42);
+    piece(x, 1562, 292, 1788, 340, 12, .38);
+    x.fillStyle = gy(.3); x.beginPath(); x.moveTo(1760, 296); x.lineTo(1792, 296); x.lineTo(1818, 218); x.lineTo(1784, 212); x.fill();
     // wall TV
-    box(x, .02, 1160, 120, 1300, 204);
+    box(x, .02, 1600, 120, 1740, 204);
     // bookshelf: frame, shelves, fewer and wider books
-    piece(x, 1434, 104, 1558, 340, 2, .34);
-    for (let k = 0; k < 5; k++) { const sy = 116 + k * 44; box(x, .04, 1446, sy, 1546, sy + 36);
-      let bx = 1448; for (let i = 0; bx < 1540; i++) { const bw = 9 + Math.floor(hash(k * 31 + i) * 9), bh = 22 + hash(k * 17 + i) * 12; if (hash(k * 5 + i * 11) > .2) box(x, .18 + hash(k * 7 + i * 3) * .34, bx, sy + 36 - bh, Math.min(1544, bx + bw - 2), sy + 36); bx += bw; } }
-    box(x, .5, 1476, 86, 1492, 104);                          // vase on top
-    piece(x, 1848, 246, 2082, 328, 4, .42);
-    for (let i = 0; i < 13; i++) box(x, .12 + hash(i) * .25, 1861 + i * 16, 260, 1871 + i * 16, 312);
-    piece(x, 2150, 292, 2318, 307, 5, .49);
-    box(x, .24, 2162, 307, 2173, 340); box(x, .24, 2295, 307, 2306, 340);
-    piece(x, 2347, 172, 2573, 330, 7, .32);
-    piece(x, 2340, 251, 2580, 275, 4, .45);
-    for (let i = 0; i < 22; i++) box(x, i % 5 < 2 ? .28 : .66, 2350 + i * 10, 247, 2357 + i * 10, 254);
+    piece(x, 1878, 104, 2062, 340, 2, .34);
+    for (let k = 0; k < 5; k++) { const sy = 116 + k * 44; box(x, .04, 1890, sy, 2050, sy + 36);
+      let bx = 1892; for (let i = 0; bx < 2044; i++) { const bw = 9 + Math.floor(hash(k * 31 + i) * 9), bh = 22 + hash(k * 17 + i) * 12; if (hash(k * 5 + i * 11) > .2) box(x, .18 + hash(k * 7 + i * 3) * .34, bx, sy + 36 - bh, Math.min(2048, bx + bw - 2), sy + 36); bx += bw; } }
+    box(x, .5, 1930, 86, 1946, 104);                          // vase on top
+    piece(x, 2438, 246, 2762, 328, 4, .42);
+    for (let i = 0; i < 19; i++) box(x, .12 + hash(i) * .25, 2452 + i * 16, 260, 2462 + i * 16, 312);
+    piece(x, 2840, 292, 3070, 307, 5, .49);
+    box(x, .24, 2852, 307, 2863, 340); box(x, .24, 3047, 307, 3058, 340);
+    piece(x, 3107, 172, 3413, 330, 7, .32);
+    piece(x, 3100, 251, 3420, 275, 4, .45);
+    for (let i = 0; i < 30; i++) box(x, i % 5 < 2 ? .28 : .66, 3110 + i * 10, 247, 3117 + i * 10, 254);
+    x.save(); x.translate(900, 0);   // the kitchen was drawn before the living room was stretched; it sits 900 further right
     // through the archway: the kitchen. Plain wall, tiled backsplash, no wallpaper
     vgrad(x, 2668, 31, W, 316, .08 + .04 * a, .12 + .06 * a);
     for (let ty = 150; ty < 226; ty += 19) { box(x, .06, 2668, ty, W, ty + 2); for (let tx = 2668 + (ty / 19 % 2) * 20; tx < W; tx += 40) box(x, .06, tx, ty, tx + 2, ty + 19); }
@@ -548,6 +549,7 @@ A.lava = {
     // stairs going up out of the room
     for (let i = 0; i < 6; i++) { const sx = 5218 + i * 18; box(x, .38, sx, 316 - i * 30, W, 340); box(x, .5, sx, 316 - i * 30, W, 319 - i * 30); }
     box(x, .34, 5216, 236, 5220, 316); x.strokeStyle = gy(.34); x.lineWidth = 4; x.beginPath(); x.moveTo(5218, 236); x.lineTo(W, 70); x.stroke();
+    x.restore();
     grain(x, W, .03);
   },
   live(x, t, L, v){
@@ -558,14 +560,14 @@ A.lava = {
     const g = x.createLinearGradient(0, lv - 150, 0, lv); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(255,255,255,${.2 + (L.alert ? .15 : 0)})`);
     x.fillStyle = g; x.fillRect(0, lv - 150, W, 150);
     // ceiling fan, blades seen edge-on
-    box(x, .1, 896, 31, 902, 48); box(x, .22, 882, 46, 916, 58);
-    for (let k = 0; k < 4; k++) { const c = Math.cos(t * 6 + k * Math.PI / 2), l = c * 78; x.fillStyle = gy(.14 + Math.abs(c) * .2); x.fillRect(Math.min(899, 899 + l), 54, Math.abs(l), 5); }
+    box(x, .1, 1097, 31, 1103, 48); box(x, .22, 1083, 46, 1117, 58);
+    for (let k = 0; k < 4; k++) { const c = Math.cos(t * 6 + k * Math.PI / 2), l = c * 78; x.fillStyle = gy(.14 + Math.abs(c) * .2); x.fillRect(Math.min(1100, 1100 + l), 54, Math.abs(l), 5); }
     // TV static
     const fr = Math.floor(t * 12);
-    for (let i = 0; i < 46; i++) { const tx = 1166 + hash(i + fr * 46) * 122, ty = 126 + hash(i * 7 + fr) * 70; box(x, .25 + hash(i + fr) * .45, tx, ty, tx + 10, ty + 3); }
-    if (L.lamp > .2) { const lg = x.createRadialGradient(686, 246, 6, 686, 246, 110); lg.addColorStop(0, `rgba(255,255,255,${.26 * L.lamp})`); lg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = lg; x.fillRect(570, 130, 230, 210); }
+    for (let i = 0; i < 46; i++) { const tx = 1606 + hash(i + fr * 46) * 122, ty = 126 + hash(i * 7 + fr) * 70; box(x, .25 + hash(i + fr) * .45, tx, ty, tx + 10, ty + 3); }
+    if (L.lamp > .2) { const lg = x.createRadialGradient(900, 246, 6, 900, 246, 110); lg.addColorStop(0, `rgba(255,255,255,${.26 * L.lamp})`); lg.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = lg; x.fillRect(784, 130, 230, 210); }
     // fish in the tank, back and forth
-    for (let i = 0; i < 5; i++) { const p = (t * (.05 + i * .02) + hash(i * 5)) % 2, u = p < 1 ? p : 2 - p, d = p < 1 ? 1 : -1, fx = 4540 + u * 280, fy = 236 + (i % 3) * 14 + (i > 2 ? 6 : 0);
+    for (let i = 0; i < 5; i++) { const p = (t * (.05 + i * .02) + hash(i * 5)) % 2, u = p < 1 ? p : 2 - p, d = p < 1 ? 1 : -1, fx = 5440 + u * 280, fy = 236 + (i % 3) * 14 + (i > 2 ? 6 : 0);
       x.fillStyle = gy(.6); x.beginPath(); x.ellipse(fx, fy, 9, 5, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(fx - d * 7, fy); x.lineTo(fx - d * 15, fy - 6); x.lineTo(fx - d * 15, fy + 6); x.fill(); }
     // lava: bright and moving, cooler crust drifting across it
     for (let y = lv; y < H; y += 4) {

@@ -41,6 +41,16 @@ bb:[
 "[A] tries to change [A:his] nickname and deletes [A:his] account instead.|A=Deleted the account"
 ],
 any:[
+"[A] shoves [B] into the deleted messages.|B<A",
+"[A] hides behind a deleted message. Nobody knows what it said.",
+"[A] leaves [B] on read. [B] stands under SEEN BY 23 and takes it personally.",
+"[A] takes a picture of [B] in front of the photo dump. It's photo thirteen.",
+"[A] scrolls through the photo dump and is in the background of every picture.",
+"[A] throws a thumbs-down reaction at [B]. It lands.|B<A",
+"[A] and [B] each add a different reaction to the same message and refuse to back down.",
+"[A] digs through the sticker pile and comes out with one sticker.",
+"[A] and [B] bounce on the typing dots, waiting for a reply that never comes.",
+"[A] sits on the 412 UNREAD badge and refuses to read any of them.",
 "[A] sends a nine-minute voice memo. Nobody listens to it.",
 "[A] types for twenty minutes and sends 'ok'.",
 "[A] and [B] argue about whether 'k' is rude.",
@@ -100,6 +110,7 @@ any:[
 "[A] scrolls back too far and finds [A:his] own messages from orientation.|A=Scrolled too far back"
 ],
 night:[
+"[A] falls asleep on the 412 UNREAD badge. It's 413 when [A:he] wakes up.",
 "[A] puts the chat on Do Not Disturb and sleeps like a baby.",
 "[A] tags everyone at 3 AM with 'u up?'",
 "[A] and [B] stay up arguing about a movie.",

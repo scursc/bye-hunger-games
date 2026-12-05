@@ -10,7 +10,7 @@ SCENE.add("dmv", {
     {id:"windows", name:"WINDOWS 1-6", x0:860, x1:1240, y:344},
     {id:"window7", name:"WINDOW 7", x0:1300, x1:1420, y:344},
     {id:"eye", name:"EYE EXAM", x0:1500, x1:1640, y:344},
-    {id:"lot", name:"PARKING LOT", x0:1730, x1:1880, y:344},
+    {id:"lot", name:"GLASS DOORS", x0:1730, x1:1880, y:344},
     {id:"photo", name:"PHOTO BOOTH", x0:1960, x1:2160, y:344},
     {id:"tests", name:"WRITTEN TEST", x0:2240, x1:2520, y:344},
     {id:"vending", name:"VENDING MACHINE", x0:2590, x1:2750, y:344},

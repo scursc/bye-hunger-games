@@ -37,3 +37,15 @@ STAGE.add("lava", {
   "[A] and [B] climb the bookshelf. It's decorative, but today it holds.": "at recliner; A,B climb to shelf ~sweat > .75 A,B wave ~star",
   "[A] pushes [B] off the last dry chair.": "at armchair; close; A guard; B scared ~bang2 > .32 A shove at B ~bang > .48 into B lava"
 });
+// ---- the new places (scratch drafts.py writes this block) ----
+STAGE.add("lava", {
+"[A] climbs on top of the fridge and stays there.": "at counter; A climb to fridge ~sweat > .8 A sit ~star",
+"[A] crouches on the kitchen island and waits for the floor to cool.": "at island; A crouch ~sweat",
+"[A] balances on the lid of the fish tank. The fish watch.": "at tank; A crouch ~sweat > .6 A look ~dots",
+"[A] sits on the moving boxes and wonders what's inside. [A] doesn't check.": "at boxes; A sit ~q",
+"[A] makes a sandwich on the counter out of whatever is left.": "at counter; A search > .4 A take food > .7 A eat food ~nom",
+"[A] bumps [B] off the counter while reaching for a snack.": "at counter; close; A search; B look > .45 A shove ~bang > .55 into B lava",
+"[A] sits on the toy chest like it's a throne.": "at chest; A sit ~star",
+"[A] and [B] dig through the toy chest and come out with one toy sword.": "at chest; A,B search > .6 A brandish sword ~star",
+"[A] sleeps on top of the fridge. Nobody can reach [A:him] up there.": "at fridge; A sleep ~zz",
+});

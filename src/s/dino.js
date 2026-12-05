@@ -40,6 +40,15 @@ bb:[
 "[A] picks an egg out of the crate's straw padding. Something has been looking for that egg.|A=Took the wrong egg"
 ],
 any:[
+"[A] and [B] hide behind the waterfall. It's very loud back there.",
+"[A] and [B] try to tip the jeep back over. It stays on its side.",
+"[A] warms [A:his] hands over the steam vents, then [A:his] face, then regrets it.",
+"[A] pulls a bone off the giant fossil and swings it at [B]. It still works.|B<A",
+"[A] sits inside the ribcage of the giant fossil and calls it a fort.",
+"[A] and [B] sneak past the torn-open raptor paddock.",
+"[A] floats in the pool under the waterfall to wash off the tar.",
+"[A] searches the ranger station and finds a radio. It only plays static.",
+"[A] crosses the rope bridge one shaky step at a time.",
 "[A] tries to ride a triceratops. The triceratops tolerates it.",
 "[A] and [B] build a treehouse out of palm fronds.",
 "[A] finds a dinosaur egg and decides to raise it.",
@@ -99,6 +108,7 @@ any:[
 "[A] tiptoes past a sleeping T. rex and steps on a stick.|A=Stepped on a stick"
 ],
 night:[
+"[A] sleeps next to the steam vents. It's the warmest night of the Games.",
 "[A] sleeps in a hollow log.",
 "[A] and [B] take turns keeping the fire going.",
 "[A] hears footsteps big enough to shake the ground and holds [A:his] breath until morning.",

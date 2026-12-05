@@ -39,6 +39,17 @@ bb:[
 "[A] tries to carve the turkey like they do on TV.|A=Carved the turkey"
 ],
 any:[
+"[A] and [B] hide in the garage and pretend to fix something on the workbench.",
+"[A] stands guard over the turkey fryer like it might run off.",
+"[A] drops a frozen turkey into the fryer. It goes how everyone said it would.|A=Turkey fryer",
+"[A] guards the pie table with a cake knife.",
+"[A] and [B] split the last slice of pie and argue about which half is bigger.",
+"[A] takes the poker from the fireplace and uses it on [B].|B<A",
+"[A] warms up by the fireplace and announces that [A:he] is thankful for fire.",
+"[A] grabs a cold drink from the garage fridge.",
+"[A] and [B] hide in the coat pile until dessert.",
+"[A] falls asleep on the rug by Grandpa's recliner. Nobody dares wake [A:him].",
+"[A] eats a whole pie on the stairs, straight out of the tin.",
 "[A] gets asked about [A:his] major for the ninth time.",
 "[A] explains [A:his] major to an uncle who isn't listening.",
 "[A] hides in the bathroom scrolling on [A:his] phone for forty minutes.",
@@ -98,6 +109,7 @@ any:[
 "[A] sneaks a plate to the dog and gets trampled by four dogs.|A=Four dogs"
 ],
 night:[
+"[A] sleeps on the garage floor next to the fridge, for the hum.",
 "[A] raids the fridge for leftovers at midnight.",
 "[A] and [B] share an air mattress that slowly deflates.",
 "[A] falls asleep watching a holiday movie.",

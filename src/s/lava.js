@@ -40,6 +40,14 @@ bb:[
 "[A] jumps for {corn} and lands on a single loose marble.|A=A loose marble"
 ],
 any:[
+"[A] and [B] dig through the toy chest and come out with one toy sword.",
+"[A] sits on the toy chest like it's a throne.",
+"[A] bumps [B] off the counter while reaching for a snack.|B<A",
+"[A] makes a sandwich on the counter out of whatever is left.",
+"[A] sits on the moving boxes and wonders what's inside. [A] doesn't check.",
+"[A] balances on the lid of the fish tank. The fish watch.",
+"[A] crouches on the kitchen island and waits for the floor to cool.",
+"[A] climbs on top of the fridge and stays there.",
 "[A] builds a bridge out of couch cushions.",
 "[A] and [B] play rock-paper-scissors for the recliner.",
 "[A] crosses the whole room using only dining chairs.",
@@ -99,6 +107,7 @@ any:[
 "[A] chases the cat across the room, forgetting that [A:he] is not the cat.|A=Was not the cat"
 ],
 night:[
+"[A] sleeps on top of the fridge. Nobody can reach [A:him] up there.",
 "[A] sleeps curled up on the windowsill.",
 "[A] sleeps on top of the fridge, next to the cereal.",
 "[A] and [B] sleep in shifts on the ottoman.",

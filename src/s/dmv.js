@@ -39,6 +39,18 @@ bb:[
 "[A] sits in the broken chair.|A=The broken chair"
 ],
 any:[
+"[A] stares through the glass doors at the outside world for a while.",
+"[A] and [B] each claim a flag post at the cone course and won't share.",
+"[A] drinks from the water fountain for a full minute. The line behind [A:him] is [B].",
+"[A] catches [B] eating the break room donuts and settles it with the coffee pot.|B<A",
+"[A] slips through the EMPLOYEES ONLY door and comes back with a donut.",
+"[A] copies [B]'s written test. [B] got a 40.",
+"[A] and [B] squeeze into the same license photo. Only [B]'s ear makes it.",
+"[A] blinks in the license photo. [A:he] has to live with it for eight years.",
+"[A] smacks [B] at the water fountain while [B] is bent over for a sip.|B<A",
+"[A] practices the cone course on foot and still hits a cone.",
+"[A] leans on the test car and waits an hour for an instructor who never comes.",
+"[A] feeds a dollar into the broken vending machine, then kicks it until a bag drops.",
 "[A] watches the NOW SERVING number go up by one and cheers.",
 "[A] and [B] play twenty questions. Twice.",
 "[A] fills out [A:his] form in pen and makes a mistake on line one.",
@@ -98,6 +110,7 @@ any:[
 "[A] gets [A:his] forms notarized, stamped, and signed, then realizes they're for a boat.|A=Boat paperwork"
 ],
 night:[
+"[A] sleeps against a tire of the test car.",
 "[A] sleeps across four plastic chairs.",
 "[A] and [B] whisper about whether the DMV ever actually closes.",
 "[A] keeps [A:his] ticket under [A:his] pillow.",

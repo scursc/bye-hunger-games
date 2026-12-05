@@ -40,6 +40,16 @@ bb:[
 "[A] tries to pull an energy drink from the bottom of the pile and gets buried.|A=Energy drink avalanche"
 ],
 any:[
+"[A] and [B] sit in the empty stadium and cheer for nobody.",
+"[A] and [B] stare at the satellite dish on the science building, waiting for a signal.",
+"[A] sneaks into the science building and steals a single beaker.",
+"[A] and [B] reach for the last coffee at the student union. Only [A] gets to drink it.|B<A",
+"[A] buys the last coffee at the student union and drinks it in front of everyone.",
+"[A] checks the clock tower, does the math, and starts panicking.",
+"[A] dozes off sitting up outside the lecture hall. Out of habit.",
+"[A] and [B] wait at the bus stop. The bus isn't coming. It was never coming.",
+"[A] runs laps of the stadium to calm down before the final.",
+"[A] wades into the fountain and fishes out a handful of coins.",
 "[A] hides in a lecture hall. A professor walks in and starts teaching anyway. [A] takes notes out of habit.",
 "[A] finds an open study room in the library, the rarest resource in the arena.",
 "[A] and [B] form a study group. Nobody studies.",
@@ -99,6 +109,8 @@ any:[
 "[A] opens the grade portal and simply doesn't recover.|A=Checked the grade portal"
 ],
 night:[
+"[A] waits at the bus stop all night. Still no bus.",
+"[A] sleeps on the edge of the fountain.",
 "[A] falls asleep in the back row of a lecture hall, same as every other week this semester.",
 "[A] and [B] pull an all-nighter. [A] writes the whole thing. [B] changes the font.",
 "[A] sleeps in a laundry room.",

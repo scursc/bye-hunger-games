@@ -39,6 +39,18 @@ bb:[
 "[A] gets run over by [A:his] own runaway cart.|A=Own runaway cart"
 ],
 any:[
+"[A] presses [A:his] face against the sheet-cake case for an hour.",
+"[A] ambushes [B] at the receipt check.|B<A",
+"[A] waits at the receipt check. Nobody is checking receipts. [A] waits anyway.",
+"[A] and [B] share one soda at the food court and don't make it weird.",
+"[A] eats a hot dog under a food court umbrella. It's the best meal of the Games.",
+"[A] shoves [B] off the top of the paper towel tower.|B<A",
+"[A] and [B] argue over which of the nine identical TVs is better.",
+"[A] watches nine TVs play the same nature show and learns nothing.",
+"[A] hides between the tire stacks and holds very still.",
+"[A] takes a loaf off the bakery rack and eats it right there.",
+"[A] and [B] sit in the display hot tub. There's no water. They stay anyway.",
+"[A] climbs the paper towel tower and refuses to come down.",
 "[A] eats eleven free samples and calls it lunch.",
 "[A] and [B] build a fort out of bulk toilet paper.",
 "[A] tries on every pair of reading glasses on the display.",
@@ -98,6 +110,7 @@ any:[
 "[A] gets crushed in the rush for a sale on TVs.|A=TV sale"
 ],
 night:[
+"[A] falls asleep in the display hot tub.",
 "[A] hides in a display tent after closing.",
 "[A] and [B] sleep on display mattresses after the store closes.",
 "[A] eats a whole rotisserie chicken by the light of the freezer aisle.",

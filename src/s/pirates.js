@@ -39,6 +39,17 @@ bb:[
 "[A] swings on a rope like in the movies. The rope isn't tied to anything.|A=Untied rope"
 ],
 any:[
+"[A] and [B] settle things at the end of the dock. Only [A] walks back.|B<A",
+"[A] and [B] watch for ships from the lighthouse rock. There are no ships.",
+"[A] fishes off the end of the dock all day and catches one sock.",
+"[A] shouts into Skull Cave. Skull Cave shouts back. [A] leaves.",
+"[A] stubs a toe on the reef and cries about it for a while.",
+"[A] shoves [B] onto the reef.|B<A",
+"[A] and [B] claim the wreck as their new ship. It does not float.",
+"[A] searches the wreck and finds a chest. It's full of wet sand.",
+"[A] keeps watch from the lighthouse rock.",
+"[A] rows the rowboat in a circle for an hour.",
+"[A] digs at the X on the sandbar and finds a smaller X.",
 "[A] practices [A:his] pirate voice. It's not good.",
 "[A] and [B] swab the deck because it seemed like the thing to do.",
 "[A] fishes for dinner and catches a boot.",
@@ -98,6 +109,7 @@ any:[
 "[A] sits on a cannon right as it fires.|A=Sat on the cannon"
 ],
 night:[
+"[A] sleeps in the mouth of Skull Cave. The torches stay lit.",
 "[A] sleeps in a hammock below deck.",
 "[A] and [B] navigate by the stars. They're lost.",
 "[A] keeps watch in the crow's nest and sees the kraken's eye.",

@@ -39,6 +39,17 @@ bb:[
 "[A] slides down the banister and doesn't stop.|A=The banister"
 ],
 any:[
+"[A] waltzes [B] across the ballroom and lets go at the worst possible moment.|B<A",
+"[A] puts on a coat from the coat closet. It's warm, like someone just took it off.",
+"[A] hides in the coat closet and holds very still.",
+"[A] watches the rocking horse rock by itself and leaves the nursery very quickly.",
+"[A] and [B] hide among the dead plants in the conservatory.",
+"[A] waters a dead plant in the conservatory. It stays dead.",
+"[A] stands perfectly still in the armor gallery and swings at [B] as [B] walks past.|B<A",
+"[A] tries the front doors. They're locked from the outside.",
+"[A] and [B] dance alone in the ballroom while the chandelier sways along.",
+"[A] plays one note on the pipe organ. Every door in the house slams.",
+"[A] pulls the axe off a suit of armor.",
 "[A] tries to have a polite conversation with a ghost.",
 "[A] and [B] explore the attic and find a creepy doll. They put it back.",
 "[A] says 'hello?' into a dark room. Something says 'hello' back.",
@@ -98,6 +109,8 @@ any:[
 "[A] steps on the stair that creaks. It's the last stair [A:he] steps on.|A=The creaky stair"
 ],
 night:[
+"[A] sleeps on the rug by the front doors, just in case they open.",
+"[A] sleeps on the nursery floor next to the crib. The doll watches.",
 "[A] sleeps with every light on.",
 "[A] and [B] stay up telling ghost stories, which feels redundant.",
 "[A] hears the music box at midnight and puts in earplugs.",
