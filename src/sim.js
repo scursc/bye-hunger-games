@@ -61,6 +61,17 @@ const CONFESS = ["[A] tells [B] what happened to [C], and that it was [A]. [B] d
   "[A] tells [B] about [C] and doesn't leave out [A:his] own part. [B] stares at [A] for a long time."];
 const LIES = ["[A] tells [B] that [C] fell. [C] did not fall, and [A] knows it.", "[A] breaks the news about [C] to [B] and leaves out the part where [A] did it.",
   "[A] tells [B] that [C] went down fighting someone [A] didn't get a look at. [A] got a very good look.", "[B] cries about [C] on [A:his] shoulder. [A] was the one who did it. [A] doesn't say so."];
+// The lie comes out (truth): [A] was there, [B] was lied to, [C] died, [D] did it and lied.
+const TRUTH = ["[A] pulls [B] aside. [A] was there when [C] went down, and it wasn't a fall. It was [D].", "[A] finally tells [B] the truth: [D] got [C], then lied about it to [B:his] face.",
+  "[B] mentions what [D] said about [C]. [A] goes quiet, then tells [B:him] what really happened."];
+// What festers once [A] knows [B] lied about [C]: forgiveness if [B] has done enough for [A], otherwise anger (and the grudge is live again).
+const FORGIVE = ["[A] finds [B] and says [A:he] knows about [C]. [B] braces for it. [A] forgives [B:him] anyway.", "[A] knows [B] lied about [C]. After everything [B] has done for [A:him], [A] lets it go.",
+  "[A] and [B] finally talk about [C]. It ends with a hug neither of them expected."];
+// Before it comes out, a guilty liar [A] keeps doing things for [B] (each one counts toward forgiveness: G.owe).
+const GUILT = ["[A] leaves some food next to [B] while [B] sleeps and doesn't stay to be thanked.", "[A] keeps watch over [B] all night and won't say why.",
+  "[A] gives [B] the better half of everything today. [B] thinks [A] is just being nice."];
+const SEETHE = ["[A] knows what [B] did to [C] now. [A] stares at [B] across the way and doesn't blink.", "[A] tells [B] that [A:he] knows about [C], and about the lie. [B] doesn't have an answer.",
+  "[A] walks right past [B] without a word. [C] deserved better than a lie."];
 // An armed tribute who hasn't used their weapon yet gets to (genEvent).
 const WEAPONUSE = ["[A] waves [A:his] weapon at [B] from across the way. [B] decides to be somewhere else.", "[B] tries to sneak up on [A]. [A] turns around with [A:his] weapon already up. [B] backs off.", "[A] stands guard with [A:his] weapon all afternoon so [B] can rest.", "[A] practices with [A:his] weapon until [A:his] arms are sore. [B] watches from a safe distance.", "[A] points [A:his] weapon at [B] and asks for half [B:his] snacks. [B] hands them over.", "[A] chases [B] off with [A:his] weapon and doesn't even break a sweat."];
 const HUNGRY = ["[A]'s stomach growls so loud that [A:he] checks behind [A:him] for whatever made the noise.", "[A] hasn't eaten since yesterday and has to sit down every few steps.",
@@ -102,7 +113,7 @@ function create(S, cast, opt = {}){
   const said = (t, map) => { const s = t.includes("|") ? compile(t).text : t; return {text:fill(s, map), src:s}; };   // a tagged line from a raw pool: compiled, so its |tags never show and it opens its thread (a bare text isn't, or it would replace its tagged twin in byText)
   const fill = (t, map) => smart(recount(t.replace(/\[([A-D])(?::(\w+))?\]/g, (m, k, f) => { const n = map[k]; return f ? (PR[T[n].g][f] || m) : n; }).replace(/\{corn\}/g, S.corn || "the Cornucopia"), N));
   const G = {S, T, NAMES, N, RX, sponsor: opt.sponsor && T[opt.sponsor] ? opt.sponsor : null, used:new Set(), fate:{}, day:0, ph:null, inject:[], bond:{}, met:{}, mourn:[], grudge:[], threads:[], knows:{}, inside:{},
-    pendingPower:null, powersUsed:new Set(), feastDone:false, nextArena:ri(2,3), story: opt.story && S.story ? S.story.slice() : null, storyIdx:0, place:N, since:[], winner:null, over:false};
+    lies:[], wit:{}, owe:{}, pendingPower:null, powersUsed:new Set(), feastDone:false, nextArena:ri(2,3), story: opt.story && S.story ? S.story.slice() : null, storyIdx:0, place:N, since:[], winner:null, over:false};
   G.credits = G.sponsor ? 3 : 0;
   const alive = () => NAMES.filter(n => T[n].alive);
 
@@ -233,11 +244,41 @@ function create(S, cast, opt = {}){
         let pool = TELLS;
         if ((G.fate[x.b]?.by || []).includes(t)) { const lie = R() < .5; pool = lie ? LIES : CONFESS;   // the killer is the messenger
           for (const g of G.grudge) if (g.a === x.a && g.b === t && g.c === x.b) g.lie = lie;
+          if (lie) G.lies.push({liar:t, b:x.a, c:x.b, ev:G.evN || 0});
           if (!lie) feel(x.a, "wary"); }
         return {...said(line(pool, [t, x.a]), {A:t, B:x.a, C:x.b}), who:[t, x.a], vict:[], by:[]}; }
       return null; }
     G.mourn.splice(G.mourn.indexOf(m), 1);
     return out(ph, {...said(m.kind === "district" ? line(DISTRICT_GRIEF, [m.a, m.b]) : line(BD.grief[m.kind], [m.a, m.b]), {A:m.a, B:m.b}), who:[m.a], vict:[], by:[], bond:"grief"});
+  }
+  // a lie comes out: someone who saw the death tells the friend who really did it. Later it festers one of two ways, by what the liar has
+  // done for them (owed, below): forgiveness, or anger that ends the friendship and frees revenge()
+  function truth(ph){
+    G.lies = G.lies.filter(l => T[l.b].alive && T[l.liar].alive);
+    for (const l of G.lies) {
+      if (l.found == null && (l.guilt || 0) < 2 && (G.evN || 0) - l.ev >= 2 && ph.free.has(l.b) && ph.free.has(l.liar) && R() < .3) {
+        l.guilt = (l.guilt || 0) + 1; G.owe[l.liar + ">" + l.b] = (G.owe[l.liar + ">" + l.b] || 0) + 1; ph.free.delete(l.b); ph.free.delete(l.liar);
+        const t = line(GUILT, [l.liar, l.b]);
+        return {...said(t, {A:l.liar, B:l.b}), who:[l.liar, l.b], vict:[], by:[], ...(t.includes("food") ? {fx:{give:[l.b, "food"]}} : {}), guilt:1}; }
+      if (l.found == null) {
+        if ((G.evN || 0) - l.ev < 4 || !ph.free.has(l.b) || R() > .35) continue;
+        const w = [...(G.wit[l.c] || [])].find(n => n !== l.b && n !== l.liar && T[n].alive && ph.free.has(n)); if (!w) continue;
+        // what the liar has been to them: friend or more, times they saved them, a district partner, scenes shared (not counting the lie itself)
+        const x = bondOf(l.liar, l.b), owed = (x ? x.lv + (x.kind === "love" ? 1 : 0) : 0) + 2 * (G.owe[l.liar + ">" + l.b] || 0) + (T[l.liar].d === T[l.b].d ? 1 : 0) + Math.min(2, Math.floor(((G.met[key(l.liar, l.b)] || 1) - 1) / 2));
+        l.found = G.evN || 0; l.forgive = owed >= 3 || R() < owed / 4; feel(l.b, "shaken");
+        ph.free.delete(w); ph.free.delete(l.b);
+        return {...said(line(TRUTH, [w, l.b]), {A:w, B:l.b, C:l.c, D:l.liar}), who:[w, l.b], vict:[], by:[], truth:l.liar, owed};
+      }
+      if ((G.evN || 0) - l.found < 3 || !ph.free.has(l.b) || !ph.free.has(l.liar) || R() > .5) continue;
+      G.lies.splice(G.lies.indexOf(l), 1); ph.free.delete(l.b); ph.free.delete(l.liar);
+      const x = bondOf(l.b, l.liar);
+      if (l.forgive) { feel(l.b, "hopeful"); return {...said(line(FORGIVE, [l.b, l.liar]), {A:l.b, B:l.liar, C:l.c}), who:[l.b, l.liar], vict:[], by:[], fx:{bond:[l.b, l.liar, x ? x.kind : "pal"]}, forgive:1}; }
+      if (x) delete G.bond[key(l.b, l.liar)];   // the friendship is over, so nothing stops revenge
+      for (const g of G.grudge) if (g.a === l.b && g.b === l.liar && g.c === l.c) g.lie = false;
+      feel(l.b, "wary");
+      return {...said(line(SEETHE, [l.b, l.liar]), {A:l.b, B:l.liar, C:l.c}), who:[l.b, l.liar], vict:[], by:[], seethe:1};
+    }
+    return null;
   }
   // revenge: a tribute catches up with whoever killed their friend
   function revenge(ph, free){
@@ -276,6 +317,7 @@ function create(S, cast, opt = {}){
     if (!free.length || all.length <= 1) return null;
     const rush = ph.deaths > 0 && free.length <= ph.deaths;   // as many deaths left as tributes still to act: spend them now
     const m = BD && !rush && mourn(ph); if (m) return m;
+    const tr = BD && !rush && truth(ph); if (tr) return tr;
     const py = !rush && R() < .45 && payoff(ph, free, ph.deaths > 0 && ph.startFree - free.length >= ph.calm * ph.startFree); if (py) return py;
     // the opening stretch of a calm phase has no deaths: the story starts before the killing does
     const calm = ph.startFree - free.length < ph.calm * ph.startFree;
@@ -362,7 +404,7 @@ function create(S, cast, opt = {}){
   G.debugEvent = (tpl, pool) => { const t = compile(tpl), map = {}; t.slots.forEach((k, i) => map[k] = pool[i]);   // app.js debug: one chosen line, filled with the people given
     return {...said(tpl, map), who:t.slots.map(k => map[k]), vict:t.vict.map(k => map[k]), by:t.kill.map(k => map[k]), cause:t.kill.length ? null : (t.cause || (t.vict.length ? "Eliminated" : null))}; };
   G.bondOf = bondOf;
-  G.saw = (n, v) => { if (T[n] && T[n].alive) { learn(n, v); if (/calm|hopeful/.test(T[n].mood)) feel(n, "shaken"); } };   // the app: n was in shot when v died
+  G.saw = (n, v) => { if (T[n] && T[n].alive) { learn(n, v); if (!(G.fate[v]?.by || []).includes(n)) (G.wit[v] = G.wit[v] || new Set()).add(n); if (/calm|hopeful/.test(T[n].mood)) feel(n, "shaken"); } };   // the app: n was in shot when v died
   // Next beat to play: {type:"card"|"event"|"fallen"|"winner", e?}
   G.next = () => {
     if (G.over) return null;
@@ -379,7 +421,7 @@ function create(S, cast, opt = {}){
     const tc = e.src && byText.get(e.src);
     for (const n of e.by) if (T[n].weapon) T[n].wUsed = 1;
     if (tc && tc.open) G.threads.push({kind:tc.open, who:Object.fromEntries(tc.slots.map((k, i) => [k, e.who[i]])), ev:G.evN});
-    for (const a of e.who) for (const b of e.who) if (a < b) { G.met[key(a, b)] = 1; const x = bondOf(a, b); if (x) x.last = G.evN; }
+    for (const a of e.who) for (const b of e.who) if (a < b) { G.met[key(a, b)] = (G.met[key(a, b)] || 0) + 1; const x = bondOf(a, b); if (x) x.last = G.evN; }
     for (const n of e.who) {
       if (fx.hurt?.[0] === n || fx.steal?.[1] === n || e.by.includes(n) && e.vict.length) feel(n, "wary");   // hurt, robbed, or just killed someone: watching their back
       else if (e.vict.length) feel(n, "shaken");
@@ -391,6 +433,7 @@ function create(S, cast, opt = {}){
     if (fx.heal) { const [n, d] = fx.heal; T[n].hp = Math.min(100, T[n].hp + d); }
     if (fx.use) { const [n, it] = fx.use; T[n][it] = Math.max(0, T[n][it] - 1); }
     if (fx.steal) { const [a, b, it] = fx.steal; if (T[b][it]) { T[b][it]--; T[a][it]++; } }
+    if (e.bond === "save") G.owe[e.who[0] + ">" + e.who[1]] = (G.owe[e.who[0] + ">" + e.who[1]] || 0) + 1;   // [A] saved [B]: B owes A
     if (fx.bond) { const [a, b, kind] = fx.bond, x = bondOf(a, b); if (x) { x.lv++; x.kind = kind; } else G.bond[key(a, b)] = {a, b, kind, lv:1, last:G.evN}; }
     if (fx.gift) { const [n, it] = fx.gift; if (it === "kit") T[n].hp = Math.min(100, T[n].hp + 50); else if (it === "food") { T[n].food += 2; T[n].hp = Math.min(100, T[n].hp + 10); } else T[n].weapon++; }
     for (const v of e.vict) {
@@ -400,6 +443,7 @@ function create(S, cast, opt = {}){
       const killers = G.story ? (T[sv] ? [sv] : []) : e.by;
       G.fate[v] = {by:killers, cause:killers.length ? null : (G.story ? sv : e.cause), when:G.ph ? G.ph.label : ""};
       G.since.push(v); for (const n of e.who) learn(n, v);
+      G.wit[v] = new Set(e.who.filter(n => n !== v && !killers.includes(n)));   // who saw it happen (G.saw adds the people in shot)
       // a close friend or partner grieves, and remembers who did it
       for (const x of Object.values(G.bond)) { const p = x.a === v ? x.b : x.b === v ? x.a : null;
         if (p && T[p].alive && !killers.includes(p)) { feel(p, "grieving"); G.mourn.push({a:p, b:v, kind:x.kind}); for (const k of killers) G.grudge.push({a:p, b:k, c:v}); } }
