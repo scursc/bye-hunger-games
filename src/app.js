@@ -147,7 +147,7 @@ function newGame(S, list, story){
     cam:{x:0, y:220, z:1.1}, camT:{x:0, y:220, z:1.1}, zone:Z.corn, light:{amb:1, sky:"day", lamp:.25, ev:-1, feast:false, alert:false, et:0}, ambT:1, phaseT:0,
     view0:null, rowsN:0, flash:0, inv:new Set(), pan:null, cut:-9, keep:null, done:false, leaveAt:0, loot:[], sets:[]};
   const byName = new Map(list.map(c => [c.name, c]));
-  for (const n of G.NAMES) P.figs.set(n, {id:n, x:0, y:0, zone:"", hair:G.T[n].g === "f" ? "long" : "short", acc:CAST.accOf(byName.get(n) || {name:n}), tone:.6, pose:"stand", dir:1, ph:hash(n) * 6, mv:null, dead:false, gone:false});
+  for (const n of G.NAMES) P.figs.set(n, {id:n, x:0, y:0, zone:"", hair:G.T[n].g === "f" ? "long" : "short", acc:CAST.accOf(byName.get(n) || {name:n}), tone:.6, pose:"stand", dir:1, ph:hash(n) * 6, mv:null, dead:false, gone:false, hue:SCENE.kit.hueOf(G.T[n].d)});
   scatter(P, "start"); P.loot = cornLoot(P);
   P.cam.x = P.camT.x = (Z.corn.x0 + Z.corn.x1) / 2;
   P.log.push({k:"sys", text:`BHG TRACK 2.0  ·  feed acquired: ${S.name}  ·  ${G.N} tributes tagged`, n:0});
@@ -972,10 +972,16 @@ function richLine(g, c, r, s, base, hi, inv){
   while ((m = RX.exec(s))) { x += g.txt(x, r, s.slice(last, m.index), base); const n = m[0]; x += inv && inv.has(n) ? g.txt(x, r, n, "bg", "f5") : g.txt(x, r, n, hi); last = m.index + n.length; }
   return x + g.txt(x, r, s.slice(last), base);
 }
-function keybar(g, r, items, c = 3){
-  for (const it of items) { if (it === "|") { c += 2; continue; }
-    const [k, label, fn, on = true] = it, c0 = c, hv = on && over(c, r, k.length + label.length + 4);
-    c += g.txt(c, r, ` ${k} `, "bg", on ? (hv ? "f5" : "f3") : "f1"); c += g.txt(c, r, ` ${label} `, on ? (hv ? "f5" : "f3") : "f2") + 1;
+// Fits itself in the row (up to col `end`, inside the glass's curve): tighter spacing first, then the longest labels trimmed, never below 6 letters.
+function keybar(g, r, items, c = 3, end = 154){
+  const keys = items.filter(it => it !== "|"), labs = keys.map(it => it[1]), seps = items.length - keys.length;
+  const width = (pad, sep) => keys.reduce((s, [k], i) => s + k.length + 2 + labs[i].length + 2 * pad + 1, 0) + seps * sep;
+  let pad = 1, sep = 2; if (c + width(pad, sep) > end) { pad = 0; sep = 1; }
+  while (c + width(pad, sep) > end) { const i = labs.reduce((m, l, j) => l.length > labs[m].length ? j : m, 0); if (labs[i].length <= 6) break; labs[i] = labs[i].slice(0, -2) + "."; }
+  let n = 0;
+  for (const it of items) { if (it === "|") { c += sep; continue; }
+    const [k, , fn, on = true] = it, label = labs[n++], c0 = c, hv = on && over(c, r, k.length + label.length + 2 + 2 * pad);
+    c += g.txt(c, r, ` ${k} `, "bg", on ? (hv ? "f5" : "f3") : "f1"); c += g.txt(c, r, pad ? ` ${label} ` : label, on ? (hv ? "f5" : "f3") : "f2") + 1;
     if (on && fn) hit(c0, r, c - c0, 1, fn); }
 }
 function btn(g, c, r, label, fn, on = true){ const hv = on && over(c, r, label.length); g.txt(c, r, label, !on ? "f1" : hv ? "f6" : "f4", hv ? "f1" : null); if (on) hit(c, r, label.length, 1, fn); return label.length + 2; }
@@ -1067,10 +1073,10 @@ function tags(g, R, area){
   for (const it of placed) {
     const x = Math.round(it.c * g.cw), y0 = (it.row + 1) * g.ch, y1 = Math.round(it.r * g.ch);
     const dT = P.G.T[it.f.id].d;
-    if (y1 > y0) { g.ctx.fillStyle = TINT === "num" ? tintOf(dT, it.inv ? "f5" : "f3", .6) : it.inv ? C.f5 : C.f2; g.ctx.fillRect(x, y0, Math.max(1, g.cw * .14), y1 - y0); }
+    if (y1 > y0) { g.ctx.fillStyle = it.inv ? C.f5 : C.f2; g.ctx.fillRect(x, y0, Math.max(1, g.cw * .14), y1 - y0); }
     if (it.f.dead) { g.rect(it.col, it.row, it.label.length + 2, 1, "bg"); g.txt(it.col, it.row, it.label, "f3"); g.icon(it.col + it.label.length, it.row, "skull", "f4"); }
-    else if (it.inv) g.txt(it.col, it.row, it.label, "bg", TINT === "names" ? tintOf(dT, "f5") : "f5");
-    else { g.rect(it.col, it.row, it.label.length, 1, "bg"); g.txt(it.col, it.row, it.label, TINT === "names" ? tintOf(dT, it.f.id === P.G.sponsor ? "f5" : "f3") : it.f.id === P.G.sponsor ? "f5" : "f3"); }
+    else if (it.inv) g.txt(it.col, it.row, it.label, "bg", tintOf(dT, "f5"));
+    else { g.rect(it.col, it.row, it.label.length, 1, "bg"); g.txt(it.col, it.row, it.label, tintOf(dT, it.f.id === P.G.sponsor ? "f5" : "f3")); }
     if (it.em) { const c = it.col + it.label.length + 1; g.rect(c, it.row, it.em.w, 1, "bg");
       if (it.em.icon) g.icon(c, it.row, it.em.icon, !it.inv ? "f3" : Math.floor(P.t * 3) % 2 ? "f6" : "f4");
       else g.txt(c, it.row, it.em.f[Math.floor(P.t * it.em.hz) % it.em.f.length], it.inv ? "f6" : "f3", "bg"); }
@@ -1108,17 +1114,14 @@ function minimap(g, c, r, w, v){
 }
 function whyShort(n){ const f = PLAY.G.fate[n] || {}; return f.by && f.by.length ? "by " + f.by[0] : String(f.cause || "out").toLowerCase(); }
 const HUNGER_COLORS = [C.f5, "#ffac53", "#ff7950", C.it];
-// District tint: each district's amber leans a little toward its own hue (golden-angle hues, so neighbours differ). DRAFT: ?tint=names|num
-const TINT = qs.get("tint") || "off";
-function tintOf(d, base, k = .32){ const h = ((d - 1) * 137.5) % 360, a = s => (n => n - Math.floor(n))((h / 360) + s), hue = [a(0), a(-1 / 3), a(1 / 3)].map(t => { const v = Math.abs(t * 6 - 3) - 1; return 255 * Math.max(0, Math.min(1, v)) * .8 + 40; });
-  const b = [1, 3, 5].map(i => parseInt(C[base].slice(i, i + 2), 16)), m = b.map((v, i) => Math.round(v + (hue[i] * (Math.max(...b) / 255) - v) * k));
-  return "#" + m.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join(""); }
+// District tint: names (tags, roster) and bodies (scene.js, via f.hue) lean a little toward their district's own hue.
+const tintOf = (d, base, k = .32) => SCENE.kit.tintMix(C[base], SCENE.kit.hueOf(d), k);
 function rosterCell(g, c, r, w, n){
-  const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 3, nw = Math.min(14, w - (wide ? 20 : 17)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;
-  g.txt(c, r, String(T.d).padStart(2), TINT === "num" ? tintOf(T.d, "f4", .6) : "f2");
+  const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 2, nw = Math.min(14, w - (wide ? 20 : 14)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;   // narrow (Maximize strip): a shorter health bar so whole names fit
+  g.txt(c, r, String(T.d).padStart(2), "f2");
   if (!T.alive) { g.txt(c + 3, r, name, "f2"); g.ctx.fillStyle = C.f2; g.ctx.fillRect((c + 3) * g.cw, Math.round(r * g.ch + g.ch * .55), name.length * g.cw, Math.max(1, g.cw * .12));
     const sx = c + 4 + name.length; g.icon(sx, r, "skull", "f2"); g.txt(sx + 2, r, whyShort(n).slice(0, Math.max(0, c + w - sx - 2)), "f2"); return; }
-  g.txt(c + 3, r, name, TINT === "names" ? tintOf(T.d, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4") : P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
+  g.txt(c + 3, r, name, tintOf(T.d, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4"));
   let x = c + 4 + nw; g.icon(x, r, "heart", T.hp < 35 ? "f5" : "f2"); g.bar(x + 2, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1"); x += 3 + bl;   // health
   g.icon(x, r, "fork", HUNGER_COLORS[clamp(T.hungry || 0, 0, 3)]); x += 2;
   if (wide && T.weapon) { g.icon(x, r, P.figs.get(n).gear || "sword", "it"); x += 2; }
@@ -1149,7 +1152,7 @@ function drawPlay1(g, f, t){
   const cam = LY.cam, area = LY.area, zi = Math.max(0, P.V.zones.indexOf(P.zone));
   g.box(cam.c, cam.r, cam.w, cam.h, "f2", `CAM ${String(zi + 1).padStart(2, "0")}  ${P.zone ? P.zone.name : ""}`, "f4");
   const ml = LY.big ? "Restore" : "Maximize", mx = cam.c + cam.w - ml.length - 9;
-  g.rect(mx - 1, cam.r, ml.length + 7, 1, "bg"); keybar(g, cam.r, [["M", ml, toggleBig]], mx);
+  g.rect(mx - 1, cam.r, ml.length + 7, 1, "bg"); keybar(g, cam.r, [["M", ml, toggleBig]], mx, Infinity);
   for (const q of P.figs.values()) { const T = G.T[q.id]; q.armed = T.weapon > 0; q.tone = q.dead ? .38 : P.inv.has(q.id) ? 1 : q.id === G.sponsor ? .8 : .58;
     if (T.alive) q.hurt = T.hp < 35 ? 3 : T.hp < 60 ? 2 : T.hp < 85 ? 1 : 0; }
   const figs = [...P.loot, ...P.sets.filter(s => s.back), ...[...P.figs.values()].filter(q => !q.gone && !q.inside && !q.under).sort((p, q) => P.inv.has(p.id) - P.inv.has(q.id)), ...P.sets.filter(s => !s.back)]; if (P.chute) figs.push(P.chute);
@@ -1184,7 +1187,7 @@ function drawPlay1(g, f, t){
   const lab = G.powerLabels(), canGift = !!G.sponsor && G.credits > 0 && !P.done && G.T[G.sponsor].alive;
   keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], ["D", P.debug ? `Line ${P.debug.i + 1}/${P.debug.list.length}` : "Debug", toggleDebug], ["<-", P.replay ? "Stop" : "Replay", replay, canReplay(P)], "|",
     ["K", "Kit", () => gift("kit"), canGift], ["W", "Weapon", () => gift("weapon"), canGift], ["F", "Food", () => gift("food"), canGift], "|",
-    ["7", lab[0].slice(0, 16), () => power("0"), G.canPower("0")], ["8", lab[1].slice(0, 16), () => power("1"), G.canPower("1")], ["9", "Feast", () => power("feast"), G.canPower("feast")], "|",
+    ["7", lab[0], () => power("0"), G.canPower("0")], ["8", lab[1], () => power("1"), G.canPower("1")], ["9", "Feast", () => power("feast"), G.canPower("feast")], "|",
     ["ESC", "Home", () => { if (P.done || P.leaveAt > now()) leaveGame(); else { P.leaveAt = now() + 2.5; note("press ESC again to leave"); } }]]);
 }
 

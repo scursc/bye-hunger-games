@@ -623,17 +623,25 @@ function view(id){
       if (clip != null) { fx.save(); fx.beginPath(); fx.rect(-1e4, -1e4, 2e4, clip + 1e4); fx.clip(); }   // sinking into something: only what's above its rim shows
       (f.kind === "chute" ? chute : f.kind === "loot" ? loot : f.kind === "set" ? setPiece : person)(fx, f, t); if (clip != null) fx.restore();
       if (basin) { fx.fillStyle = gy(.48); fx.fillRect(f.x - 17,360,34,2); } }
-    ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw);
+    // each tinted person's middle (feet to head, so lying and flipping bodies too) in samples: ascii() gives a body cell to the nearest one
+    const who = figs.filter(f => f.hue && !f.kind && f.x > v.x0 - 120 && f.x < v.x0 + v.vw + 120).map(f => ({cx:((f.x + (f.hx ?? f.x)) / 2 - v.x0) * k, cy:((f.y + (f.hy ?? f.y - 80)) / 2 - v.y0) * k, r:60 * k * ((f.h || 80) / 80), hue:f.hue}));
+    ascii(g, area, sx.getImageData(0, 0, sw, sh).data, fx.getImageData(0, 0, sw, sh).data, sw, who);
     return {v, at:(wx, wy) => ({c:area.c + (wx - v.x0) / v.vw * area.w, r:area.r + (wy - v.y0) / v.vh * area.h})};
   }
   return {render, frame, arena:AR, zones:AR.zones, w:AR.w, h:H};
 }
 
+// District tint (app.js gives each person f.hue): a colour leans toward its district's hue, golden-angle apart so neighbours differ.
+function hueOf(d){ const h = (((d || 1) - 1) * 137.5) % 360 / 360, a = s => (n => n - Math.floor(n))(h + s);
+  return [a(0), a(-1 / 3), a(1 / 3)].map(t => 255 * Math.max(0, Math.min(1, Math.abs(t * 6 - 3) - 1)) * .8 + 40); }
+function tintMix(hex, hue, k){ const b = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)), top = Math.max(...b) / 255;
+  return "#" + b.map((v, i) => Math.max(0, Math.min(255, Math.round(v + (hue[i] * top - v) * k))).toString(16).padStart(2, "0")).join(""); }
+const BODYTINT = .2;
 // Read the painting back as text. style: "ascii" (letter ramp), "half" (half-block image), "mix" (blocks for lit shapes, letters in the shadows)
 let STYLE = "mix";
 const RAMP70 = " .'`^\",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
 const lvlOf = v => { if (v < LV[0]) return -1; let k = 0; while (k < 6 && v >= LV[k + 1]) k++; return k; };
-function ascii(g, area, d, fd, sw){
+function ascii(g, area, d, fd, sw, who = []){
   const w = area.w, h = area.h, n = w * h;
   const Lm = new Float32Array(n), Tp = new Float32Array(n), Bt = new Float32Array(n), F = new Float32Array(n), FT = new Float32Array(n), Q = new Uint8Array(n), IQ = new Uint8Array(n), BQ = new Uint8Array(n), HZ = new Uint8Array(n);
   for (let cy = 0; cy < h; cy++) for (let cx = 0; cx < w; cx++) {
@@ -661,8 +669,11 @@ function ascii(g, area, d, fd, sw){
     const i = y * w + x, px = X0 + x * cw, py = Y0 + y * ch;
     if (Q[i]) { // a person: solid quadrant blocks, the tracker's segmentation; what they hold in the item colour
       const lvl = FT[i] > .9 ? 6 : FT[i] > .72 ? 5 : FT[i] > .5 ? 4 : 3, q = Q[i], iq = IQ[i], bq = BQ[i];
-      if (q === 15 && !(iq | bq)) rects0[lvl].push([px, py, cw, ch]);
-      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : bq & (1 << k) ? bruises : bq & (16 << k) ? bandages : rects0[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
+      let o = null, best = Infinity;   // whose body this is: the nearest person's middle, within reach
+      for (const p of who) { const dx = (x + .5) * 2 - p.cx, dy = (y + .5) * 4 - p.cy, dd = dx * dx + dy * dy; if (dd < best && dd < p.r * p.r) { best = dd; o = p; } }
+      const RB = o ? (o.rects ||= LCOL.map(() => [])) : rects0;
+      if (q === 15 && !(iq | bq)) RB[lvl].push([px, py, cw, ch]);
+      else for (let k = 0; k < 4; k++) if (q & (1 << k)) (iq & (1 << k) ? items : bq & (1 << k) ? bruises : bq & (16 << k) ? bandages : RB[lvl]).push([px + (k & 1) * hw, py + (k >> 1) * hh, hw, hh]);
       continue;
     }
     rects = HZ[i] ? rectsH : rects0; const rows = HZ[i] ? rowsH : rows0;
@@ -692,6 +703,7 @@ function ascii(g, area, d, fd, sw){
     else { const q = Math.round(tv * (RAMP.length - 1)); if (q > 0) (rows[lvl][y] ||= new Array(w).fill(" "))[x] = RAMP[Math.min(RAMP.length - 1, q)]; }
   }
   for (const [R, col] of [[rects0, k => g.C[LCOL[k]]], [rectsH, k => g.C.hz[Math.min(6, k + 1)]]]) for (let k = 0; k < 7; k++) { if (!R[k].length) continue; ctx.fillStyle = col(k); for (const [rx, ry, rw, rh] of R[k]) ctx.fillRect(rx, ry, rw, rh); }
+  for (const p of who) if (p.rects) for (let k = 0; k < 7; k++) { if (!p.rects[k].length) continue; ctx.fillStyle = tintMix(g.C[LCOL[k]], p.hue, BODYTINT); for (const [rx, ry, rw, rh] of p.rects[k]) ctx.fillRect(rx, ry, rw, rh); }
   ctx.fillStyle = "#1c1008"; for (const [rx, ry, rw, rh] of bruises) ctx.fillRect(rx, ry, rw, rh);   // shiners and scuffs: the screen's own near-black
   ctx.fillStyle = "#e4ecf4"; for (const [rx, ry, rw, rh] of bandages) ctx.fillRect(rx, ry, rw, rh);
   ctx.fillStyle = g.C.it; for (const [rx, ry, rw, rh] of items) ctx.fillRect(rx, ry, rw, rh);
@@ -702,5 +714,5 @@ function ascii(g, area, d, fd, sw){
 }
 
 return {view, person, H, style:v => STYLE = v, add:(id, def) => { A[id] = def; },
-  kit:{box, vgrad, piece, grain, gy, hz, hash, wave, windowPane, person, GEAR, ACC, SETS, SETTOP, POSES:Object.keys(POSE)}};
+  kit:{hueOf, tintMix, box, vgrad, piece, grain, gy, hz, hash, wave, windowPane, person, GEAR, ACC, SETS, SETTOP, POSES:Object.keys(POSE)}};
 })();
