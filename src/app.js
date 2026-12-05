@@ -134,7 +134,9 @@ function rematch(){ const P = PLAY; const fn = () => { PLAY = newGame(P.S, (P.st
 const LAYOUTS = {small:{left:92, cam:{c:95, r:1, w:65, h:23}, roster:{c:95, r:27, w:65, h:16}, per:12},
                  big:{left:51, cam:{c:54, r:1, w:106, h:32}, roster:{c:54, r:35, w:106, h:8}, per:6}};
 function layout(){
-  const L = opts.big ? LAYOUTS.big : LAYOUTS.small, a = {c:L.cam.c + 1, r:L.cam.r + 1, w:L.cam.w - 2, h:L.cam.h - 2};
+  // more tributes than the roster's columns hold: it grows taller (the camera gives up those rows: up to 6 normal, 4 maximized) instead of adding narrow columns that cut names short
+  const L0 = opts.big ? LAYOUTS.big : LAYOUTS.small, extra = Math.min(opts.big ? 4 : 6, Math.max(0, Math.ceil((PLAY ? PLAY.G.N : 0) / (opts.big ? 4 : 2)) - L0.per));
+  const L = extra ? {...L0, per:L0.per + extra, cam:{...L0.cam, h:L0.cam.h - extra}, roster:{...L0.roster, r:L0.roster.r - extra, h:L0.roster.h + extra}} : L0, a = {c:L.cam.c + 1, r:L.cam.r + 1, w:L.cam.w - 2, h:L.cam.h - 2};
   const fine = {c:(a.c + .5) * 2, r:(a.r + .5) * 2, w:(a.w - 1) * 2, h:(a.h - 1) * 2};   // the picture, in half cells
   return {...L, big:!!opts.big, area:a, fine, asp:fine.w * 2 / (fine.h * 4)};
 }
