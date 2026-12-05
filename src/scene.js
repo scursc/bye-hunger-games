@@ -133,12 +133,20 @@ const POSE = {
     return {rot:-2 * Math.PI * u, rise:Math.sin(Math.PI * u) * 72, hipY:-40, legs:[[.75,1.3],[.7,1.25]], arms:[[2.4,.65],[-2.4,.65]]};
   },
   sketch: (t) => ({hipY:-23, lean:.63, head:[3,4], legs:[[1.4,1.2],[0,1.5]], arms:[[1.15,.9],[.7 + .2 * S(t * 11),1.15]]}),
-  backflip:(t) => ({rot:-Math.PI * 1.35 * Math.min(1, 1.45 * t), rise:Math.sin(Math.PI * Math.min(1, 1.45 * t)) * 64, hipY:-39, legs:[[.8, 1.4], [.7, 1.3]], arms:[[2.4, .7], [-2.4, .7]]}),
+  // a backflip that comes round only halfway: up, upside down onto the head, then flat. Turns about the hip (dx/rise place it), not the feet,
+  // so the body never sinks through the floor. app.js goDown keeps the last frame (fall kind "flip") instead of standing them up to fall.
+  backflip:(t) => { const u = Math.min(1, 1.45 * t), k = Math.min(1, u / .5), w = cl01((u - .62) / .38), sq = cl01((u - .5) / .12);
+    const th = u < .5 ? -Math.PI * Math.pow(k, .9) : -Math.PI - .45 * Math.PI * w * w;
+    const hx = -30 * k + 22 * w, hy = u < .5 ? lerp1(-39, -38, k) - 72 * Math.sin(Math.PI * k) : lerp1(lerp1(-38, -31, sq), -8, w);
+    const air = u < .5, slack = [[.35, .3], [-.1, .5]];
+    return {rot:th, dx:hx - 39 * Math.sin(th), rise:-hy - 39 * Math.cos(th), hipY:-39, shake:u >= .5 && u < .62 ? 1.5 : 0,
+      legs:air ? [[.8, 1.4], [.7, 1.3]] : w > 0 ? slack : [[.2, .4], [-.2, .5]], arms:air ? [[2.4, .7], [-2.4, .7]] : [[2.9, .3], [-2.6, .5]]}; },
   trip:(t) => { const u = Math.min(1, t * 2); return {rot:1.48*u, hipY:-36, legs:[[.45,1.45],[-.45,.9]], arms:[[1.55*u,.2],[1.8*u,.3]]}; },
   tumble:  (t, p, f) => ({rot:(f && f.spin) || 0, legs:[[.9, 1.1], [-.7, .8]], head:[0, 1], arms:[[2.7, .5], [-2.5, .6]]}),
   // out: knocked backwards (fall), folding to the knees and forward (collapse), or sinking to the knees and staying there (kneel).
   // f.fall = {t0, dur, kind} times it.
   down:    (t, p, f) => { const F = f.fall, u = F ? cl01((t - F.t0) / F.dur) : 1, slack = {legs:[[.35, .3], [-.1, .5]], arms:[[.9, .4], [-.5, .6]]};
+    if (F && F.kind === "flip") return POSE.backflip(1);   // stays how the failed backflip left them
     if (F && F.kind === "kneel") { const k = u * (2 - u); return {hipY:lerp1(-40, -26, k), lean:.42 * k, head:[1, 3 * k], legs:[[1.45 * k, 1.45 * k], [0, 1.5 * k]], arms:[[.2, .1], [.1, .2]]}; }
     if (F && F.kind === "collapse") { const k = cl01(u * 2), v = cl01(u * 2 - 1);
       return {...slack, hipY:lerp1(-40, -26, k), legs:k < 1 ? [[1.45 * k, 1.45 * k], [0, 1.5 * k]] : slack.legs, rot:Math.PI / 2 * v * v, slide:-4 * v}; }
@@ -200,7 +208,7 @@ const GEAR = {
   candle: {kind:"pole", carry:"up", draw:(x, pt, r) => { gr(x, pt, -12, -2.6, 22, 2.6); ge(x, pt(27, 0), 4, 2.2, r); }},       // a birthday candle, lit
   cutter: {kind:"blade", carry:.5, draw:(x, pt) => { gl(x, 3, pt(-5, 0), pt(7, 0)); ge(x, pt(14, 0), 7.5, 7.5, 0); }},          // a pizza cutter
 };
-const STOW = new Set(["sleep", "down", "cry", "hug", "kiss", "climb", "heal"]);   // poses where nothing's in hand (both hands busy, or lying down)
+const STOW = new Set(["sleep", "down", "cry", "hug", "kiss", "climb", "heal", "backflip", "flipland"]);   // poses where nothing's in hand (both hands busy, or lying down)
 // Draw look k with its grip at h, pointing at angle ang (arm angles: 0 down, PI/2 the way they face, PI up).
 // Bigger than life (SIZE), so it survives the trip to text.
 const SIZE = 1.35;
@@ -259,14 +267,14 @@ function person(x, f, t){
   const rate = f.once && f.pt0 != null && ONCE[f.pose], tt = rate ? Math.min(t - f.pt0, .985 / rate) : t;
   const q = {lean:0, hipY:-40, rise:0, rot:0, slide:0, shake:0, br:0, head:[0, 0], legs:LEGS, arms:ARMS, ...(POSE[f.pose] || POSE.stand)(tt, rate ? 0 : ph, f)};
   if ((f.injury === "leg" || f.hurt >= 2) && (f.pose === "walk" || f.pose === "dash" || f.pose === "stand")) { q.lean += f.hurt >= 3 ? .24 : .14; q.legs = [q.legs[0], [q.legs[1][0] * .35, q.legs[1][1] * .5]]; }   // badly hurt: hunched, dragging a leg
-  x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s);
+  x.save(); x.translate(f.x + (q.shake ? S(t * 47 + ph) * q.shake : 0), f.y - q.rise); x.scale((f.dir || 1) * s, s); if (q.dx) x.translate(q.dx, 0);
   if (q.rot) { x.rotate(q.rot); x.translate(q.slide, 0); }
   x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = x.fillStyle;
   const j = q.joints, hip = j?.hip || [0, q.hipY], sh = j?.shoulder || [S(q.lean) * 24, q.hipY - 23 + q.br];
   const head = j?.head || [sh[0] + S(q.lean) * 8 + q.head[0], sh[1] - 12.5 + q.head[1]];
   // the top of the head in world coordinates, so name tags ride on the head whatever the pose (sitting, mid-leap, lying down)
   const rs = S(q.rot), rc = Math.cos(q.rot), hb = [head[0] + q.slide, head[1] - 7];
-  f.hx = f.x + (f.dir || 1) * s * (hb[0] * rc - hb[1] * rs); f.hy = f.y - q.rise + s * (hb[0] * rs + hb[1] * rc);
+  f.hx = f.x + (f.dir || 1) * s * ((q.dx || 0) + hb[0] * rc - hb[1] * rs); f.hy = f.y - q.rise + s * (hb[0] * rs + hb[1] * rc);
   const leg = ([a, k], i) => {
     const kn = [hip[0] + S(a) * 20, hip[1] + Math.cos(a) * 20], ft = [kn[0] + S(a - k) * 20, kn[1] + Math.cos(a - k) * 20];
     x.beginPath(); x.moveTo(...hip); x.lineTo(...(j?.legs[i][0] || kn)); x.lineTo(...(j?.legs[i][1] || ft)); x.stroke();

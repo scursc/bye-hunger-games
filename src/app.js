@@ -254,7 +254,7 @@ function stepToss(P, f){
     f.clipY = u > .45 ? lerp(k.y0 + 4, k.y0 - 70, (u - .45) / .55) : null; if (u < 1) return; f.toss = null; f.clipY = null; f.spin = 0; f.inside = true; return; }
   if (u < up) { const v = u / up; f.x = lerp(k.x0, k.x1, ease(v)); f.y = f.gy = lerp(k.y0, k.y1 - k.h, Math.sin(v * Math.PI / 2)); }
   else { const v = (u - up) / (1 - up); f.x = k.x1 + (k.off ? v * 8 * k.d : 0); f.y = f.gy = lerp(k.y1 - k.h, k.y1 + (k.off ? 420 : 115), v * v); if (k.clip) f.clipY = k.y1; }
-  f.pose = k.pose; f.spin = k.pose === "tumble" ? u * 2.4 * k.d : 0; f.emote = "";
+  f.pose = k.pose; f.spin = k.pose === "tumble" ? u * 2.4 * k.d * (k.backing ? -1 : 1) : 0; f.emote = "";   // spin is in the figure's mirrored frame: backing off goes over head first, backwards
   if (k.lava && !k.splashed && f.y >= k.y1) {
     k.splashed = true;
     P.light.haz = [...(P.light.haz || []), {kind:"lavaSplash", x:k.x1, t0:P.t}];
@@ -576,7 +576,7 @@ function fallNow(P, b, f){
 }
 // Going down plays out from standing; someone already lying (asleep: on their back, tripped: on their face) just stays down.
 function goDown(P, f, fk){
-  const flat = {sleep:"fall", playdead:"fall", trip:"collapse"}[f.pose], kind = flat || fk, dur = {collapse:1.5, kneel:1}[kind] || .6;
+  const flat = {sleep:"fall", playdead:"fall", trip:"collapse", backflip:"flip"}[f.pose], kind = flat || fk, dur = {collapse:1.5, kneel:1}[kind] || .6;
   Object.assign(f, {pose:"down", gy:f.y, grip:null, mv:null, emote:"", onVac:null, fall:{t0:flat ? P.t - dur : P.t, dur, kind}});
 }
 // A strike connects: this line's victim goes down there and then (unless they're about to go into something); anyone else flinches.
@@ -613,7 +613,7 @@ function moveTo(P, b, f, m, i = 0, n = 1, r, fill = 0){
   const support = zoneOf(P, zone);
   if (support && (P.V.arena.hop || support.y !== P.Z.corn.y) && m.how !== "fly") x = clamp(x, support.x0, support.x1);
   x = clamp(x, m.how === "fly" || foot != null ? 10 : P.V.arena.standStart ?? 10, m.how === "fly" ? P.V.w - 10 : P.V.arena.standEnd ?? P.V.w - 10);
-  const how = m.how, run = how === "run" || how === "chase" || how === "drag", pace = {run:PACE.run, chase:PACE.run, drag:PACE.run, drift:100, walk:PACE.hurry, sleepwalk:70, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
+  const how = m.how, run = how === "run" || how === "chase" || how === "drag", pace = {run:PACE.run, chase:PACE.run * 1.3, drag:PACE.run, drift:100, walk:PACE.hurry, sleepwalk:70, sneak:55, carry:105, push:85, ride:210, climb:PACE.hurry, fly:420}[how] || PACE.hurry;
   if (how === "fly") { f.zone = zone; f.mv = {legs:[[x, y, true]], freeFlight:true, pace, run:true, tx:x, ty:y, tz:zone}; f.mv.end = P.t + legT(Math.abs(x - f.x), true, f.mv); leg(P, f, f.mv); }
   else if (how === "climb" && Math.abs(y - y0) > 12 && m.to !== "vac") {   // up the side of something: over to it, then hand over hand
     const acrossGap = !!P.V.arena.hop && f.zone !== zone;
@@ -621,7 +621,7 @@ function moveTo(P, b, f, m, i = 0, n = 1, r, fill = 0){
     f.zone = zone; f.gy = y0; f.mv = {legs:[[x0, y0, acrossGap], [x, y, "climb"]], pace, run:false, tx:x, ty:y, tz:zone};
     f.mv.end = P.t + legT(Math.abs(x0 - f.x), acrossGap, f.mv) + legT(Math.hypot(x - x0, y - y0), "climb", f.mv); leg(P, f, f.mv); }
   else walk(P, f, x, y, zone, {pace, run});
-  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak", sleepwalk:"sleepwalk", drift:m.item === "capraft" ? "row" : "sit"}[how] || null; if (how === "chase") { f.mv.t0 += .25; f.mv.end += .25; } }
+  if (f.mv) { f.mv.toVac = m.to === "vac"; f.mv.off = m.to === "off"; f.mv.pose = {carry:"carry", push:"push", ride:"ride", sneak:"sneak", sleepwalk:"sleepwalk", drift:m.item === "capraft" ? "row" : "sit"}[how] || null; if (how === "chase") { f.mv.t0 += .5; f.mv.end += .5; } }   // the one being chased gets a head start; the chaser is faster and closes the gap
   if (m.riderName) { const R = P.figs.get(m.riderName); if (f.mv) f.mv.pose = how === "drag" ? "dragrun" : "piggy";
     if (R && !R.dead && f.mv) Object.assign(R, {onBack:f.id, dragged:how === "drag", mv:null, pose:how === "drag" ? "dragged" : "rider"}); }   // a person on their back, not a thing in hand
   else if (m.item && (how === "carry" || how === "ride" || m.item === "bag")) f.strike = m.item;
@@ -667,7 +667,13 @@ function stepStart(P, b, s){
   for (const n of s.kill) { const f = P.figs.get(n); if (f) fallNow(P, b, f); }
   for (const h of s.haz) hazOn(P, b, h);
   const steps = b.plan.steps || [], nx = steps[steps.indexOf(s) + 1], fill = nx ? (nx.at - s.at) * b.e.text.length / CPS : 0;   // seconds until the next beat
-  for (const m of s.moves) m.names.forEach((n, i) => { const f = P.figs.get(n); if (!ok(f)) return; moved.add(n); if (m.emote) f.emote = m.emote;
+  // a chase needs someone running away: a target with no move of its own bolts away from the chaser
+  const moves = s.moves.slice(), runs = new Set(s.moves.filter(m => m.how !== "chase").flatMap(m => m.names));
+  for (const m of s.moves.filter(m => m.how === "chase")) { const T = P.figs.get(m.toName), C = P.figs.get(m.names[0]);
+    if (!ok(T) || !C || runs.has(T.id)) continue; runs.add(T.id); T.faceTo = T.dir = Math.sign(T.x - C.x) || 1;
+    moves.unshift({slots:[], names:[T.id], how:"run", to:"+260", emote:"sweat"}); }
+  moves.sort((p, q) => (p.how === "chase") - (q.how === "chase"));   // the one running away first, so the chaser aims at where they are going
+  for (const m of moves) m.names.forEach((n, i) => { const f = P.figs.get(n); if (!ok(f)) return; moved.add(n); if (m.emote) f.emote = m.emote;
     const d = moveTo(P, b, f, m, i, m.names.length, s.role[n], fill); if (d && m.to !== "off") pts.push(d); });
   for (const n of s.fresh || []) { const r = s.role[n], f = P.figs.get(n); if (!r || moved.has(n) || !ok(f) || !(LOCO.has(r.pose) || r.pose === "ride")) continue;
     const vic = e.by.includes(n) && e.vict.map(v => P.figs.get(v)).find(ok);
@@ -802,7 +808,7 @@ function meetUp(P, f, night){
   return true;
 }
 // A finished beat moves on by itself, or (auto off) waits for ENTER.
-const endBeat = P => { if (P.rec?.cur?.done && P.rec.cur.t1 == null) P.rec.cur.t1 = P.t; if (opts.manual) P.beat.wait = true; else P.beat = null; };
+const endBeat = P => { if (P.rec?.cur?.done && P.rec.cur.t1 == null) P.rec.cur.t1 = P.t; if (opts.manual || P.debug) P.beat.wait = true; else P.beat = null; };
 function updatePlay(dt){
   const P = PLAY; if (!P) return;
   P.flash = Math.max(0, P.flash - dt * 1.4);
@@ -935,9 +941,19 @@ function skip(){
   }
   P.beat = null; P.chute = null; note("skipped ahead");
 }
+// Debug (D): play the arena's lines one by one, in order ([ back, ] or ENTER next). The dead get back up before each line, so every line can be watched.
+function debugLines(P){ const S = P.S, GEN = window.GENERIC || {}, out = [], add = a => (a || []).forEach(s => { if (typeof s === "string" && !out.includes(s)) out.push(s); });
+  [S.bb, S.day, S.any, S.night, S.feast?.ev, ...(S.arenas || []).map(a => a.ev), GEN.bb, GEN.any, GEN.night].forEach(add); return out; }
+function toggleDebug(){ const P = PLAY; if (!P || P.done || P.story) return note("no debug in story mode or after the end");
+  P.debug = P.debug ? null : {list:debugLines(P), i:-1}; note(P.debug ? `debug: ${P.debug.list.length} lines · ] next · [ back · D off` : "debug off"); }
+function debugStep(P, d){ const D = P.debug, G = P.G; D.i = (D.i + d + D.list.length) % D.list.length;
+  for (const [n, f] of P.figs) if (f.dead) { Object.assign(f, {dead:false, gone:false, fall:null, pose:"stand", inside:null, toss:null, clipY:null, mv:null, hurt:0, injury:null}); Object.assign(G.T[n], {alive:true, hp:100}); delete G.fate[n]; }
+  G.inject.length = 0; G.inject.push(G.debugEvent(D.list[D.i], [...P.figs.keys()].sort(() => Math.random() - .5)));
+  P.beat = null; P.paused = false; P.replay = null; note(`debug line ${D.i + 1}/${D.list.length}`); }
 // ENTER: finish the line being typed, or move on once it's done (the only way forward with auto off).
 function proceed(){
   const P = PLAY, b = P && P.beat; if (!b || P.done) return;
+  if (P.debug && (b.type !== "event" || b.L.applied)) return debugStep(P, 1);
   P.paused = false; P.replay = null;   // ENTER during a replay ends it and moves the story on
   if (b.type === "event") { if (b.L.applied) P.beat = null; else applyBeat(P, b); }
   else if (b.type === "card" || b.type === "fallen") { if (b.t < b.dur) b.t = b.dur; else P.beat = null; }
@@ -1050,10 +1066,11 @@ function tags(g, R, area){
     placed.push(it); }
   for (const it of placed) {
     const x = Math.round(it.c * g.cw), y0 = (it.row + 1) * g.ch, y1 = Math.round(it.r * g.ch);
-    if (y1 > y0) { g.ctx.fillStyle = it.inv ? C.f5 : C.f2; g.ctx.fillRect(x, y0, Math.max(1, g.cw * .14), y1 - y0); }
+    const dT = P.G.T[it.f.id].d;
+    if (y1 > y0) { g.ctx.fillStyle = TINT === "num" ? tintOf(dT, it.inv ? "f5" : "f3", .6) : it.inv ? C.f5 : C.f2; g.ctx.fillRect(x, y0, Math.max(1, g.cw * .14), y1 - y0); }
     if (it.f.dead) { g.rect(it.col, it.row, it.label.length + 2, 1, "bg"); g.txt(it.col, it.row, it.label, "f3"); g.icon(it.col + it.label.length, it.row, "skull", "f4"); }
-    else if (it.inv) g.txt(it.col, it.row, it.label, "bg", "f5");
-    else { g.rect(it.col, it.row, it.label.length, 1, "bg"); g.txt(it.col, it.row, it.label, it.f.id === P.G.sponsor ? "f5" : "f3"); }
+    else if (it.inv) g.txt(it.col, it.row, it.label, "bg", TINT === "names" ? tintOf(dT, "f5") : "f5");
+    else { g.rect(it.col, it.row, it.label.length, 1, "bg"); g.txt(it.col, it.row, it.label, TINT === "names" ? tintOf(dT, it.f.id === P.G.sponsor ? "f5" : "f3") : it.f.id === P.G.sponsor ? "f5" : "f3"); }
     if (it.em) { const c = it.col + it.label.length + 1; g.rect(c, it.row, it.em.w, 1, "bg");
       if (it.em.icon) g.icon(c, it.row, it.em.icon, !it.inv ? "f3" : Math.floor(P.t * 3) % 2 ? "f6" : "f4");
       else g.txt(c, it.row, it.em.f[Math.floor(P.t * it.em.hz) % it.em.f.length], it.inv ? "f6" : "f3", "bg"); }
@@ -1091,12 +1108,17 @@ function minimap(g, c, r, w, v){
 }
 function whyShort(n){ const f = PLAY.G.fate[n] || {}; return f.by && f.by.length ? "by " + f.by[0] : String(f.cause || "out").toLowerCase(); }
 const HUNGER_COLORS = [C.f5, "#ffac53", "#ff7950", C.it];
+// District tint: each district's amber leans a little toward its own hue (golden-angle hues, so neighbours differ). DRAFT: ?tint=names|num
+const TINT = qs.get("tint") || "off";
+function tintOf(d, base, k = .32){ const h = ((d - 1) * 137.5) % 360, a = s => (n => n - Math.floor(n))((h / 360) + s), hue = [a(0), a(-1 / 3), a(1 / 3)].map(t => { const v = Math.abs(t * 6 - 3) - 1; return 255 * Math.max(0, Math.min(1, v)) * .8 + 40; });
+  const b = [1, 3, 5].map(i => parseInt(C[base].slice(i, i + 2), 16)), m = b.map((v, i) => Math.round(v + (hue[i] * (Math.max(...b) / 255) - v) * k));
+  return "#" + m.map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join(""); }
 function rosterCell(g, c, r, w, n){
   const P = PLAY, T = P.G.T[n], wide = w >= 28, bl = wide ? 4 : 3, nw = Math.min(14, w - (wide ? 20 : 17)), name = n.length > nw ? n.slice(0, nw - 1) + "." : n;
-  g.txt(c, r, String(T.d).padStart(2), "f2");
+  g.txt(c, r, String(T.d).padStart(2), TINT === "num" ? tintOf(T.d, "f4", .6) : "f2");
   if (!T.alive) { g.txt(c + 3, r, name, "f2"); g.ctx.fillStyle = C.f2; g.ctx.fillRect((c + 3) * g.cw, Math.round(r * g.ch + g.ch * .55), name.length * g.cw, Math.max(1, g.cw * .12));
     const sx = c + 4 + name.length; g.icon(sx, r, "skull", "f2"); g.txt(sx + 2, r, whyShort(n).slice(0, Math.max(0, c + w - sx - 2)), "f2"); return; }
-  g.txt(c + 3, r, name, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
+  g.txt(c + 3, r, name, TINT === "names" ? tintOf(T.d, P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4") : P.inv.has(n) ? "f6" : n === P.G.sponsor ? "f5" : "f4");
   let x = c + 4 + nw; g.icon(x, r, "heart", T.hp < 35 ? "f5" : "f2"); g.bar(x + 2, r, bl, T.hp / 100, T.hp < 35 ? "f5" : "f3", "f1"); x += 3 + bl;   // health
   g.icon(x, r, "fork", HUNGER_COLORS[clamp(T.hungry || 0, 0, 3)]); x += 2;
   if (wide && T.weapon) { g.icon(x, r, P.figs.get(n).gear || "sword", "it"); x += 2; }
@@ -1160,7 +1182,7 @@ function drawPlay1(g, f, t){
   if (G.sponsor) { g.txt(fx + 13, fy, `sponsoring ${G.sponsor}`, "f3"); g.icon(fx + 39, fy, "chute", G.credits ? "f4" : "f1"); g.txt(fx + 41, fy, `${G.credits} left`, "f3"); }
   else g.txt(fx + 13, fy, P.story ? "story replay" : "no sponsor", "f2");
   const lab = G.powerLabels(), canGift = !!G.sponsor && G.credits > 0 && !P.done && G.T[G.sponsor].alive;
-  keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], ["<-", P.replay ? "Stop" : "Replay", replay, canReplay(P)], "|",
+  keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], ["D", P.debug ? `Line ${P.debug.i + 1}/${P.debug.list.length}` : "Debug", toggleDebug], ["<-", P.replay ? "Stop" : "Replay", replay, canReplay(P)], "|",
     ["K", "Kit", () => gift("kit"), canGift], ["W", "Weapon", () => gift("weapon"), canGift], ["F", "Food", () => gift("food"), canGift], "|",
     ["7", lab[0].slice(0, 16), () => power("0"), G.canPower("0")], ["8", lab[1].slice(0, 16), () => power("1"), G.canPower("1")], ["9", "Feast", () => power("feast"), G.canPower("feast")], "|",
     ["ESC", "Home", () => { if (P.done || P.leaveAt > now()) leaveGame(); else { P.leaveAt = now() + 2.5; note("press ESC again to leave"); } }]]);
@@ -1281,6 +1303,8 @@ addEventListener("keydown", e => {
   else if (k === "9") power("feast");
   else if (k === "Enter" || k === "ArrowRight") { e.preventDefault(); proceed(); }
   else if (lk === "a") toggleAuto();
+  else if (lk === "d") toggleDebug();
+  else if ((k === "[" || k === "]") && P.debug) debugStep(P, k === "[" ? -1 : 1);
   else if (k === "PageUp" || k === "PageDown") scrollT(k === "PageUp" ? -10 : 10);
   else if (k === "Escape") { if (P.leaveAt > now()) leaveGame(); else { P.leaveAt = now() + 2.5; note("press ESC again to leave"); } }
 });
@@ -1343,7 +1367,7 @@ function render(t){
   hits = [];
   if (narrow) drawRotate(g, t); else if (screen === "home") drawHome(g, f, t); else if (PLAY) drawPlay(g, f, t);
 }
-if (qs.has("auto")) { PLAY = newGame(arenaObj(), cast.map(c => ({...c})), false); screen = "play"; }
+if (qs.has("auto")) { PLAY = newGame(arenaObj(), cast.map(c => ({...c})), false); screen = "play"; if (qs.has("debug")) toggleDebug(); }
 let last = performance.now();
 function frame(ms){
   const dt = Math.min(.1, (ms - last) / 1000), t = ms / 1000; last = ms;
