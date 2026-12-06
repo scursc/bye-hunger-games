@@ -2,7 +2,7 @@
 (() => {
 const {box, vgrad, piece, grain, gy, hz, hash, person, windowPane, H, poly, circ, ell, ln, rr, rg, glow, shade, flash, flame, steam, rain, sky, treeline, seg7} = ART;
 /* ---------- Haunted Mansion ---------- */
-const PORTRAITS = [[96, 70, 70, 96], [182, 54, 74, 112], [272, 74, 62, 88]];
+const PORTRAITS = [[96, 126, 70, 86], [182, 112, 74, 100], [272, 130, 62, 80]];   // low enough to be in shot at play framing
 SCENE.add("haunted", {
   w:4400, floor:344, name:"GRAND HALL",
   zones:[
@@ -135,7 +135,7 @@ SCENE.add("haunted", {
     const hand = awake ? -Math.PI / 2 : t * .03; ln(x, 1290, 186, 1290 + Math.cos(hand) * 11, 186 + Math.sin(hand) * 11, 2.5, .1);
     if (L.sky === "night" || awake) { const s2 = Math.abs(Math.cos(t * 3)); box(x, .66, 1168 - 3 * s2, 250, 1168 + 3 * s2, 268); }
     box(x, .22 + .16 * Math.max(0, Math.sin(t * 1.3)), 1424, 330, 1438, 344);
-    x.fillStyle = gy(.26); person(x, {x:1848, y:344, h:94, dir:-1, hair:"short", pose:"stand"}, t);
+    x.fillStyle = gy(.44); person(x, {x:1830, y:344, h:94, dir:-1, hair:"short", pose:"stand"}, t);   // the butler, light enough to read
   }
 });
 })();

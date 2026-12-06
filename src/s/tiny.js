@@ -4,7 +4,7 @@ name:"Two Inches Tall",
 blurb:"Everyone's two inches tall on a kitchen counter.",
 where:"at two inches tall",
 intro:"The Gamemakers shrank all twenty-four freshmen to two inches tall and set them loose on a kitchen counter. Crumbs are food. The edge is a cliff. Biscuit the cat is asleep on the chair by the counter, and has never lost.",
-features:["The Cornucopia is a sugar bowl","A cereal box the size of a skyscraper","A toaster with a lever anyone can pull","A robot vacuum the Gamemakers can set loose","A mug of coffee that might as well be a lake","Biscuit, a cat asleep on the chair by the counter"],
+features:["The Cornucopia is a sugar bowl","A cereal box the size of a skyscraper","A toaster with a lever anyone can pull","A sink with a drain big enough to fall into","A mug of coffee that might as well be a lake","Biscuit, a cat asleep on the chair by the counter"],
 motto:"May the crumbs be ever in your favor.",
 corn:"the sugar bowl",
 open:"The microwave beeps. Twenty-four tiny freshmen sprint for the sugar bowl.",
@@ -126,7 +126,7 @@ any:[
 "[A], [B], and [C] read the recipe card on the fridge like it's an ancient scroll.",
 "[A], [B], [C], and [D] carry a single french fry to the empty cereal box like a log.",
 "[A], [B], [C], and [D] climb into the teacup for a nap.",
-"[A], [B], [C], and [D] hold a meeting on the coaster under the teacup. Item one: who keeps stepping in the sugar.",
+"[A], [B], [C], and [D] hold a meeting on the coaster under the teacup. Nothing gets decided.",
 "[A] makes a ring out of the bread bag's twist tie and gives it to [B].",
 "[A] skewers [B] with a cocktail sword.|B<A",
 "[A] pushes [B] into the toaster right before it pops.|B<A",
@@ -140,7 +140,7 @@ any:[
 night:[
 "[A] pitches a napkin tent and then sleeps next to it.",
 "[A] sneaks up on [B] asleep on the sponge.|B<A",
-"[A] and [B] whisper by the salt shaker about the cat.",
+"[A] and [B] whisper by the salt shaker and keep looking toward the edge.",
 "[A] watches the microwave clock until midnight, then a little longer.",
 "[A] sleeps on the bread bag. It crinkles all night.",
 "[A] keeps watch from the spice shelf.",
@@ -183,7 +183,7 @@ feast:{intro:"The Gamemakers set a two-tier birthday cake down by the microwave.
 "[A] pulls [B] out of the frosting. Now they're both covered in frosting.",
 "[A], [B], and [C] pull a candle out of the cake together like a sword from a stone.",
 "[A] shoves [B] off the top tier of the cake.|B<A",
-"[A] eats a whole sugar rose and gets the sugar crash of the century.|A=Sugar crash"
+"[A] eats a whole frosting rose and crashes hard right after.|A=Sugar crash"
 ]},
 arenas:[
 {intro:"The Gamemakers set a robot vacuum loose on the counter. It does not stop for anyone.",ev:[

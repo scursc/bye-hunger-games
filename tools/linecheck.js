@@ -34,14 +34,15 @@ const DET = new Set("the a an his her their its my your our some every each anot
 const STOP = new Set(("in on at to from with over under into onto by for of off up down out across through around behind between near above below about after before while " +
   "until than and or but so as like then when who whom which that if is are was were be been being has have had it they he she them him all just only still even very not " +
   "because back away again too more most less there here instead later ago once twice since against inside alone exactly properly almost already ever never together seem seems might isn't done avoid smokes rumbles erupts tolerates " +
-  "whether within doesn't won't don't can't aren't hasn't wasn't becomes begin begins likes announce announces meant dies closes appears creaks reclines rises restocks provides allows considers attacks sweeps brews says goes get gets somehow").split(" "));
+  "whether within doesn't won't don't can't aren't hasn't wasn't becomes begin begins likes announce announces meant dies closes appears creaks reclines rises restocks provides allows considers attacks sweeps brews says goes get gets somehow exist consider handle join either neither whatsoever enough outside along strikes comes flicker flickers past stay stays upside built barefoot everywhere nine eighteen five-year beeps flick growls mid-sprint").split(" "));
 const ADJ = new Set(("same little final full long short other whole only entire single last first second third next wrong right much few late early best worst own new old " +
   "big small tiny huge giant loud quiet hot cold warm empty heavy sharp loose natural brief comfy easiest worse warmer longer nearest closest real fake whole " +
-  "good bad great perfect only main extra spare tall low high dark bright wet dry broken half exact bold gray grey kindest favorite").split(" "));
+  "good bad great perfect only main extra spare tall low high dark bright wet dry broken half exact bold gray grey kindest favorite quick different overdue tight fine lowest busy polite better higher coldest scariest tense highest smaller biggest softest bigger").split(" "));
 const all = [...shared, ...W.SCN.flatMap(S => arenaLines(S).map(l => l[0]))];
 const VERB = new Set(all.flatMap(s => [...s.matchAll(/\[[A-D]\](?:,? (?:and )?\[[A-D]\])* (\w+)/g)].map(m => m[1].toLowerCase())));
 for (const v of [...VERB]) if (/s$/.test(v)) VERB.add(v.slice(0, -1));
 function phrases(text){
+  text = text.replace(/\s*\b(?:the size of|like) (?:it's |they're |it's their |their )?(?:a|an|their|three|two|four|birds|skis)\b[^.;,!?]*/gi, "");   // a simile names nothing in the scene
   const w = text.replace(/\[[A-D](:\w+)?\]('s)?/g, m => /'s$/.test(m) ? " the " : " X ").toLowerCase().split(/([^a-z'\-]+)/), out = [];
   for (let i = 0; i < w.length; i++) {
     if (!DET.has(w[i])) continue;
@@ -57,13 +58,13 @@ const rx = s => new RegExp(`(^|\\s|-)(${s})(s|es)?$`);
 const OK = rx(T.ok.source), HELD = rx(T.held.source);
 const zonesOf = dir => [...dir.matchAll(/\bat (\w+)|\bto (\w+)/g)].map(m => m[1] || m[2]);
 // does the direction put anything in someone's hands (or a set piece on the floor)?
-const holds = dir => /\bset \w+@|\bsketch\b|\b[A-D](?:,[A-D])* (phone|eat)\b/.test(dir) || /\b[A-D](?:,[A-D])* (?!run\b|walk\b|carry\b|ride\b|climb\b|fly\b|chase\b|throw\b|kill\b|face\b|fall\b|into\b)\w+ (?!to\b|-|~)[a-z]+/.test(dir) || /\b(carry|throw) [a-z]+/.test(dir);
+const holds = dir => /\bset \w+@|\bsketch\b|\b[A-D](?:,[A-D])* (phone|eat|heal)\b|\b[A-D](?:,[A-D])* (?:run|walk|sneak) (?!to\b)[a-z]+ /.test(dir) || /\b[A-D](?:,[A-D])* (?!run\b|walk\b|carry\b|ride\b|climb\b|fly\b|chase\b|throw\b|kill\b|face\b|fall\b|into\b)\w+ (?!to\b|-|~)[a-z]+/.test(dir) || /\b(carry|throw) [a-z]+/.test(dir);
 
 const args = process.argv.slice(2), brief = args.includes("--brief"), want = args.filter(a => !a.startsWith("--"));
 const ids = want.length ? want : ["shared", ...W.SCN.map(s => s.id)];
 let bad = 0;
 for (const id of ids) {
-  const S = id === "shared" ? null : W.SCN.find(s => s.id === id), A = Object.entries((S && T.arenas[id]) || {}).map(([k, z]) => [rx(k), z]);
+  const S = id === "shared" ? null : W.SCN.find(s => s.id === id), A = Object.entries(T.arenas[id] || {}).map(([k, z]) => [rx(k), z]);
   const rep = {UNKNOWN:new Map(), UNHELD:[], WHEN:[], WHERE:[], SHOWN:[], UNSEEN:[], SPLIT:[]};
   for (const [line, pool] of S ? arenaLines(S) : shared.map(l => [l, "base"])) {
     const dir = (W.STAGE.get(line) || {}).src || "";
@@ -77,7 +78,7 @@ for (const id of ids) {
         const hz = hit[1].filter(z => z.startsWith("haz:")).map(z => z.split(":")), runs = k => new RegExp(`\\bhaz ${k}\\b`).test(dir);
         for (const [, k, w] of hz) if (dir && !runs(k) && (w === "kill" ? /\bkill\b/.test(dir) : new RegExp(w).test(line))) rep.SHOWN.push(`"${p}" needs haz ${k}  «${line}»  ${dir}`);
         if (hz.some(([, k]) => runs(k))) continue;
-        if (at.length && zs.length && !zs.some(z => at.includes(z)) && !(HELD.test(p) && holds(dir))) rep.WHERE.push(`"${p}" seen from ${at.join("/")}, staged at ${zs.join(">")}  «${line}»`); continue; }
+        if (at.length && zs.length && !at.includes(pool + ":all") && !zs.some(z => at.includes(z)) && !(HELD.test(p) && holds(dir))) rep.WHERE.push(`"${p}" seen from ${at.join("/")}, staged at ${zs.join(">")}  «${line}»`); continue; }
       if (HELD.test(p)) { if (dir && !holds(dir)) rep.UNHELD.push(`"${p}"  «${line}»  ${dir}`); continue; }
       const k = p.split(" ").pop(); if (!rep.UNKNOWN.has(k)) rep.UNKNOWN.set(k, []); rep.UNKNOWN.get(k).push(`${p}  «${line}»`);
     }

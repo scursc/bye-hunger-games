@@ -42,7 +42,7 @@ SCENE.add("dmv", {
       if (k === 4) { poly(x, [[cx, 300], [cx + 40, 290], [cx + 42, 296], [cx + 2, 306]], .42); box(x, .36, cx + 10, 262, cx + 14, 290); continue; }
       box(x, .46 + .06 * a, cx, 296, cx + 40, 304); rr(x, cx + 2, k === 2 ? 250 : 254, 36, 40, 6, .4 + .06 * a); box(x, .3, cx + 4, 304, cx + 7, 344); box(x, .3, cx + 33, 304, cx + 36, 344); }
     box(x, .32, 424, 316, 770, 320);
-    box(x, .34, 482, 54, 718, 144); box(x, .02, 490, 62, 710, 136); box(x, .46, 560, 42, 640, 50);
+    ln(x, 540, 43, 540, 124, 3, .34); ln(x, 660, 43, 660, 124, 3, .34); box(x, .34, 482, 124, 718, 214); box(x, .02, 490, 132, 710, 206);   // NOW SERVING, hung low enough to be in shot
     // windows 1-6: clerks, monitors, number signs
     box(x, .1, 850, 120, 1260, 250);
     for (let k = 0; k < 6; k++) { const wx = 856 + k * 66; if (k !== 1 && k !== 4) { rr(x, wx + 20, 172, 26, 34, [10, 10, 2, 2], .28); circ(x, wx + 33, 160, 11, .28); }
@@ -73,9 +73,8 @@ SCENE.add("dmv", {
       box(x, .48, cx, 280, cx + 88, 287); box(x, .34, cx + 80, 287, cx + 84, 344);
       box(x, .42, cx + 22, 238, cx + 66, 274); box(x, .4, cx + 40, 274, cx + 48, 280);
       rr(x, cx + 28, 304, 32, 7, 3, .42); box(x, .34, cx + 42, 311, cx + 46, 344); }
-    ln(x, 2320, 43, 2320, 60, 2, .34); ln(x, 2440, 43, 2440, 60, 2, .34);
-    box(x, .34, 2296, 60, 2464, 136); box(x, .02, 2302, 66, 2458, 130);
-    box(x, .52, 2300, 156, 2460, 182); for (let k = 0; k < 8; k++) box(x, .2, 2312 + k * 18, 164, 2324 + k * 18, 174);
+    ln(x, 2320, 43, 2320, 110, 2, .34); ln(x, 2440, 43, 2440, 110, 2, .34);
+    box(x, .34, 2296, 110, 2464, 186); box(x, .02, 2302, 116, 2458, 180);
     // the broken vending machine (one bag stuck, an OUT OF ORDER note)
     box(x, .46 + .04 * a, 2616, 150, 2724, 340); box(x, .12, 2626, 172, 2690, 292);
     for (let r = 0; r < 4; r++) { box(x, .3, 2626, 198 + r * 30, 2690, 200 + r * 30);
@@ -112,7 +111,7 @@ SCENE.add("dmv", {
     for (let k = 0; k < 14; k++) { const px = 80 + k * 240, on = k !== 5 || Math.sin(t * 23) > -.2 || (t % 3) > .4;
       box(x, on ? .92 : .24, px, 32, px + 120, 40); if (on) { const g = x.createLinearGradient(0, 40, 0, 170); g.addColorStop(0, "rgba(255,255,255,.09)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(px - 40, 40, 200, 130); } }
     const num = L.ev === 1 ? "A" + String(Math.floor(hash(Math.floor(t * 5)) * 99)).padStart(2, "0") : down ? "ERR" : "A17";
-    seg7(x, num, 531, 70, 58, down && (t % 1) > .5 ? .2 : .92); seg7(x, num, 2332, 74, 48, down && (t % 1) > .5 ? .2 : .88);
+    seg7(x, num, 531, 140, 58, down && (t % 1) > .5 ? .2 : .92); seg7(x, num, 2332, 124, 48, down && (t % 1) > .5 ? .2 : .88);
     const err = down && (t % 1) < .5;
     box(x, down ? (err ? .9 : .12) : .62, 212, 234, 260, 258);
     for (let k = 0; k < 6; k++) { const wx = 856 + k * 66; box(x, down ? (err ? .86 : .1) : .5, wx + 9, 215, wx + 27, 235); }

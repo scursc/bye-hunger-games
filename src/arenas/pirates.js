@@ -5,7 +5,7 @@ const {box, vgrad, piece, grain, gy, hz, hash, person, windowPane, H, poly, circ
 function tentacle(x, bx, by, h, dir, t){
   const pts = []; for (let k = 0; k <= 12; k++) { const u = k / 12; pts.push([bx + Math.sin(u * 3 + t * 1.5) * 26 * u + dir * u * u * 70, by - h * u]); }
   for (let k = 0; k < 12; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], w = 26 * (1 - k / 12) + 4;
-    ln(x, x0, y0, x1, y1, w, .34); ln(x, x0 + dir * w * .3, y0, x1 + dir * w * .3, y1, 3, .5); if (k % 2 === 0) circ(x, x0 - dir * w * .18, y0, w * .14, .6); }
+    ln(x, x0, y0, x1, y1, w, .5); ln(x, x0 + dir * w * .3, y0, x1 + dir * w * .3, y1, 3, .72); if (k % 2 === 0) circ(x, x0 - dir * w * .18, y0, w * .14, .8); }
 }
 // no waves drawn over the new solid places: [x0, x1, below y]
 const WAVEGAP = [[2010, 2290, 342], [2310, 2690, 362], [2680, 3030, 342], [3000, 3260, 340], [3270, 3740, 362], [3990, 4400, 346]];
@@ -69,9 +69,11 @@ SCENE.add("pirates", {
     // treasure chest (the Cornucopia)
     rr(x, 860, 244, 100, 42, 3, .38); for (const bx of [876, 940]) box(x, .54, bx, 244, bx + 6, 286); poly(x, [[860, 244], [960, 244], [972, 212], [866, 206]], .32);
     ell(x, 910, 244, 46, 12, .72); for (let k = 0; k < 6; k++) circ(x, 878 + k * 13, 240 - (k % 2) * 5, 4, .8);
+    // the chest that washed up on the island beach (the feast)
+    rr(x, 1700, 304, 54, 26, 3, .58); poly(x, [[1700, 304], [1754, 304], [1760, 288], [1704, 284]], .5); for (const bx of [1710, 1740]) box(x, .58, bx, 286, bx + 5, 330);
     // captain's wheel
-    box(x, .36, 1244, 190, 1256, 222); x.strokeStyle = gy(.54); x.lineWidth = 5; x.beginPath(); x.arc(1250, 186, 26, 0, 7); x.stroke();
-    for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; ln(x, 1250, 186, 1250 + Math.cos(an) * 34, 186 + Math.sin(an) * 34, 3.5, .5); }
+    box(x, .36, 1354, 190, 1366, 222); x.strokeStyle = gy(.6); x.lineWidth = 5; x.beginPath(); x.arc(1360, 186, 26, 0, 7); x.stroke();   // clear of the sail so it reads
+    for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4; ln(x, 1360, 186, 1360 + Math.cos(an) * 34, 186 + Math.sin(an) * 34, 3.5, .56); }
     // the rowboat (the lifeboat), oars out
     ln(x, 2090, 312, 2030, 352, 6, .46); ln(x, 2230, 312, 2290, 352, 6, .46); ell(x, 2028, 354, 12, 5, .5); ell(x, 2292, 354, 12, 5, .5);
     poly(x, [[2040, 306], [2280, 306], [2258, 340], [2064, 340]], .38 + .06 * a); box(x, .54, 2036, 303, 2284, 309); box(x, .2, 2060, 320, 2262, 323);
@@ -128,7 +130,7 @@ SCENE.add("pirates", {
     glow(x, 4200, 84, 50, .3); circ(x, 4200, 84, 11, .95);
     flame(x, 3404, 262, t, 1); flame(x, 3596, 262, t, 2);
     circ(x, 4007, 232, 6, L.sky === "night" ? .88 : .7); if (L.sky === "night") glow(x, 4007, 232, 46, .18);
-    const tp = t % 23; if (tp < 4 && !L.ev) tentacle(x, 1500, 392, Math.sin(tp / 4 * Math.PI) * 90, -1, t);
+    if (L.ev !== 0) for (const [bx, dir, ph] of [[60, 1, 0], [560, -1, 2], [1060, 1, 3], [1410, -1, 4]]) tentacle(x, bx, 392, 175 + Math.sin(t * .7 + ph) * 20, dir, t);   // the kraken follows the ship, so some of it is always in shot
     if (L.ev === 0) { const g = Math.min(1, et / 3); for (const [bx, h, dir] of [[256, 210, 1], [580, 160, -1], [1120, 190, 1], [1470, 240, -1], [2310, 200, 1], [2660, 170, -1], [3030, 230, 1], [3740, 200, -1], [4420, 220, -1]]) tentacle(x, bx, 392, h * g, dir, t); }
     if (storm) { rain(x, W, t); if ((t % 6) < .14) { flash(x, W, .22); x.strokeStyle = gy(.95); x.lineWidth = 3; x.beginPath(); x.moveTo(1640, 0); x.lineTo(1610, 80); x.lineTo(1650, 90); x.lineTo(1600, 200); x.moveTo(3260, 0); x.lineTo(3230, 80); x.lineTo(3270, 90); x.lineTo(3220, 200); x.stroke(); } }
   }

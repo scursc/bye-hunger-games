@@ -52,7 +52,7 @@ STAGE.add("warehouse", {
 "[A] shoves [B] into the TV wall. All nine TVs show it.": "at tvwall; close; A guard; B look > .4 A shove ~bang",
 "[A] lives on free samples for three days and falls over in the bakery.": "fall collapse; at bakery; A eat food ~nom > .6 A flinch ~bang2 > .85 kill A",
 "[A] throws a bag of flour at [B]. It's a big bag.": "A throw rice at B ~bang",
-"[A] sleeps on the entrance pallet next to the olive oil.": "at corn; A sleep ~zz",
+"[A] sleeps on the entrance pallet.": "at corn; A sleep ~zz",
 "[A] and [B] camp on top of the paper towel tower and tell scary stories about prices.": "at towels; A,B sit ~dots > .6 A,B scared ~bang2",
 "[A] sleeps on the bakery floor. It smells like bread.": "at bakery; A sleep ~zz",
 "[A] keeps watch from the top shelf of Aisle 12.": "at aisle; A guard ~dots",

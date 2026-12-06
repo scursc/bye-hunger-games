@@ -46,7 +46,7 @@ SCENE.add("warehouse", {
     rg(x, 520, 290, 150, 54, 3, .44, .36); box(x, .56, 514, 284, 676, 292); rr(x, 560, 270, 60, 14, 3, .36); ell(x, 590, 268, 26, 4, .48);
     for (let k = 0; k < 4; k++) rr(x, 528 + k * 10, 276, 7, 8, 2, .64); ln(x, 652, 290, 652, 226, 3.5, .4); box(x, .58, 626, 214, 678, 232);
     // parked forklift; rotisserie case; checkout lanes; carts
-    forklift(x, 1240, 1, false);
+    forklift(x, 1240, 1, false, .18);   // lifted so it reads over the racks behind it
     rg(x, 1400, 150, 200, 186, 8, .36, .28); box(x, .7, 1412, 164, 1588, 300); box(x, .26, 1400, 300, 1600, 336); for (let k = 0; k < 4; k++) circ(x, 1430 + k * 46, 318, 5, .5);
     for (const cx of [1720, 1880]) { rg(x, cx, 270, 120, 74, 4, .44, .34); box(x, .14, cx, 262, cx + 120, 270); for (let k = 0; k < 6; k++) box(x, .3, cx + k * 20, 263, cx + k * 20 + 2.5, 269);
       box(x, .36, cx + 100, 230, cx + 104, 262); box(x, .62, cx + 92, 218, cx + 118, 236); ln(x, cx + 10, 270, cx + 10, 150, 3.5, .38); box(x, .78, cx - 4, 136, cx + 24, 154); }

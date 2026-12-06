@@ -2,8 +2,8 @@
 (() => {
 const {box, vgrad, piece, grain, gy, hz, hash, person, windowPane, H, poly, circ, ell, ln, rr, rg, glow, shade, flash, flame, steam, rain, sky, treeline, seg7} = ART;
 /* ---------- Thanksgiving dinner ---------- */
-const RELS = [[690, .28, "short"], [790, .32, "long"], [1050, .28, "short"], [1150, .3, "long"]];
-const EXTRA = [[1716, 1], [1776, -1], [1830, 1], [596, 1], [388, -1], [1236, -1], [1662, 1], [1808, -1], [2120, 1], [2730, -1], [3250, 1], [3730, -1]];
+const RELS = [[690, .58, "short"], [790, .62, "long"], [1050, .58, "short"], [1150, .6, "long"]];   // bright enough to read against the wall
+const EXTRA = [[1716, 1], [1776, -1], [1830, 1], [596, 1], [388, -1], [1236, -1], [1662, 1], [1808, -1], [1950, 1], [2214, -1], [2244, -1], [2730, -1], [3250, 1], [3730, -1]];
 SCENE.add("thanksgiving", {
   w:4400, name:"DINING ROOM",
   zones:[
@@ -133,12 +133,12 @@ SCENE.add("thanksgiving", {
     box(x, .26, 1452, 150, 1608, 162); for (let k = 0; k < 6; k++) circ(x, 1470 + ((k * 31 + t * (20 + k * 6)) % 130), 190 + (k % 3) * 18, 4.5, k < 3 ? .82 : .14);
     flame(x, 2964, 314, t, 3); flame(x, 2984, 308, t, 4); flame(x, 3004, 314, t, 5);
     flame(x, 3720, 300, t, 6); flame(x, 3752, 300, t, 7); steam(x, 3714, 206, 70, t, 3, 22); steam(x, 3194, 248, 40, t, 2, 14);
-    if (L.ev === 0) { const n = Math.min(EXTRA.length, Math.floor(et / 1.2) + 2);
-      for (let i = 0; i < n; i++) { const [rx, d] = EXTRA[i]; x.fillStyle = gy(.3); person(x, {x:rx, y:344, h:84 + hash(i) * 14, dir:d, hair:i % 2 ? "long" : "short", pose:"stand"}, t); } }
+    if (L.ev === 0) { const n = EXTRA.length;   // all of them at once, so any line naming them sees them
+      for (let i = 0; i < n; i++) { const [rx, d] = EXTRA[i]; x.fillStyle = gy(.6); person(x, {x:rx, y:344, h:84 + hash(i) * 14, dir:d, hair:i % 2 ? "long" : "short", pose:"stand"}, t); } }
     if (L.ev === 1) { // Grandma's baby photos
       box(x, .03, 694, 24, 1126, 30); box(x, .84, 700, 30, 1120, 170);
       const s = Math.floor(t / 2.5), cx = 820 + hash(s) * 180, k = .8 + hash(s * 3) * .5;
-      circ(x, cx, 92, 30 * k, .2); ell(x, cx, 150, 34 * k, 22 * k, .2); x.fillStyle = gy(.32); person(x, {x:1236, y:344, h:84, dir:-1, hair:"long", pose:"cheer"}, t); }
+      circ(x, cx, 92, 30 * k, .2); ell(x, cx, 150, 34 * k, 22 * k, .2); x.fillStyle = gy(.62); person(x, {x:1236, y:344, h:84, dir:-1, hair:"long", pose:"cheer"}, t); }
   }
 });
 })();

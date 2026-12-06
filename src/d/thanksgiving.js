@@ -1,7 +1,7 @@
 // thanksgiving: directions for lines that name a place (format: src/stage.js)
 STAGE.add("thanksgiving", {
 "[A] eats a whole pie on the stairs, straight out of the tin.": "at stairs; A take food > .3 A eat food ~nom",
-"[A] falls asleep on the rug by Grandpa's recliner. Nobody dares wake [A:him].": "at recliner; A sleep ~zz",
+"[A] falls asleep on the floor by the recliner. Nobody dares wake [A:him].": "at recliner; A sleep ~zz",
 "[A] and [B] hide in the coat pile until dessert.": "at coats; close; A,B crouch ~dots",
 "[A] grabs a cold drink from the garage fridge.": "at garage; A search > .4 A take drink > .7 A sip drink ~star",
 "[A] warms up by the fireplace and announces that [A:he] is thankful for fire.": "at fireplace; A crouch ~dots > .6 A talk ~star",
@@ -43,7 +43,7 @@ STAGE.add("thanksgiving", {
 "[A] tells [B] the turkey is dry. [B] takes it personally.": "at corn; A talk ~dots; B cry ~tear",
 "[A] picks the marshmallows off the sweet potatoes and eats nothing else.": "at corn; A take food > .5 A eat food ~nom",
 "[A] sneaks a second slice of pie while [B] isn't looking.": "at pies; B look ~dots; A take food > .6 A pocket food ~star",
-"[A] digs through the garage toolbox and comes out with a wrench.": "at garage; A search > .5 A brandish club ~star",
+"[A] digs through the tools on the workbench and comes out with a wrench.": "at garage; A search > .5 A brandish club ~star",
 "[A] hits [B] with a frozen pie.": "at pies; A take food; B look > .45 A swing food ~bang",
 "[A] whacks [B] with the TV remote. Hard.": "at tv; A take remote; B look > .45 A swing remote ~bang",
 "[A] trips [B] on the stairs.": "at stairs; close; A guard; B walk to +40 > .45 A shove ~bang",

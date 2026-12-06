@@ -1,7 +1,7 @@
 // haunted: directions for lines that name a place (format: src/stage.js)
 STAGE.add("haunted", {
 "[A] pulls the axe off a suit of armor.": "at armor; A search > .4 A take axe > .7 A brandish axe ~star",
-"[A] plays one note on the pipe organ. Every door in the house slams.": "at organ; A sit > .5 A scared ~bang2",
+"[A] plays one note on the pipe organ and backs away from it slowly.": "at organ; A sit > .5 A scared ~bang2",
 "[A] and [B] dance alone in the ballroom while the chandelier sways along.": "at ballroom; close; A,B dance ~note",
 "[A] tries the front doors. They're locked from the outside.": "at doors; face r; A tug - ~bang > .7 A scared ~bang2",
 "[A] stands perfectly still in the armor gallery and swings at [B] as [B] walks past.": "at armor; A guard ~dots; B walk to +80 > .5 A swing axe ~bang",
@@ -58,6 +58,6 @@ STAGE.add("haunted", {
 "[A] sleeps on the dining room floor.": "at dining; A sleep ~zz",
 "[A] sits at the pipe organ all night and doesn't touch it.": "at organ; A sit ~dots",
 "[A] and [B] hide in the conservatory and whisper about leaving.": "at conservatory; close; A,B crouch ~dots",
-"[A] falls asleep in the parlor and dreams about the front doors.": "at parlor; A sleep ~zz",
+"[A] falls asleep in the parlor and dreams about leaving.": "at parlor; A sleep ~zz",
 "[A] smothers [B] with a parlor cushion.": "at parlor; B sleep ~zz; A sneak to B ~dots > .6 A smother pillow ~bang",
 });

@@ -39,6 +39,7 @@ SCENE.add("finals", {
     // dorm tower
     box(x, .3 + .06 * a, 1100, 40, 1370, 330); box(x, .44 + .06 * a, 1094, 34, 1376, 42);
     for (const [wx, wy, lit] of DORMWIN) box(x, night && lit ? .74 : .06, wx, wy, wx + 20, wy + 14);
+    box(x, .46 + .06 * a, 1206, 262, 1264, 270); box(x, .08, 1212, 270, 1258, 330); box(x, .5, 1250, 298, 1254, 304);   // the dorm door
     // parking garage, level 2 open to the air
     box(x, .08, 1700, 100, 2090, 340);
     for (const ly of [120, 212]) box(x, .44 + .06 * a, 1700, ly, 2090, ly + 14); box(x, .46 + .06 * a, 1700, 92, 2090, 102);

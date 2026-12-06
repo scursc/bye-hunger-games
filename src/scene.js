@@ -556,7 +556,7 @@ A.lava = {
   live(x, t, L, v){
     const W = this.w, lv = this.lavaLevel(L);
     if (L.ev === 1) { // Mom, home early, in the doorway. She is not bothered by the lava.
-      x.fillStyle = gy(.2); person(x, {x:44, y:340, h:132, dir:1, hair:"long", pose:"stand"}, t); }
+      x.fillStyle = gy(.4); person(x, {x:44, y:340, h:132, dir:1, hair:"long", pose:"stand"}, t); }   // light enough to read
     // lava light climbing the wall and the furniture
     const g = x.createLinearGradient(0, lv - 150, 0, lv); g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(1, `rgba(255,255,255,${.2 + (L.alert ? .15 : 0)})`);
     x.fillStyle = g; x.fillRect(0, lv - 150, W, 150);
