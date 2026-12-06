@@ -83,7 +83,7 @@ SCENE.add("warehouse", {
     vgrad(x, 0, 344, W, H, .28, .16); for (let lx = 0; lx < W; lx += 70) box(x, .56, lx, 372, lx + 38, 376);
     grain(x, W, .03);
   },
-  live(x, t, L){
+  live(x, t, L, v){
     const W = this.w, et = L.et || 0, closing = L.ev === 1;
     for (let k = 0, lx = 60; lx < W; lx += 220, k++) { const off = closing && hash(k * 3.7) < et / 28, flick = k === 4 && Math.sin(t * 19) > .6;
       box(x, off || flick ? .2 : .95, lx, 40, lx + 120, 45); if (!off) { const g = x.createLinearGradient(0, 45, 0, 200); g.addColorStop(0, "rgba(255,255,255,.1)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(lx - 40, 45, 200, 155); } }
@@ -93,7 +93,9 @@ SCENE.add("warehouse", {
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { const k = r * 3 + c, sx = 2460 + c * 96, sy = 76 + r * 70; const h = hash(k + Math.floor(t * 1.5 + k * .37));
       box(x, .44, sx - 3, sy - 3, sx + 87, sy + 63); box(x, .14 + .06 * h, sx, sy, sx + 84, sy + 60); box(x, .36 + .1 * h, sx, sy + 44, sx + 84, sy + 60); circ(x, sx + 24 + 36 * hash(k * 3), sy + 18, 8, .72 + .2 * h); }
     if ((t % 1.2) < .6) { circ(x, 1240, 192, 6, .9); glow(x, 1240, 192, 30, .16); }
-    if (L.ev === 0) { const fx = 2200 + Math.sin(et * .3) * 2000, dir = Math.cos(et * .3) >= 0 ? 1 : -1; forklift(x, fx, dir, (t % .5) < .25, .1); }
+    if (L.ev === 0) {   // the runaway forklift drives to whatever scene is on camera and back and forth across it, so lines that name it show it
+      const tgt = v.x0 + v.vw / 2 + Math.sin(et * .6) * v.vw * .32, f = this.fk || (this.fk = {x:tgt, t, d:1}), dt = Math.min(.1, Math.max(0, t - f.t)), mv = Math.max(-520 * dt, Math.min(520 * dt, tgt - f.x));
+      f.t = t; f.x += mv; if (Math.abs(mv) > .5) f.d = mv > 0 ? 1 : -1; forklift(x, f.x, f.d, (t % .5) < .25, .1); }
     if (closing) { shade(x, W, Math.min(.45, et / 40)); const sh = Math.min(1, et / 26) * 222; for (const dx of [0, 4248]) { box(x, .36, dx, 118, dx + 152, 118 + sh); for (let y = 126; y < 118 + sh; y += 10) box(x, .2, dx, y, dx + 152, y + 2.5); }
       if ((t % 1) < .5) { circ(x, 162, 110, 7, .95); glow(x, 162, 110, 60, .25); } }
   }

@@ -21,7 +21,7 @@ const now = () => performance.now() / 1000;
 /* ---------- settings and roster (saved per browser) ---------- */
 const ARENAS = SCN.slice().sort((a, b) => a.order - b.order);
 const OKEY = "bhg.opts.v1";
-const opts = Object.assign({arena:"lava", sponsor:"Jazlaan", speed:1, story:false, manual:false}, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })());
+const opts = Object.assign({arena:"lava", speed:1, story:false, manual:false}, (() => { try { return JSON.parse(localStorage.getItem(OKEY)) || {}; } catch (e) { return {}; } })(), {sponsor:""});   // every launch starts with nobody sponsored (Jaz)
 if (qs.get("arena")) opts.arena = qs.get("arena");
 if (!ARENAS.some(s => s.id === opts.arena)) opts.arena = "lava";
 if (![1, 2, 4].includes(opts.speed)) opts.speed = 1;

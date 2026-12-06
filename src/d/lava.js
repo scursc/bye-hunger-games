@@ -39,7 +39,7 @@ STAGE.add("lava", {
 });
 // ---- the new places (scratch drafts.py writes this block) ----
 STAGE.add("lava", {
-"[A] climbs on top of the fridge and stays there.": "at counter; A climb to fridge ~sweat > .8 A sit ~star",
+"[A] climbs on top of the fridge, sits down, and refuses to discuss ever coming back down.": "at island; A climb to fridge ~sweat > .85 A sit ~star",
 "[A] crouches on the kitchen island and waits for the floor to cool.": "at island; A crouch ~sweat",
 "[A] balances on the lid of the fish tank. The fish watch.": "at tank; A crouch ~sweat > .6 A look ~dots",
 "[A] sits on the moving boxes and wonders what's inside. [A] doesn't check.": "at boxes; A sit ~q",

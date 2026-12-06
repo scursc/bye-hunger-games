@@ -13,7 +13,7 @@ STAGE.add("pirates", {
 "[A] and [B] watch for ships from the lighthouse rock. There are no ships.": "at lighthouse; A,B look ~q",
 "[A] sleeps in the mouth of Skull Cave. The torches stay lit.": "at cave; A sleep ~zz",
 "[A] walks the plank to see what it's like, then walks back.": "at plank; face l; A walk to -40 ~sweat > .5 face A r; A walk to +40 ~dots",
-"[A] climbs to the crow's nest and reports that there is water. Lots of water.": "at cannons; A climb to mast ~sweat > .8 A yell ~bang",
+"[A] climbs all the way up to the crow's nest and reports back down that there is water. Lots of water.": "at corn; A climb to mast ~sweat > .8 A yell ~bang",
 "[A] looks down the barrel of a cannon and finds a sock.": "at cannons; A crouch ~dots > .6 A brandish sock ~q",
 "[A] and [B] try to load a cannon. Neither knows which end is which.": "at cannons; close; A lift ball ~sweat; B lift ~sweat > .6 A,B look ~q",
 "[A] counts the treasure in the chest. Eleven coins and a fork.": "at corn; A search > .5 A brandish disc ~star",
