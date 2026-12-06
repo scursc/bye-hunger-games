@@ -18,7 +18,7 @@ STAGE.add("thanksgiving", {
 "[A] carves the turkey with great confidence and no skill.": "at corn; A take knife > .4 A slash knife ~bang > .75 A look ~q",
 "[A] guards the turkey with the carving knife.": "at corn; A guard knife ~bang",
 "[A] lies down in front of the couch and announces [A:he] is never moving again.": "at couch; A sleep ~dots",
-"[A] and [B] fight over the TV remote. The game is on every channel anyway.": "at tv; close; A,B tug remote ~bang > .7 A brandish remote ~star",
+"[A] and [B] fight over the TV remote. The game is on every channel anyway.": "at tv; close; A tug remote ~bang; B tug ~bang > .7 A brandish remote ~star",
 "[A] washes one dish in the kitchen and takes a break.": "at kitchen; A crouch cloth ~dots > .6 A sit ~zz",
 "[A] steals a roll from the kitchen and hides it in [A:his] pocket.": "at kitchen; A take food > .5 A pocket food ~dots",
 "[A] tries on every coat in the coat pile. None are [A:his].": "at coats; A search ~q > .6 A take cloth ~dots",

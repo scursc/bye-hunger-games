@@ -49,5 +49,5 @@ STAGE.add("finals", {
 "[A] climbs the science building's satellite dish for a better signal.": "fall collapse; at science; A climb ~sweat > .55 A flinch ~bang2 > .75 kill A",
 "[A] tells [B] the Wi-Fi password is 'password.' [B] spends the rest of the Games trying it.": "close; A talk ~ha; B phone ~q > .6 B cry ~tear > .85 kill B",
 "[A] unplugs the router in the union to plug in [A:his] phone.": "fall collapse; at union; A crouch ~dots > .55 A scared ~bang2 > .8 kill A",
-"[A] and [B] fight [C] for the last power outlet in the library.": "at library; close; A,B tug cloth ~bang > .5 A,B shove ~bang > .6 kill C",
+"[A] and [B] fight [C] for the last power outlet in the library.": "at library; close; A tug cloth ~bang; B tug ~bang > .5 A,B shove ~bang > .6 kill C",
 });

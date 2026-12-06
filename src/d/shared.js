@@ -177,7 +177,7 @@ STAGE.add("shared", {
 "[A] notices [B] is still wearing the bracelet. Neither of them says anything about it.": "close; A look ~heart; B shy ~heart",
 "[A] and [B] reach {corn} at the same time and decide not to fight about it.": "at corn; close; A,B look ~bang2 > .5 A,B highfive ~star",
 "[A] pulls [B] up off the ground at {corn} and they run for it together.": "at corn; close; B trip ~bang2 > .35 A tug ~sweat > .6 A,B run to +200 ~sweat",
-"[A] and [B] both grab the same bag at {corn}, look at each other, and carry it off together.": "at corn; close; A,B tug bag ~bang > .5 A,B run to +200 ~sweat",
+"[A] and [B] both grab the same bag at {corn}, look at each other, and carry it off together.": "at corn; close; A tug bag ~bang; B tug ~bang > .5 A,B run to +200 ~sweat",
 "[A] shouts a warning to [B] at {corn}. [B] ducks just in time. They're a team now.": "at corn; A yell ~bang; B crouch ~bang2 > .6 A,B run to +200 ~sweat",
 "[A] and [B] hide behind the same pile of supplies at {corn} and agree to stay together.": "at corn; close; A,B crouch ~sweat > .6 A,B highfive ~heart",
 "[A] throws [B] a weapon from {corn}. [B] throws back a granola bar. Partners.": "at corn; A throw club > .4 B catch club > .55 B throw food > .8 A catch food ~heart",

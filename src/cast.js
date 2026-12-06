@@ -12,8 +12,8 @@ window.CAST = (() => {
   const clean = c => ({name:String(c.name || "").trim().slice(0, 14), d:Math.max(1, Math.min(99, c.d | 0 || 1)), g:c.g === "f" ? "f" : "m",
     str:Math.max(1, Math.min(10, c.str | 0 || 5)), wit:Math.max(1, Math.min(10, c.wit | 0 || 5)), luck:Math.max(1, Math.min(10, c.luck | 0 || 5)), ...(ACC.includes(c.acc) ? {acc:c.acc} : {})});
   function load(){
-    try { const a = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(a) && a.length >= 2) return a.map(clean).filter(c => c.name); } catch (e) {}
-    return DEF.map(c => ({...c}));
+    try { const a = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(a)) return a.map(clean).filter(c => c.name); } catch (e) {}
+    return [];   // fresh browsers start empty (N adds); DEF's real names are only for story mode
   }
   function save(list){ try { localStorage.setItem(KEY, JSON.stringify(list.map(clean))); } catch (e) {} }
   return {DEF, load, save, clean, ACC, accOf};

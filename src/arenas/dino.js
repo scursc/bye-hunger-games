@@ -2,9 +2,14 @@
 (() => {
 const {box, vgrad, piece, grain, gy, hz, hash, person, windowPane, H, poly, circ, ell, ln, rr, rg, glow, shade, flash, flame, steam, rain, sky, treeline, seg7} = ART;
 /* ---------- Dinosaur Island ---------- */
-function rex(x, cx, fy, step, jaw){
-  x.fillStyle = gy(.4); x.strokeStyle = gy(.4); x.lineCap = "round"; x.lineWidth = 22;
+// Creatures get a dark halo (so they separate from ferns and rock of the same tone); one that's attacking (a line's haz) is drawn in
+// the hazard colour c = hz, like the kitchen's hazards.
+const halo = (x, f) => { x.save(); x.shadowColor = "#000"; x.shadowBlur = 10; f(); x.restore(); };
+// bow: 0 standing, 1 = leaning all the way forward on its hips so the jaws come down to a tribute's height
+function rex(x, cx, fy, step, jaw, c = gy, bow = 0){ halo(x, () => {
+  x.fillStyle = c(.44); x.strokeStyle = c(.44); x.lineCap = "round"; x.lineWidth = 22;
   for (const s of [step, -step]) { x.beginPath(); x.moveTo(cx + 10, fy - 120); x.lineTo(cx + 10 + s * 22, fy - 60); x.lineTo(cx + s * 30, fy - 6); x.stroke(); }
+  x.save(); x.translate(cx + 10, fy - 120); x.rotate(-.8 * bow); x.translate(-(cx + 10), -(fy - 120));
   x.beginPath(); x.ellipse(cx + 10, fy - 142, 72, 46, -.2, 0, 7); x.fill();
   x.beginPath(); x.moveTo(cx + 60, fy - 166); x.quadraticCurveTo(cx + 170, fy - 152, cx + 260, fy - 106); x.quadraticCurveTo(cx + 160, fy - 118, cx + 60, fy - 112); x.fill();
   x.beginPath(); x.moveTo(cx - 30, fy - 176); x.quadraticCurveTo(cx - 60, fy - 214, cx - 96, fy - 214); x.lineTo(cx - 40, fy - 128); x.fill();
@@ -12,10 +17,15 @@ function rex(x, cx, fy, step, jaw){
   x.beginPath(); x.roundRect(-72, -28, 92, 40, [20, 10, 6, 10]); x.fill();
   x.rotate(jaw); x.beginPath(); x.roundRect(-66, 8, 78, 16, [4, 4, 10, 10]); x.fill();
   x.restore();
-  for (let k = 0; k < 4; k++) ln(x, cx - 20 + k * 30, fy - 176 + k * 6, cx - 4 + k * 30, fy - 112 + k * 4, 6, .26);
+  x.strokeStyle = c(.26); x.lineWidth = 6; for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(cx - 20 + k * 30, fy - 176 + k * 6); x.lineTo(cx - 4 + k * 30, fy - 112 + k * 4); x.stroke(); }
   circ(x, cx - 128, fy - 230, 5, .9);
-  x.strokeStyle = gy(.4); x.lineWidth = 7; x.beginPath(); x.moveTo(cx - 40, fy - 142); x.lineTo(cx - 58, fy - 122); x.lineTo(cx - 50, fy - 112); x.stroke();
-}
+  x.strokeStyle = c(.44); x.lineWidth = 7; x.beginPath(); x.moveTo(cx - 40, fy - 142); x.lineTo(cx - 58, fy - 122); x.lineTo(cx - 50, fy - 112); x.stroke(); x.restore(); }); }
+// a raptor side on: dir 1 faces right; st = leg swing; s = scale (1 is about knee-high on a tribute)
+function raptor(x, rx, fy, dir, st, l, s = 1.6, c = gy){ halo(x, () => {
+  const X = v => rx + v * dir * s, Y = v => fy - v * s, L = (a, b, e, f, w) => { x.strokeStyle = c(l); x.lineWidth = w; x.lineCap = "round"; x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); };
+  x.fillStyle = c(l); x.beginPath(); x.ellipse(X(0), Y(16), 17 * s, 8 * s, -.15 * dir, 0, 7); x.fill(); x.beginPath(); x.arc(X(17), Y(27), 6 * s, 0, 7); x.fill();
+  L(X(12), Y(18), X(17), Y(26), 5 * s); L(X(-14), Y(16), X(-38), Y(22), 4.5 * s); L(X(-4), Y(9), X(-6) + st * s, Y(0), 3.2 * s); L(X(6), Y(9), X(6) - st * s, Y(0), 3.2 * s);
+  L(X(12), Y(13), X(18), Y(9), 2.4 * s); circ(x, X(19), Y(29), 1.4 * s, .06); }); }
 SCENE.add("dino", {
   w:4400, floor:346, name:"DINOSAUR ISLAND",
   zones:[
@@ -39,11 +49,10 @@ SCENE.add("dino", {
     for (let i = 0; i < 7; i++) { const tx = 1442 + i * 18; poly(x, [[tx, 80], [tx + 7, 80], [1240 + i * 92, 300], [1214 + i * 92, 300]], .32 + .06 * a); }
     ell(x, 1500, 76, 70, 7, .72);
     treeline(x, W, 300, a);
-    // the brachiosaurus browses above the treeline (its head moves in live)
-    x.strokeStyle = gy(.34 + .06 * a); x.lineWidth = 30; x.lineCap = "round"; x.beginPath(); x.moveTo(1520, 300); x.quadraticCurveTo(1490, 190, 1404, 138); x.stroke();
     vgrad(x, 0, 286, 380, H, .2 + .06 * a, .1 + .04 * a);
     const g = x.createLinearGradient(0, 0, 2000, 0); g.addColorStop(0, gy(.46 + .1 * a)); g.addColorStop(.36, gy(.42 + .08 * a)); g.addColorStop(.5, gy(.32 + .06 * a)); g.addColorStop(1, gy(.3 + .06 * a));
-    x.fillStyle = g; x.beginPath(); x.moveTo(150, H); x.quadraticCurveTo(220, 330, 380, 328); x.lineTo(W, 324); x.lineTo(W, H); x.closePath(); x.fill();
+    poly(x, [[0, 296], [340, 296], [300, 336], [290, H], [0, H]], .1 + .04 * a);   // the sea, up to the waterline
+    x.fillStyle = g; x.beginPath(); x.moveTo(290, H); x.quadraticCurveTo(300, 332, 400, 328); x.lineTo(W, 324); x.lineTo(W, H); x.closePath(); x.fill();
     for (let i = 0; i < 64; i++) { const px = i < 30 ? 420 + hash(i * 3) * 1500 : 2150 + hash(i * 3) * 2200, py = 352 + hash(i * 5) * 40; box(x, .2, px, py, px + 14, py + 3); }
     const palm = (bx, by, h, lean) => { x.strokeStyle = gy(.36 + .08 * a); x.lineWidth = 11; x.lineCap = "round"; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + lean * .3, by - h * .6, bx + lean, by - h); x.stroke();
       const tx = bx + lean, ty = by - h; x.lineWidth = 7; x.strokeStyle = gy(.32 + .08 * a);
@@ -57,23 +66,32 @@ SCENE.add("dino", {
     // tar pits, with something's ribs sticking out
     for (const [px, pw] of [[1012, 70], [1112, 44]]) { ell(x, px, 350, pw, 10, .02); ell(x, px - pw * .3, 347, pw * .4, 2.5, .36); }
     x.strokeStyle = gy(.6); x.lineWidth = 4; for (let k = 0; k < 4; k++) { x.beginPath(); x.arc(1040 + k * 12, 352, 15 - k * 2, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); }
-    // fern grove
-    const fern = (bx, by, s, l) => { x.strokeStyle = gy(l); x.lineWidth = 3;
-      for (let k = -3; k <= 3; k++) { const an = -Math.PI / 2 + k * .32, ex = bx + Math.cos(an) * 60 * s + k * 6, ey = by + Math.sin(an) * 70 * s + 18 * s;
-        x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(bx + Math.cos(an) * 40 * s, by + Math.sin(an) * 60 * s - 10, ex, ey); x.stroke();
-        for (let j = 1; j < 6; j++) { const u = j / 6, px = bx + (ex - bx) * u, py = by + (ey - by) * u - 14 * s * Math.sin(u * Math.PI); ln(x, px, py, px + 9 * s, py + 7 * s, 2.5, l); ln(x, px, py, px - 9 * s, py + 7 * s, 2.5, l); } } };
-    for (const [fx, s] of [[1190, .8], [1250, 1.2], [1336, .9], [1424, 1.3]]) fern(fx, 344, s, .4 + .1 * a);
+    // the brachiosaurus (the "long neck") stands at the back of the fern grove; its neck and head are drawn in live, so it can dip down to eat
+    x.fillStyle = gy(.5 + .06 * a); x.strokeStyle = gy(.5 + .06 * a); x.lineCap = "round";
+    x.lineWidth = 26; for (const [lx, d] of [[1432, 0], [1462, 6], [1510, 0], [1540, 6]]) { x.beginPath(); x.moveTo(lx, 262); x.lineTo(lx + d, 342); x.stroke(); }
+    x.lineWidth = 18; x.beginPath(); x.moveTo(1540, 250); x.quadraticCurveTo(1620, 246, 1690, 300); x.stroke();
+    x.beginPath(); x.ellipse(1486, 248, 74, 38, -.08, 0, 7); x.fill();
+    for (let k = 0; k < 4; k++) ln(x, 1440 + k * 30, 232 + k * 2, 1452 + k * 30, 270, 4, .38 + .06 * a);
+    // fern grove: big fronds with leaflets wide enough to read as ferns, tall enough to hide in
+    const fern = (bx, by, s, l) => { x.strokeStyle = gy(l); x.lineCap = "round";
+      for (let k = -2; k <= 2; k++) { const an = -Math.PI / 2 + k * .5, ex = bx + Math.cos(an) * 58 * s, ey = by + Math.sin(an) * 52 * s + Math.abs(k) * 14 * s, cx = bx + Math.cos(an) * 30 * s, cy = by + Math.sin(an) * 70 * s;
+        x.lineWidth = 5; x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo(cx, cy, ex, ey); x.stroke();
+        for (let j = 2; j < 8; j++) { const u = j / 8, px = (1 - u) ** 2 * bx + 2 * u * (1 - u) * cx + u * u * ex, py = (1 - u) ** 2 * by + 2 * u * (1 - u) * cy + u * u * ey, r = (1.1 - u) * 13 * s;
+          ln(x, px, py, px - r * .5, py + r * .8, 3, l); ln(x, px, py, px + r * .5, py + r * .8, 3, l); } } };
+    for (const [fx, s] of [[1180, 1.3], [1250, 1.8], [1326, 1.5], [1400, 1.9]]) fern(fx, 348, s, .58 + .06 * a);
     // the nest. Do not touch the eggs.
     ell(x, 1600, 342, 66, 12, .36); x.strokeStyle = gy(.48); x.lineWidth = 2.5;
     for (let k = 0; k < 14; k++) { x.beginPath(); x.moveTo(1540 + k * 9, 336 + hash(k) * 8); x.lineTo(1560 + k * 8, 346 - hash(k * 3) * 8); x.stroke(); }
     for (let k = 0; k < 5; k++) { const ex = 1562 + k * 19, ey = 326 - (k % 2) * 4; ell(x, ex, ey, 9, 12, .62); ell(x, ex - 3, ey - 4, 3, 4, .66);
       for (let j = 0; j < 3; j++) circ(x, ex - 4 + hash(k * 5 + j) * 8, ey - 4 + hash(k + j * 7) * 10, 1.3, .4); }
-    // cliffs, banded rock
-    x.save(); x.beginPath(); [[1720, H], [1742, 300], [1772, 252], [1800, 246], [1950, 244], [1990, 250], [2040, 256], [2080, 290], [2104, 324], [2124, H]].forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath();
-    x.fillStyle = gy(.34 + .08 * a); x.fill(); x.clip();
-    for (let k = 0; k < 7; k++) box(x, .24 + (k % 2) * .1 + .04 * a, 1700, 262 + k * 20, 2140, 270 + k * 20);
-    box(x, .5 + .1 * a, 1700, 244, 2140, 250); x.restore();
-    for (let k = 0; k < 5; k++) ln(x, 1764 + k * 34, 252, 1768 + k * 34, 290 + hash(k) * 44, 3, .14);
+    // the cliffs: a steep, jagged rock face on both sides (lighter than the volcano behind), split by dark cracks, flat on top where tributes stand
+    const cl = [[1744, H], [1750, 330], [1742, 304], [1756, 282], [1750, 264], [1772, 250], [1796, 246], [1960, 244], [1982, 254], [1976, 276], [1992, 298], [1986, 322], [2000, H]];
+    poly(x, cl, .44 + .08 * a);
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 6; k++) { const x0 = 1748 + k * 42 + (r % 2) * 20 + (hash(r * 6 + k) - .5) * 10, y0 = 252 + r * 24, w = 36 + hash(k + r) * 10, h = 20 + hash(k * r + 3) * 6;
+      if (x0 + w > 1996 || x0 < 1750) continue;
+      x.save(); poly(x, [[x0, y0 + 4], [x0 + 6, y0], [x0 + w - 4, y0 + 2], [x0 + w, y0 + h - 4], [x0 + w - 6, y0 + h], [x0 + 3, y0 + h - 2]], .4 + hash(r * 11 + k) * .14 + .06 * a);
+      x.strokeStyle = gy(.12); x.lineWidth = 2.5; x.stroke(); x.restore(); }
+    ln(x, 1772, 248, 1960, 246, 4, .6 + .06 * a);
     // waterfall off a rock face into a pool, and the ford below it
     poly(x, [[2140, 330], [2164, 176], [2204, 132], [2290, 116], [2384, 128], [2440, 176], [2466, 330]], .3 + .06 * a);
     for (let k = 0; k < 5; k++) ln(x, 2180 + k * 60, 170 + hash(k) * 30, 2176 + k * 64, 300, 3, .16);
@@ -119,14 +137,20 @@ SCENE.add("dino", {
     grain(x, W, .03);
   },
   live(x, t, L){
-    const W = this.w, et = L.et || 0;
-    for (let k = 0; k < 4; k++) { const y = 302 + k * 20, o = (t * (26 + k * 8) + k * 40) % 120; x.strokeStyle = gy(.56 - k * .05); x.lineWidth = 3.5; x.beginPath();
-      for (let xx = -120 + o; xx < 330 - k * 34; xx += 60) { x.moveTo(xx, y); x.quadraticCurveTo(xx + 15, y - 5, xx + 30, y); } x.stroke(); }
+    const W = this.w, et = L.et || 0, haz = L.haz || [], has = k => haz.filter(h => h.kind === k), ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+    // a line's hazards (stage.js "haz"): neck = the long neck dips down to eat now; raptor@A = a raptor dashes in and pounces on A; rex@A = the T. rex bites A
+    for (let k = 0; k < 4; k++) { const y = 302 + k * 20, o = (t * (26 + k * 8) + k * 40) % 120; x.strokeStyle = gy(.66 - k * .05); x.lineWidth = 6; x.beginPath();
+      for (let xx = -120 + o; xx < 310 - k * 8; xx += 60) { x.moveTo(xx, y); x.quadraticCurveTo(xx + 15, y - 5, xx + 30, y); } x.stroke(); }
     for (let i = 0; i < 9; i++) { const k = (t * .06 + i / 9) % 1; circ(x, 1500 + k * 260 + Math.sin(i * 3 + t * .3) * 14, 66 - k * 62, 14 + k * 30, .3 + (1 - k) * .12); }
-    const sw = Math.sin(t * .4) * 5; ell(x, 1396 + sw, 132, 28, 13, .36 + .06 * L.amb, -.15); circ(x, 1384 + sw, 126, 2.6, .66);
-    const pt = (t * 38) % (W + 400) - 200, fl = Math.sin(t * 5) * 8; x.strokeStyle = gy(.08); x.lineWidth = 5; x.beginPath(); x.moveTo(pt - 26, 110 + fl); x.lineTo(pt, 118); x.lineTo(pt + 26, 110 + fl); x.stroke();
-    const rp = t % 14; if (rp < 4) for (let i = 0; i < 3; i++) { const rx = W + 60 - rp * 1100 + i * 46, ry = 336, st = Math.sin(t * 22 + i) * 4;
-      ell(x, rx, ry - 14, 16, 7, .08, .15); circ(x, rx - 16, ry - 22, 6, .08); ln(x, rx + 12, ry - 12, rx + 34, ry - 20, 4, .08); ln(x, rx - 4, ry - 8, rx - 6 + st, ry, 3, .08); ln(x, rx + 6, ry - 8, rx + 6 - st, ry, 3, .08); }
+    // the long neck: head up in the sky, then it dips down over the fern grove to eat (about every 24 s), and back up
+    const nk = has("neck").map(h => t - h.t0).filter(u => u < 6), dip = Math.max(Math.pow(Math.max(0, Math.sin(t * .26)), 2), ...nk.map(u => ease(u / 1.2) * (1 - ease((u - 4.6) / 1.2)))), hx = 1352 - dip * 40 + Math.sin(t * .4) * 6, hy = 130 + dip * 128, al = .56 + .04 * L.amb;
+    halo(x, () => { x.strokeStyle = gy(al); x.lineCap = "round"; x.lineWidth = 22; x.beginPath(); x.moveTo(1440, 236); x.quadraticCurveTo(1420 - dip * 10, 150 + dip * 40, hx + 14, hy + 6); x.stroke();
+      ell(x, hx, hy, 26, 12, al, -.15 + dip * .5); }); circ(x, hx - 6, hy - 5, 2.8, .06);
+    if (dip > .6) for (let k = 0; k < 3; k++) ln(x, hx - 18, hy + 8, hx - 22 + k * 6, hy + 20 + k * 3, 3, .46);   // a mouthful of fern
+    const pt = (t * 38) % (W + 400) - 200, fl = Math.sin(t * 5) * 10; x.strokeStyle = gy(.5); x.lineWidth = 6; x.beginPath(); x.moveTo(pt - 32, 108 + fl); x.lineTo(pt, 118); x.lineTo(pt + 32, 108 + fl); x.stroke(); ell(x, pt + 4, 118, 10, 4, .5);
+    // a pack of raptors sprints across the island every 14 s; one paces inside the torn paddock all the time
+    const rp = t % 14; if (rp < 4) for (let i = 0; i < 3; i++) raptor(x, W + 60 - rp * 1100 + i * 60, 344, -1, Math.sin(t * 22 + i) * 6, .5);
+    const pp = Math.sin(t * .35); raptor(x, 3764 + pp * 120, 344, Math.cos(t * .35) >= 0 ? 1 : -1, Math.sin(t * 7) * 5, .58, 3);
     for (let i = 0; i < 3; i++) { const k = (t * .7 + i * .37) % 1; if (k < .5) circ(x, 990 + i * 40, 348 - k * 6, 2 + k * 5, .4); }
     glow(x, 1500, 74, 60 + Math.sin(t * 2) * 8, .16);
     for (let i = 0; i < 6; i++) { const k = (t * .9 + i / 6) % 1, fx = 2276 + hash(i) * 50; ln(x, fx, 124 + k * 200, fx, 140 + k * 200, 3, .74); }
@@ -138,8 +162,16 @@ SCENE.add("dino", {
       for (let i = 0; i < 16; i++) { const k = (t * .55 + hash(i)) % 1, vx = (hash(i * 7) - .5) * 300, h = 130 + hash(i * 3) * 70; circ(x, 1500 + vx * k, 74 - h * k + h * 1.6 * k * k, 5 + hash(i) * 4, .92); }
       const flow = Math.min(1, et / 8);
       for (const dx of [-1, 1]) { x.strokeStyle = gy(.88); x.lineWidth = 7; x.beginPath(); x.moveTo(1500 + dx * 20, 80); for (let k = 1; k <= Math.floor(10 * flow); k++) x.lineTo(1500 + dx * (20 + k * 30) + Math.sin(k * 1.7) * 10, 80 + k * 22); x.stroke(); }
-      glow(x, 1500, 74, 190, .32); }
-    if (L.ev === 1) { const rx = Math.max(1010, W + 220 - et * 270); rex(x, rx, 338, rx > 1010 ? Math.sin(et * 3) : 0, Math.pow(Math.max(0, Math.sin(t * .8)), 6) * .5); }
+      glow(x, 1500, 74, 190, .32);
+      for (let i = 0; i < 220; i++) { const ax = (hash(i * 11) * W + Math.sin(t * .7 + i) * 30) % W, ay = (hash(i * 13) * 340 + t * (26 + hash(i) * 20)) % 340; box(x, .58, ax, ay, ax + 11, ay + 9); } }   // ash falling everywhere (11 units: a flake has to cover a cell to show)
+    if (L.ev === 1) { const park = Math.max(1010, W + 220 - et * 270), bite = has("rex").find(h => t - h.t0 < 4.5), bu = bite ? t - bite.t0 : 0;
+      // biting: it strides over so its jaws come down on the victim, snaps, then goes back to where it stands
+      const go = bite ? ease(bu / .9) * (1 - ease((bu - 3.4) / 1.1)) : 0, rx = park + ((bite ? bite.x + 130 : park) - park) * go;
+      rex(x, rx, 338, go > 0 && go < 1 || park > 1010 ? Math.sin((bite ? bu : et) * 3) : 0, bite && bu > .8 && bu < 2.6 ? .55 * Math.abs(Math.sin(bu * 7)) : Math.pow(Math.max(0, Math.sin(t * .8)), 6) * .5, bite ? hz : gy, bite ? ease((bu - .4) / .5) * (1 - ease((bu - 2.8) / .6)) : 0); }
+    for (const h of has("raptor")) { const u = t - h.t0; if (u > 4) continue;
+      // in from the right at a sprint, a leap onto the victim, a moment on top, then off the way it came
+      const rx = u < .7 ? h.x + 520 - ease(u / .7) * 480 : u < 1.1 ? h.x + 40 - (u - .7) * 60 : u < 2.6 ? h.x + 16 : h.x + 16 + (u - 2.6) * 600, ry = u > .7 && u < 1.1 ? h.y - Math.sin((u - .7) / .4 * Math.PI) * 40 : h.y;
+      raptor(x, rx, ry, u < 2.6 ? -1 : 1, u < .7 || u > 2.6 ? Math.sin(t * 24) * 7 : 0, .7, 2.6, hz); }
   }
 });
 })();

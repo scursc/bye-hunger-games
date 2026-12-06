@@ -10,7 +10,7 @@ await Promise.race([Promise.all([document.fonts.load("40px VT323"), document.fon
 const glass = !qs.has("raw") && CRT.init(out);
 const surface = glass ? out : src;
 if (!glass) { src.id = "screen"; out.replaceWith(src); }
-const C = TTY.C, CPS = 34, VIS = 24, MAXCAST = 36;
+const C = TTY.C, CPS = 34, VIS = 24, MAXCAST = 36, MINCAST = 4;
 const hash = s => { let h = 2166136261; for (const ch of String(s)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return (h >>> 0) / 4294967296; };
 const ease = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
 const backOut = x => x >= 1 ? 1 : 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
@@ -82,7 +82,7 @@ function addTribute(){
   saveCast(); echo(`new tribute in district ${d}`); startEdit(cast.length - 1);
 }
 function removeTribute(i){
-  if (cast.length <= 2) return echo("the games need at least two tributes");
+  if (!cast[i]) return;
   const [c] = cast.splice(i, 1); if (opts.sponsor === c.name) opts.sponsor = "";
   HS.row = clamp(HS.row, 0, cast.length - 1); ensureVisible(HS.row); saveCast(); saveOpts(); echo(`remove ${c.name}`);
 }
@@ -122,6 +122,7 @@ function toggleAuto(){ opts.manual = !opts.manual; saveOpts(); (screen === "play
 function startGame(){
   if (HS.editing >= 0) commitEdit(); if (TR) return;
   const S = arenaObj(), story = opts.story && !!S.story;
+  if (!story && cast.length < MINCAST) return echo(`the games need at least ${MINCAST} tributes · press N to add one (${cast.length} so far)`);
   PLAY = newGame(S, (story ? CAST.DEF : cast).map(c => ({...c})), story);
   if (glass) TR = {kind:"in", t:0}; else screen = "play";
 }
@@ -645,6 +646,7 @@ function hazOn(P, b, h){
   if (h.kind === "vac") { const L = P.light, v = L.vacX ?? x; if (Math.abs(v - x) > 560) L.vacX = x - 560 * Math.sign(x - v);   // far off screen: it is already on its way, close enough to arrive during the line
     P.vacT = x; P.vacFast = true; return; }
   if (h.kind === "cat") { P.catT = x + 200; return; }
+  if (h.kind === "raptor" || h.kind === "rex") b.bite = {t:P.t + 1, name:h.name};   // dino.js: the raptor lands / the jaws close about 1 s in
   if (h.kind === "packlift" || h.kind === "packdrop") {
     const pack = P.sets.find(q => q.line === b.e && q.piece === "heavybag");
     if (pack) pack[h.kind === "packlift" ? "liftAt" : "dropAt"] = P.t;
@@ -666,8 +668,10 @@ function stepStart(P, b, s){
     if (ok(f)) { f.mv = null; f.onArrive = null; f.gy = f.y; }
   }
   for (const it of s.into) into(P, b, it);
-  for (const n of s.kill) { const f = P.figs.get(n); if (f) fallNow(P, b, f); }
   for (const h of s.haz) hazOn(P, b, h);
+  // a creature's victim goes down when it's reached (b.bite, from hazOn), not when the text gets there
+  for (const n of s.kill) { const f = P.figs.get(n), bt = b.bite && b.bite.name === n && b.bite.t > P.t ? b.bite.t : 0;
+    if (bt) (b.later = b.later || []).push({t:bt, n}); else if (f) fallNow(P, b, f); }
   const steps = b.plan.steps || [], nx = steps[steps.indexOf(s) + 1], fill = nx ? (nx.at - s.at) * b.e.text.length / CPS : 0;   // seconds until the next beat
   // a chase needs someone running away: a target with no move of its own bolts away from the chaser
   const moves = s.moves.slice(), runs = new Set(s.moves.filter(m => m.how !== "chase").flatMap(m => m.names));
@@ -710,6 +714,7 @@ function act(P, b, fr){
       else f.pose = show(f, r.pose);
       if (ATTACKS.has(f.pose)) strike(P, b, f, r); } }
   for (const h of b.hits || []) if (!h.done && P.t >= h.t) { h.done = 1; land(P, b, h.by, h.names); }
+  for (const k of b.later || []) if (!k.done && P.t >= k.t) { k.done = 1; const f = P.figs.get(k.n); if (f) fallNow(P, b, f); }
   // the sponsor waves at the parachute, then holds up what was in it
   if (e.gift && P.G.sponsor) { const f = P.figs.get(P.G.sponsor), k = e.fx.gift[1]; if (f && !f.mv) { f.pose = b.L.applied ? "cheer" : "wave"; f.strike = b.L.applied && k !== "weapon" ? k : null; } }
 }
@@ -841,7 +846,7 @@ function updatePlay(dt){
       if (!b.L.applied) { b.L.n = tt * CPS; const fr = b.L.n / b.e.text.length;
         act(P, b, fr);
         // a killer still climbing or running there, or a blow still in the air: the death waits for it (3 s at most)
-        const wait = tt < b.e.text.length / CPS + 3 && (b.e.by.some(n => { const f = P.figs.get(n); return f && f.mv && !f.dead; }) || (b.hits || []).some(h => !h.done));
+        const wait = tt < b.e.text.length / CPS + 3 && (b.e.by.some(n => { const f = P.figs.get(n); return f && f.mv && !f.dead; }) || (b.hits || []).some(h => !h.done) || (b.later || []).some(k => !k.done));
         if (b.L.n >= b.e.text.length && !wait) applyBeat(P, b); }
       else { act(P, b, 1); const going = b.t - b.tApply < b.hold + 4 && b.e.who.some(n => { const f = P.figs.get(n); return f && f.mv && !f.dead; }) || (P.light.haz || []).some(h => h.kind === "toast" && !h.popped);   // let them get where they were going, and the toast pop
         if (b.t - b.tApply >= b.hold && !going) endBeat(P); }
@@ -1282,6 +1287,7 @@ function drawHome(g, f, t){
   g.txt(71, 5, HS.adv ? "TRIBUTES · ADVANCED" : "TRIBUTES", fc ? "f5" : "f3"); g.txt(HS.adv ? 91 : 80, 5, String(cast.length), "f4");
   if (cast.length > VIS) g.txt(118, 5, `${HS.scroll + 1}-${Math.min(cast.length, HS.scroll + VIS)} of ${cast.length}  (wheel)`, "f2");
   (HS.adv ? ["D", "NAME", "ACCESSORY"] : ["D", "NAME", "SEX", "STR", "WIT", "LUCK"]).forEach((h, i) => g.txt(HX[i], 6, h, fc && HS.col === i ? "f5" : "f2"));
+  if (!cast.length) { g.txt(71, 8, "No tributes yet.", "f4"); g.txt(71, 10, `Press N to add one. The games need at least ${MINCAST}.`, "f3"); }
   for (let vi = 0; vi < Math.min(VIS, cast.length - HS.scroll); vi++) {
     const i = HS.scroll + vi, c = cast[i], r = 7 + vi, sel = i === HS.row, editing = i === HS.editing, hv = over(70, r, 70);
     hit(70, r, 70, 1, () => pick(i, HS.col));
@@ -1302,7 +1308,7 @@ function drawHome(g, f, t){
   }
   let bx = 71;
   bx += btn(g, bx, 32, "[N] NEW TRIBUTE", addTribute, cast.length < MAXCAST);
-  bx += btn(g, bx, 32, "[DEL] REMOVE", () => removeTribute(HS.row), cast.length > 2);
+  bx += btn(g, bx, 32, "[DEL] REMOVE", () => removeTribute(HS.row), cast.length > 0);
   if (HS.adv) { bx = 71 + btn(g, 71, 33, "[E] EXPORT", exportCast); bx += btn(g, bx, 33, "[I] IMPORT", importCast); btn(g, bx, 33, "[O] BACK", toggleAdv);
     g.txt(71, 34, "Left on random, the name picks the accessory: same tribute, same look", "f3"); }
   else { btn(g, bx, 32, "[T] SHUFFLE TEAMS", shuffleTeams);
@@ -1321,9 +1327,10 @@ function drawHome(g, f, t){
   g.txt(67, fr, "AUTO", "f2"); g.txt(72, fr, opts.manual ? "OFF" : "ON", over(72, fr, 3) ? "f6" : "f4"); hit(72, fr, 3, 1, toggleAuto);
   g.txt(3, fr + 1, story ? "replays the original finals-week story with the original 24 tributes" : sp !== "nobody" ? `${sp} gets 3 parachutes: K kit, W weapon, F food` : "no sponsor: nobody gets parachutes", "f2");
   const pw = g.bannerW("PLAY", .5) + 8, px = cols - pw - 4, hp = over(px, fr, pw, 3);
-  g.rect(px, fr, pw, 3, hp ? "f6" : ((t * 1.4) | 0) % 2 ? "f4" : "f5");
+  const ready = story || cast.length >= MINCAST;
+  g.rect(px, fr, pw, 3, !ready ? "f2" : hp ? "f6" : ((t * 1.4) | 0) % 2 ? "f4" : "f5");
   g.banner(cols - pw, fr + .5, "PLAY", "bg", null, .5); g.icon(cols - 9, fr + 1, "right", "bg"); hit(px, fr, pw, 3, startGame);
-  const go = fc ? "P  start the games" : "ENTER  start the games"; g.txt(px - 2 - go.length, fr + 2, go, "f2");
+  const go = !ready ? `add ${MINCAST - cast.length} more tribute${MINCAST - cast.length > 1 ? "s" : ""} to play` : fc ? "P  start the games" : "ENTER  start the games"; g.txt(px - 2 - go.length, fr + 2, go, "f2");
   const age = now() - HS.echoT, line = age < 6 ? HS.echo.slice(0, Math.floor(age * 50)) : "";
   g.txt(3, rows - 2, "C:\\BHG>", "f3"); g.txt(11, rows - 2, line, "f4"); cursor(g, 11 + line.length + (line ? 1 : 0), rows - 2, t);
 }
@@ -1347,7 +1354,7 @@ addEventListener("keydown", e => {
       if (HS.focus === "arena") setArena(ARENAS[clamp(ARENAS.findIndex(a => a.id === opts.arena) + d, 0, ARENAS.length - 1)].id); else pick(HS.row + d, HS.col); return; }
     if (k === "ArrowLeft" || k === "ArrowRight") { e.preventDefault(); const d = k === "ArrowLeft" ? -1 : 1;
       if (HS.focus === "arena") { if (d > 0) HS.focus = "cast"; } else if (HS.col === 0 && d < 0) HS.focus = "arena"; else HS.col = clamp(HS.col + d, 0, HS.adv ? 2 : 5); return; }
-    if (k === "Enter") { e.preventDefault(); if (HS.focus !== "cast") startGame(); else if (HS.col === 1) startEdit(HS.row);
+    if (k === "Enter") { e.preventDefault(); if (HS.focus !== "cast") startGame(); else if (!cast.length) addTribute(); else if (HS.col === 1) startEdit(HS.row);
       else { HS.adj = true; echo(`edit ${cast[HS.row].name}.${(HS.adv ? ["district", "name", "accessory"] : ["district", "name", "pronouns", ...STAT])[HS.col]} · arrows change it · ENTER when done`); } return; }
     if (k === "Escape" && HS.adv) return toggleAdv();
     if (k === "Delete" || (k === "Backspace" && HS.focus === "cast")) return removeTribute(HS.row);
@@ -1431,7 +1438,7 @@ function render(t){
   hits = [];
   if (narrow) drawRotate(g, t); else if (screen === "home") drawHome(g, f, t); else if (PLAY) drawPlay(g, f, t);
 }
-if (qs.has("auto")) { PLAY = newGame(arenaObj(), cast.map(c => ({...c})), false); screen = "play"; if (qs.has("debug")) toggleDebug(); }
+if (qs.has("auto")) { PLAY = newGame(arenaObj(), (cast.length >= MINCAST ? cast : CAST.DEF).map(c => ({...c})), false); screen = "play"; if (qs.has("debug")) toggleDebug(); }   // test hook: a short roster plays the 24 defaults
 let last = performance.now();
 function frame(ms){
   const dt = Math.min(.1, (ms - last) / 1000), t = ms / 1000; last = ms;

@@ -25,7 +25,7 @@ STAGE.add("lava", {
 "[A], [B], [C], and [D] play a very tense game of cards on {corn}.": "at corn; close; A,B,C,D crouch card ~dots > .6 A,B,C,D look ~bang",
 "[A] tips the recliner back and launches [B] across the room.": "at recliner; close; A guard; B sit > .4 A shove ~bang > .5 into B lava",
 "[A] pulls the couch cushion out from under [B].": "at couch; close; B sit; A crouch > .4 A tug pillow ~bang > .5 into B lava",
-"[A] and [B] pull the curtains down on [C].": "at sill; close; C look; A,B tug cloth ~bang > .5 kill C",
+"[A] and [B] pull the curtains down on [C].": "at sill; close; C look; A tug cloth ~bang; B tug ~bang > .5 kill C",
 "[A] jumps for the ceiling fan from {corn}. [A] misses the fan.": "at corn; A crouch ~sweat > .3 A leap ~sweat > .5 into A lava",
 "[A] leans on the bookshelf. It's mostly decorative.": "at shelf; A stand ~dots > .5 A flinch ~bang2 > .6 into A lava",
 "[A] builds a nest of throw pillows on top of the bookshelf and refuses all visitors.": "at shelf; A crouch pillow ~star > .6 A guard pillow ~bang",

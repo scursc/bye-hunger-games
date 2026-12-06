@@ -10,7 +10,7 @@ Put your friends in a Hunger Games-style arena and watch it play out live, throu
 
 - **10 arenas**, each with its own painted scene and its own events: Two Inches Tall, The Floor Is Lava, Dinosaur Island, The Group Chat, Haunted Mansion, Pirate Seas, Finals Week, Thanksgiving Dinner, Warehouse Store Saturday and The DMV.
 - **Hardly a repeat.** Every arena has about 140 lines of its own on top of about 140 shared ones, and a game uses every line that fits before it brings one back.
-- **Your own tributes.** Rename them, sort them into districts (teams), set he or she, and give them stats: STR wins fights, WIT dodges accidents, LUCK finds gear. Teammates rarely turn on each other.
+- **Your own tributes.** The list starts empty: press N to add tributes (the games need at least 4; Original Story mode brings its own 24). Rename them, sort them into districts (teams), set he or she, and give them stats: STR wins fights, WIT dodges accidents, LUCK finds gear. Teammates rarely turn on each other.
 - **Friendships and romances** that grow over a game. Close friends and couples protect each other, grieve when one of them falls and sometimes take revenge. If the last two can't bring themselves to fight, one of them steps aside.
 - **People act out every line.** Hugs, arguments, naps, snack breaks, phone scrolling, climbs, leaps, fights and falls, each with a little pop-up beside the name (zZ, nom, !!, a heart). Whatever they're holding shows up in red, the one colour that isn't amber, and every weapon has its own look and its own move: knives stab, swords and axes slash, spears thrust, bows shoot, and bats, pans, trays, oars and bags swing.
 - **Lines play out for real in Two Inches Tall.** Every line that arena can show is staged by hand: a bottle cap held up as a shield, two people tugging on a grain of rice until one lifts it overhead, someone soaking in a bottle-cap hot tub, a tribute knocked into the sugar bowl before the lid goes on. The other arenas still use the general rules for now.
@@ -121,8 +121,15 @@ A line can also be directed by hand in `src/d/`, keyed by the exact template tex
 - `at zone` stands them at one of the arena's places, `face l|r` turns them all one way, `close` packs them together, `fall kind` picks how someone goes down
 - `A run to mug` (also `walk`, `carry <thing>`, `push <set piece>`, `ride <thing>`, `climb`, `fly`): A goes somewhere and is seen getting there. The place is a zone, a person (`to B`: right up to them, so a push or a charge connects), `+200`/`-200` (that far the way they face), `up150` (up the side of what they're at), or `off` (out of the shot). `B chase A` runs after someone who's moving in the same step
 - `A throw orb at B`: a strike aimed at someone; a throw flies all the way to them. Strikes play once. A victim goes down when it lands, anyone else flinches. `kill B` drops someone at that step (an accident)
-- `haz paw@A` / `haz toast [bread]` / `haz burner`: one of the arena's hazards acts (Two Inches Tall: Biscuit's paw, the toaster, the stove; also `vac@A`, `cat@A`, `vacgo`, `catgo`, `coat@A` for frosting). Hazards are painted in orange
+- `haz paw@A` / `haz toast [bread]` / `haz burner`: one of the arena's hazards acts (Two Inches Tall: Biscuit's paw, the toaster, the stove; also `vac@A`, `cat@A`, `vacgo`, `catgo`, `coat@A` for frosting; Dinosaur Island: `raptor@A` pounces, `rex@A` bites (T. rex event only), `neck` dips the long neck down to eat). Hazards are painted in orange, and a victim of `raptor`/`rex` goes down when it's reached, not when the text gets there
 
 A line with a direction ignores `RULES`.
+
+**Checking lines** (`tools/`, needs Node and Python Playwright):
+
+- `node tools/linecheck.js [arena] [--brief]` reads every line a game can show and lists what breaks the rule: things a line names that aren't painted in that arena (`tools/things.js` lists what is, per arena, and from which places it's seen), things named outside the Gamemaker event they belong to, landmarks named from a place they can't be seen from, a creature that kills without being shown doing it, "something grabs [A]" actors nobody sees, and one object (a rope, a tarp, a phone being fought over) handed out to several people at once. Run it after writing lines; it exits 1 while anything's listed
+- `python tools/zoneshots.py <arena> <out>` films every place in an arena with the people hidden, to check what actually reads on screen before listing it in `things.js`
+- `python tools/stageshots.py <out.png> <arena> <lines.txt> [fractions]` plays chosen lines in a real game and films each one (`#ev0 `, `#ev1 `, `#feast ` in front of a line plays it in that event)
+- `python tools/reline.py <table.py>` rewords lines and changes their directions in `src/s` and `src/d` together
 
 To add an arena, make a `src/s/<id>.js` and give it a `<script>` tag in `index.html`, paint it in `src/arenas.js` with `SCENE.add`, and add its two Gamemaker button labels to `POWER` in `src/sim.js`.

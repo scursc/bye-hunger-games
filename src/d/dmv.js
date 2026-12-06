@@ -50,7 +50,7 @@ STAGE.add("dmv", {
 "[A] takes [B] out with the eye exam paddle.": "at eye; A take paddle; B look > .45 A swing paddle ~bang",
 "[A] throws the OUT OF ORDER sign at [B]. It works better than the machine.": "at vending; A take card; B look > .45 A throw card at B ~bang",
 "[A] shoves [B] into the cone course.": "at cones; close; A guard; B look > .4 A shove ~bang",
-"[A] and [B] fight over the last ticket. [B] loses [B:his] place in line, and everything else.": "at corn; close; A,B tug card ~bang > .55 A punch ~bang",
+"[A] and [B] fight over the last ticket. [B] loses [B:his] place in line, and everything else.": "at corn; close; A tug card ~bang; B tug ~bang > .55 A punch ~bang",
 "[A] hits [B] with the clipboard on a chain.": "at windows; A take clip; B look > .45 A swing clip ~bang",
 "[A] stares at the eye chart until the letters spell [A:his] name. [A] faints.": "fall collapse; at eye; A look ~dots > .55 A scared ~bang2 > .85 kill A",
 "[A] waits so long in the chairs that [A:he] simply stops.": "fall collapse; at chairs; A sit ~dots > .6 A sleep ~zz > .85 kill A",

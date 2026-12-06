@@ -36,7 +36,7 @@ STAGE.add("pirates", {
 "[A] fishes off the plank with a string and a sock.": "at plank; A sit sock ~dots",
 "[A] digs a second hole next to the X, to be thorough.": "at sandbar; A search ~dots > .7 A look ~q",
 "[A] rows the rowboat to nowhere for exercise.": "at rowboat; A row ~sweat",
-"[A] and [B] spend an hour opening one coconut on the island.": "at island; close; A,B tug ball ~sweat > .7 A,B eat food ~nom",
+"[A] and [B] spend an hour opening one coconut on the island.": "at island; close; A tug ball ~sweat; B tug ~sweat > .7 A,B eat food ~nom",
 "[A] and [B] knock on the hull of the wreck. Something knocks back.": "at wreck; close; A,B give ~dots > .6 A,B scared ~bang2",
 "[A] shouts directions from the crow's nest. Nobody is steering.": "at mast; A yell ~bang",
 "[A] uses a cannonball as a pillow.": "at cannons; A sleep ball ~zz",

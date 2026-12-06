@@ -35,7 +35,7 @@ STAGE.add("warehouse", {
 "[A] gets lost in aisle 12 for three hours.": "at forklift; A walk to aisle ~q > .85 A look ~q",
 "[A] buys a hot dog combo and eats it like it's [A:his] last meal.": "at foodcourt; A eat food ~nom",
 "[A] tests the patio chair by the hot tub for an hour.": "at hottub; A sit ~heart",
-"[A] and [B] try to split a five-pound bag of gummy bears evenly.": "close; A,B tug bag ~bang",
+"[A] and [B] try to split a five-pound bag of gummy bears evenly.": "close; A tug bag ~bang; B tug ~bang",
 "[A] finds the end of a very long checkout line and cries a little.": "at checkout; A look ~dots > .6 A cry ~tear",
 "[A] takes a cart for a test drive down the main aisle.": "A push to +260 ~star",
 "[A] explains to [B] why the membership is 'actually a great deal.'": "close; A talk ~dots; B look ~q",

@@ -9,7 +9,7 @@ STAGE.add("haunted", {
 "[A] pulls a book off a shelf and falls through a secret passage.": "at library; A take card > .5 A flinch ~bang2 > .6 into A down",
 "[A], [B], and [C] hide in the coat closet. There's a fourth coat in there that nobody owns.": "at closet; close; A,B,C crouch ~sweat > .6 A,B,C look ~bang2",
 "[A] opens the basement door to check. [A:He] should not have checked.": "fall collapse; at basement; A tug ~dots > .5 A look ~bang2 > .65 kill A",
-"[A] and [B] fight over a flashlight. The lights flicker, and only [A] is there when they come back.": "close; A,B tug phone ~bang > .55 A shove ~bang > .65 kill B",
+"[A] and [B] fight over a flashlight. The lights flicker, and only [A] is there when they come back.": "close; A tug phone ~bang; B tug ~bang > .55 A shove ~bang > .65 kill B",
 "[A] grabs a candlestick and swings it at a shadow. The shadow ducks.": "at dining; A take candle > .45 A swing candle ~bang > .75 A scared ~bang2",
 "[A] grabs a silver tray and holds it up like a shield.": "at dining; A take tray > .5 A guard tray ~sweat",
 "[A] runs into the library and pulls every book until one of them opens a door.": "at corn; A run to library ~sweat > .6 A search ~dots > .85 A look ~bang2",

@@ -5,7 +5,7 @@ STAGE.add("chat", {
 "[A] digs through the sticker pile and comes out with one sticker.": "at stickers; A search ~q > .7 A brandish card ~star",
 "[A] and [B] each add a different reaction to the same message and refuse to back down.": "at react; close; A,B guard ~bang",
 "[A] throws a thumbs-down reaction at [B]. It lands.": "at react; A throw card at B ~bang",
-"[A] scrolls through the photo dump and is in the background of every picture.": "at photos; A look ~q > .6 A scared ~bang2",
+"[A] scrolls through the photo dump and is blinking in every picture.": "at photos; A look ~q > .6 A scared ~bang2",
 "[A] takes a picture of [B] in front of the photo dump. It's photo thirteen.": "at photos; A phone; B wave ~star",
 "[A] leaves [B] on read. [B] stands under SEEN BY 23 and takes it personally.": "at seen; A walk to -200 ~dots; B cry ~tear",
 "[A] hides behind a deleted message. Nobody knows what it said.": "at deleted; A crouch ~dots",

@@ -39,7 +39,7 @@ STAGE.add("pirates", {
 "[A] leans over the stern to see how big the kraken really is.": "fall collapse; at plank; face l; A look ~q > .5 A flinch ~bang2 > .65 into A down",
 "[A] fires a cannon at a tentacle. [B] was standing on the tentacle.": "at cannons; A push ~bang > .5 B flinch ~bang2 > .65 kill B",
 "[A] holds the mast with both arms and both legs.": "at corn -200; A tug ~sweat",
-"[A] and [B] tie each other to the cannons so they don't slide.": "at cannons; close; A,B tug cloth ~sweat",
+"[A] and [B] tie each other to the cannons so they don't slide.": "at cannons; close; A tug cloth ~sweat; B tug ~sweat",
 "[A] climbs all the way up to the crow's nest to see the edge of the storm. There isn't an edge.": "at corn; A climb to mast ~sweat > .9 A look ~bang2",
 "[A] steers by lightning flashes and somehow keeps the ship upright.": "at wheel; A tug ~sweat > .6 A cheer ~star",
 "[A] bails with a hat. It's a big hat.": "at cannons; A crouch cloth ~sweat",
