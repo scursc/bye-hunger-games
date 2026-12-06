@@ -943,15 +943,69 @@ function skip(){
   }
   P.beat = null; P.chute = null; note("skipped ahead");
 }
-// Debug (D): play the arena's lines one by one, in order ([ back, ] or ENTER next). The dead get back up before each line, so every line can be watched.
+// Debug (D): a picker of the arena's lines. Pick one and it plays now (the dead get back up first, so every line can be watched).
+// Marks (good / bad) stay in localStorage per arena; C copies the bad ones. "/" types a search.
+const DBG_F = ["all", "places", "kills", "night", "to check"], dkey = s => s.split("|")[0];
 function debugLines(P){ const S = P.S, GEN = window.GENERIC || {}, out = [], add = a => (a || []).forEach(s => { if (typeof s === "string" && !out.includes(s)) out.push(s); });
   [S.bb, S.day, S.any, S.night, S.feast?.ev, ...(S.arenas || []).map(a => a.ev), GEN.bb, GEN.any, GEN.night].forEach(add); return out; }
 function toggleDebug(){ const P = PLAY; if (!P || P.done || P.story) return note("no debug in story mode or after the end");
-  P.debug = P.debug ? null : {list:debugLines(P), i:-1}; note(P.debug ? `debug: ${P.debug.list.length} lines · ] next · [ back · D off` : "debug off"); }
-function debugStep(P, d){ const D = P.debug, G = P.G; D.i = (D.i + d + D.list.length) % D.list.length;
+  if (P.debug) { P.debug = null; return note("debug off"); }
+  const S = P.S, GEN = window.GENERIC || {}, mk = "fg-marks-" + S.id; let marks = {}; try { marks = JSON.parse(localStorage.getItem(mk)) || {}; } catch (e) {}
+  P.debug = {list:debugLines(P), night:new Set([...(S.night || []), ...(GEN.night || [])]), mk, marks, f:0, q:"", typing:false, sel:0, top:0, i:-1};
+  note(`debug: ${P.debug.list.length} lines`); }
+const dTags = (D, s) => ({kill:/\|[A-D]+[<=]/.test(s), night:D.night.has(s), at:STAGE.get(dkey(s))?.at || ""});
+const dPass = (D, s, f) => { const T = dTags(D, s); return f === 0 || (f === 1 && T.at) || (f === 2 && T.kill) || (f === 3 && T.night) || (f === 4 && !D.marks[dkey(s)]); };
+function debugView(D){ const q = D.q.toLowerCase(); return D.list.map((s, j) => j).filter(j => dPass(D, D.list[j], D.f) && (!q || D.list[j].toLowerCase().includes(q))); }
+function debugGo(P, j){ const D = P.debug, G = P.G; D.i = j;
   for (const [n, f] of P.figs) if (f.dead) { Object.assign(f, {dead:false, gone:false, fall:null, pose:"stand", inside:null, toss:null, clipY:null, mv:null, hurt:0, injury:null}); Object.assign(G.T[n], {alive:true, hp:100}); delete G.fate[n]; }
-  G.inject.length = 0; G.inject.push(G.debugEvent(D.list[D.i], [...P.figs.keys()].sort(() => Math.random() - .5)));
-  P.beat = null; P.paused = false; P.replay = null; note(`debug line ${D.i + 1}/${D.list.length}`); }
+  G.inject.length = 0; G.inject.push(D.e = G.debugEvent(D.list[j], [...P.figs.keys()].sort(() => Math.random() - .5)));
+  P.beat = null; P.paused = false; P.replay = null; }
+function debugStep(P, d){ const D = P.debug, V = debugView(D); if (!V.length) return; D.sel = (D.sel + d + V.length) % V.length; debugGo(P, V[D.sel]); }
+function debugMark(P, v){ const D = P.debug, V = debugView(D), j = V[D.sel]; if (j == null) return; const k = dkey(D.list[j]);
+  if (D.marks[k] === v) delete D.marks[k]; else D.marks[k] = v; localStorage.setItem(D.mk, JSON.stringify(D.marks));
+  if (D.f !== 4) D.sel = Math.min(D.sel + 1, V.length - 1); }   // on "to check" the marked line drops out, so the next one slides under the cursor
+function debugCopy(P){ const D = P.debug, bad = D.list.filter(s => D.marks[dkey(s)] === "bad");
+  const txt = `${P.S.id}: ${bad.length} bad lines\n` + bad.map(s => "- " + s).join("\n");
+  (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => note(`copied ${bad.length} bad lines`), () => { console.log(txt); note("clipboard blocked: bad lines are in the console"); }); }
+// keys while the picker is open; true = handled
+function debugKey(e, P){ const D = P.debug, k = e.key, lk = k.toLowerCase();
+  if (D.typing) { e.preventDefault();
+    if (k === "Enter" || k === "Escape") D.typing = false; else if (k === "Backspace") D.q = D.q.slice(0, -1); else if (k.length === 1) { D.q += k; D.sel = 0; }
+    return true; }
+  if (k === "ArrowUp" || k === "ArrowDown") { e.preventDefault(); D.sel = Math.max(0, D.sel + (k === "ArrowUp" ? -1 : 1)); return true; }
+  if (k === "PageUp" || k === "PageDown") { e.preventDefault(); D.sel = Math.max(0, D.sel + (k === "PageUp" ? -10 : 10)); return true; }
+  if (k === "Tab") { e.preventDefault(); D.f = (D.f + (e.shiftKey ? DBG_F.length - 1 : 1)) % DBG_F.length; D.sel = 0; return true; }
+  if (k === "/") { e.preventDefault(); D.typing = true; return true; }
+  if (k === "Enter") { e.preventDefault(); const b = P.beat;
+    if (b && b.type === "event" && !b.L.applied && b.L.e === D.e) return proceed(), true;   // still typing: finish it first
+    const j = debugView(D)[D.sel]; if (j != null) debugGo(P, j); return true; }
+  if (lk === "r") { if (D.i >= 0) debugGo(P, D.i); return true; }
+  if (lk === "g" || lk === "b") { debugMark(P, lk === "g" ? "good" : "bad"); return true; }
+  if (lk === "c") { debugCopy(P); return true; }
+  if (k === "Escape") { toggleDebug(); return true; }
+  return false; }
+function picker(g, c, r, w, h){
+  const P = PLAY, D = P.debug, V = debugView(D), n = V.length; D.sel = clamp(D.sel, 0, Math.max(0, n - 1));
+  // filters with their counts (before the search), then the search line
+  let x = c + 2; DBG_F.forEach((f, k) => { const s = ` ${f} ${D.list.filter(q => dPass(D, q, k)).length} `, on = k === D.f;
+    g.txt(x, r, s, on ? "bg" : "f3", on ? "f4" : null); hit(x, r, s.length, 1, () => { D.f = k; D.sel = 0; }); x += s.length + 1; });
+  const sq = D.typing || D.q ? `find: ${D.q}` : "/ to search", sx = c + 2 + g.txt(c + 2, r + 1, sq, D.typing ? "f5" : "f2");
+  if (D.typing && Math.floor(now() * 2) % 2 === 0) g.txt(sx, r + 1, "_", "f5");
+  const cnt = `${n ? D.sel + 1 : 0} of ${n}`; g.txt(c + w - cnt.length - 2, r + 1, cnt, "f3");
+  g.hl(c + 1, r + 2, w - 2, "f1");
+  // the list, the selection kept in view
+  const rows = h - 3; if (D.sel < D.top) D.top = D.sel; if (D.sel >= D.top + rows) D.top = D.sel - rows + 1; D.top = clamp(D.top, 0, Math.max(0, n - rows));
+  const tw = w - 22;
+  V.slice(D.top, D.top + rows).forEach((j, i) => { const y = r + 3 + i, s = D.list[j], T = dTags(D, s), sel = D.top + i === D.sel, m = D.marks[dkey(s)];
+    if (sel) g.rect(c + 1, y, w - 2, 1, "f1");
+    if (j === D.i) g.icon(c + 1, y, "right", "f5");
+    if (m === "good") g.icon(c + 3, y, "star", "f4"); else if (m) g.txt(c + 3, y, "X", "f6");
+    if (T.kill) g.icon(c + 5, y, "skull", sel ? "f5" : "f3");
+    g.txt(c + 7, y, (T.at || (T.night ? "night" : "")).slice(0, 12), sel ? "f4" : "f2");
+    const t0 = dkey(s), txt = t0.length > tw ? t0.slice(0, tw - 1) + "." : t0; g.txt(c + 20, y, txt, sel ? "f6" : m ? "f2" : "f3");
+    hit(c + 1, y, w - 2, 1, () => { D.sel = D.top + i; debugGo(P, j); }); });
+  if (!n) g.txt(c + 7, r + 4, D.q ? `nothing matches "${D.q}"` : "no lines in this filter", "f3");
+}
 // ENTER: finish the line being typed, or move on once it's done (the only way forward with auto off).
 function proceed(){
   const P = PLAY, b = P && P.beat; if (!b || P.done) return;
@@ -1149,7 +1203,8 @@ function drawPlay1(g, f, t){
     if (tag && x + tag.length + 2 <= LY.left) g.txt(x, 5, ` ${tag} `, "bg", "f4");
   }
   g.hl(1, 7, LY.left, "f1");
-  transcript(g, 0, 9, LY.left, 33, t);
+  if (P.debug) { picker(g, 0, 9, LY.left, 27); g.hl(1, 37, LY.left, "f1"); transcript(g, 0, 38, LY.left, 4, t); }
+  else transcript(g, 0, 9, LY.left, 33, t);
   // the camera, with its maximize button on the title bar
   const cam = LY.cam, area = LY.area, zi = Math.max(0, P.V.zones.indexOf(P.zone));
   g.box(cam.c, cam.r, cam.w, cam.h, "f2", `CAM ${String(zi + 1).padStart(2, "0")}  ${P.zone ? P.zone.name : ""}`, "f4");
@@ -1187,6 +1242,9 @@ function drawPlay1(g, f, t){
   if (G.sponsor) { g.txt(fx + 13, fy, `sponsoring ${G.sponsor}`, "f3"); g.icon(fx + 39, fy, "chute", G.credits ? "f4" : "f1"); g.txt(fx + 41, fy, `${G.credits} left`, "f3"); }
   else g.txt(fx + 13, fy, P.story ? "story replay" : "no sponsor", "f2");
   const lab = G.powerLabels(), canGift = !!G.sponsor && G.credits > 0 && !P.done && G.T[G.sponsor].alive;
+  if (P.debug) return keybar(g, 43, [["UP DN", "Pick", null], ["ENTER", "Play", () => { const j = debugView(P.debug)[P.debug.sel]; if (j != null) debugGo(P, j); }], ["R", "Again", () => P.debug.i >= 0 && debugGo(P, P.debug.i)], "|",
+    ["G", "Good", () => debugMark(P, "good")], ["B", "Bad", () => debugMark(P, "bad")], ["C", "Copy bad", () => debugCopy(P)], "|",
+    ["TAB", "Filter", () => { P.debug.f = (P.debug.f + 1) % DBG_F.length; P.debug.sel = 0; }], ["/", "Search", () => { P.debug.typing = true; }], ["SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", null], "|", ["D", "Close", toggleDebug]]);
   keybar(g, 43, [[ "SPC", P.paused ? "Play" : "Pause", () => { P.paused = !P.paused; }], ["1 2 4", "Speed", () => { P.speed = P.speed === 1 ? 2 : P.speed === 2 ? 4 : 1; }], ["N", "Skip", skip, !P.done], ["A", opts.manual ? "Auto off" : "Auto on", toggleAuto], ["D", P.debug ? `Line ${P.debug.i + 1}/${P.debug.list.length}` : "Debug", toggleDebug], ["<-", P.replay ? "Stop" : "Replay", replay, canReplay(P)], "|",
     ["K", "Kit", () => gift("kit"), canGift], ["W", "Weapon", () => gift("weapon"), canGift], ["F", "Food", () => gift("food"), canGift], "|",
     ["7", lab[0], () => power("0"), G.canPower("0")], ["8", lab[1], () => power("1"), G.canPower("1")], ["9", "Feast", () => power("feast"), G.canPower("feast")], "|",
@@ -1297,6 +1355,7 @@ addEventListener("keydown", e => {
     return;
   }
   const P = PLAY; if (!P) return;
+  if (P.debug && !P.done && debugKey(e, P)) return;
   if (lk === "m") return toggleBig();
   if (k === "ArrowLeft") { e.preventDefault(); return replay(); }
   if (P.done) { if (k === "Enter" || k === "Escape") leaveGame(); else if (lk === "r") rematch(); return; }

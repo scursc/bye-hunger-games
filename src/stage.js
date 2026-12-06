@@ -65,6 +65,6 @@ window.STAGE = (() => {
     });
     return out;
   }
-  function add(id, o){ BY[id] = BY[id] || []; for (const [k, v] of Object.entries(o)) { D.set(k, parse(v)); BY[id].push(k); } }
+  function add(id, o){ BY[id] = BY[id] || []; for (const [k, v] of Object.entries(o)) { D.set(k, Object.assign(parse(v), {src:v})); BY[id].push(k); } }   // src: the raw direction, for debugging
   return {add, parse, get:k => (k && D.get(k)) || null, keys:id => BY[id] || [], all:() => D};
 })();
