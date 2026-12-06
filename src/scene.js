@@ -260,7 +260,8 @@ const ACC = {
   wings:     {back:1, draw:(x, H, sh, hip, t) => { const fl = S(t * 7) * 5; gp(x, [sh[0] - 3, sh[1] + 3], [sh[0] - 14, sh[1] - 15 + fl], [sh[0] - 27, sh[1] - 19 + fl], [sh[0] - 24, sh[1] - 4 + fl * .5], [sh[0] - 13, sh[1] + 13]); }},
   floatie:   {draw:(x, H, sh, hip) => { x.lineWidth = 6; x.beginPath(); x.ellipse(hip[0] + 1, hip[1] - 7, 15, 5.5, 0, 0, Math.PI * 2); x.stroke(); }},
 };
-const accTone = f => { const v = Math.round(255 * ((f.tone == null ? 1 : f.tone) >= .8 ? .42 : .26)); return `rgb(${v},${v},${v})`; };
+// focused people (tone 1) get a lit accessory, so it reads as part of the highlight and not as a dark injury mark (Jaz)
+const accTone = f => { const tn = f.tone == null ? 1 : f.tone, v = Math.round(255 * (tn >= .95 ? .64 : tn >= .8 ? .42 : .26)); return `rgb(${v},${v},${v})`; };
 function person(x, f, t){
   const s = (f.h || 80) / 80, ph = f.ph || 0;
   // a strike in a scene plays once from when it started (f.pt0), then holds its last frame instead of looping
